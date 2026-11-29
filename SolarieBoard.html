@@ -263,6 +263,124 @@
             from { opacity: 0; transform: translateY(3px); }
             to { opacity: 1; transform: translateY(0); }
         }
+
+        /* ===== 画面下：線路と通過する電車（B案） ===== */
+        body { padding-bottom: 150px; }
+
+        .rail-scene {
+            position: fixed;
+            left: 0; right: 0; bottom: 0;
+            height: 118px;
+            z-index: 40;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .rail-scene .catenary {
+            position: absolute; left: 0; right: 0; top: 6px; height: 2px;
+            background: rgba(110,100,150,0.35);
+        }
+        .rail-scene .poles {
+            position: absolute; left: 0; right: 0; top: 0; height: 62px;
+            background: repeating-linear-gradient(90deg,
+                transparent 0 118px, rgba(110,100,150,0.30) 118px 122px, transparent 122px 240px);
+        }
+        .rail-scene .ballast {
+            z-index: 1;
+            position: absolute; left: 0; right: 0; bottom: 0; height: 34px;
+            background: linear-gradient(180deg, #cfc9dd 0%, #b7b0c9 100%);
+            border-top: 3px solid #a49cc0;
+        }
+        .rail-scene .sleepers {
+            z-index: 2;
+            position: absolute; left: 0; right: 0; bottom: 8px; height: 12px;
+            background: repeating-linear-gradient(90deg,
+                #8a6f55 0 26px, transparent 26px 52px);
+            opacity: 0.85;
+        }
+        .rail-scene .rail {
+            z-index: 4;
+            position: absolute; left: 0; right: 0; height: 4px;
+            background: linear-gradient(180deg, #f4f4f8, #8f8fa3);
+            border-radius: 2px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+        }
+        .rail-scene .rail.r1 { bottom: 24px; }
+        .rail-scene .rail.r2 { bottom: 12px; }
+
+        .train {
+            position: absolute;
+            bottom: 26px; left: 0;
+            width: 432px; height: 64px;
+            transform: translateX(-480px);
+            will-change: transform;
+            z-index: 3;
+        }
+        .train.run-ltr { animation: train-pass-ltr var(--train-dur, 5s) linear forwards; }
+        .train.run-rtl { animation: train-pass-rtl var(--train-dur, 5s) linear forwards; }
+        @keyframes train-pass-ltr {
+            from { transform: translateX(-480px); }
+            to   { transform: translateX(100vw); }
+        }
+        @keyframes train-pass-rtl {
+            from { transform: translateX(100vw); }
+            to   { transform: translateX(-480px); }
+        }
+        .train-inner { display: flex; gap: 6px; height: 100%; }
+        .train.run-rtl .train-inner { transform: scaleX(-1); }
+
+        .car {
+            position: relative;
+            flex: 1;
+            background: linear-gradient(180deg, #ffffff 0%, #e9ebf2 70%, #d4d8e4 100%);
+            border: 2px solid #9aa0b5;
+            border-bottom-width: 4px;
+            border-radius: 8px 8px 4px 4px;
+            box-shadow: 0 4px 8px rgba(60,50,100,0.25);
+        }
+        .car.head { border-radius: 26px 8px 4px 4px; }
+        .car .stripe {
+            position: absolute; left: 0; right: 0; top: 30px; height: 10px;
+            background: var(--stripe, #80c241);
+        }
+        .car .windows {
+            position: absolute; left: 8px; right: 8px; top: 8px; height: 16px;
+            background: repeating-linear-gradient(90deg,
+                #bfe6f5 0 22px, #7d869e 22px 26px, #bfe6f5 26px 48px);
+            border-radius: 3px;
+        }
+        .car.head .windows {
+            background: linear-gradient(90deg, #9fd8ef 0 60%, #bfe6f5 60% 100%);
+        }
+        .car .headlight {
+            position: absolute; left: 4px; top: 34px; width: 8px; height: 8px;
+            border-radius: 50%; background: #ffe98a;
+            box-shadow: 0 0 8px 3px rgba(255,233,138,0.8);
+            display: none;
+        }
+        .car.head .headlight { display: block; }
+        .car .pantograph {
+            position: absolute; top: -9px; left: 50%; width: 26px; height: 9px;
+            border: 2px solid #6d7387; border-bottom: none;
+            transform: translateX(-50%) skewX(-18deg);
+        }
+        .wheel {
+            position: absolute; bottom: -7px; width: 14px; height: 14px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #cfd3e0 0 3px, #3c4050 4px 100%);
+            z-index: 2;
+        }
+        .wheel.w1 { left: 16px; } .wheel.w2 { right: 16px; }
+        .train.running .wheel { animation: wheel-spin 0.45s linear infinite; }
+        @keyframes wheel-spin { to { transform: rotate(360deg); } }
+        .train .bob { animation: train-bob 0.5s ease-in-out infinite alternate; }
+        @keyframes train-bob { from { margin-top: 0; } to { margin-top: 1.5px; } }
+
+        @media (max-width: 560px) {
+            body { padding-bottom: 118px; }
+            .rail-scene { height: 92px; }
+            .train { width: 300px; height: 50px; bottom: 24px; }
+        }
+
     </style>
 <script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -303,6 +421,24 @@
         <div class="log-title">📝 運行ログ</div>
         <ul id="logList"><li class="log-empty">まだ運行記録がありません</li></ul>
     </div>
+    </div>
+
+
+    <!-- 画面下：線路と通過する電車（B案） -->
+    <div class="rail-scene" aria-hidden="true">
+        <div class="poles"></div>
+        <div class="catenary"></div>
+        <div class="train" id="train">
+            <div class="train-inner bob">
+                <div class="car head"><div class="pantograph"></div><div class="windows"></div><div class="stripe"></div><div class="headlight"></div><div class="wheel w1"></div><div class="wheel w2"></div></div>
+                <div class="car"><div class="pantograph"></div><div class="windows"></div><div class="stripe"></div><div class="wheel w1"></div><div class="wheel w2"></div></div>
+                <div class="car"><div class="windows"></div><div class="stripe"></div><div class="wheel w1"></div><div class="wheel w2"></div></div>
+            </div>
+        </div>
+        <div class="ballast"></div>
+        <div class="sleepers"></div>
+        <div class="rail r1"></div>
+        <div class="rail r2"></div>
     </div>
 
     <script>
@@ -527,12 +663,32 @@
             list.scrollTop = list.scrollHeight;
         }
 
+
+        // ===== 電車の通過（B案）：押すたびに画面下を1回通過、向きは交互 =====
+        const stripePalette = ['#80c241', '#3399cc', '#ff6600', '#e60012', '#00418e', '#f19ec2', '#009ad6', '#b6007d'];
+        let trainDir = 1;
+        let stripeIndex = 0;
+        function runTrain(durationMs) {
+            const train = document.getElementById('train');
+            if (!train) return;
+            train.style.setProperty('--stripe', stripePalette[stripeIndex % stripePalette.length]);
+            stripeIndex++;
+            train.style.setProperty('--train-dur', durationMs + 'ms');
+            train.classList.remove('run-ltr', 'run-rtl', 'running');
+            void train.offsetWidth; // アニメーションを最初から再生させる
+            train.classList.add(trainDir === 1 ? 'run-ltr' : 'run-rtl', 'running');
+            trainDir *= -1;
+            setTimeout(() => train.classList.remove('running'), durationMs);
+        }
+        window.addEventListener('load', () => setTimeout(() => runTrain(5200), 600));
+
         function startSequence() {
             const btn = document.getElementById('btn');
             btn.disabled = true;
 
             const totalDuration = Math.floor(Math.random() * 3000) + 2000;
             const startTime = Date.now();
+            runTrain(totalDuration + 1600);
 
             function nextTick() {
                 const now = Date.now();
