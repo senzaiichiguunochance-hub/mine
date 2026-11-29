@@ -311,22 +311,21 @@
             position: absolute;
             bottom: 26px; left: 0;
             width: 432px; height: 64px;
-            transform: translateX(-480px);
+            transform: translateX(calc(-1 * var(--train-w, 432px) - 24px));
             will-change: transform;
             z-index: 3;
         }
         .train.run-ltr { animation: train-pass-ltr var(--train-dur, 5s) linear forwards; }
         .train.run-rtl { animation: train-pass-rtl var(--train-dur, 5s) linear forwards; }
         @keyframes train-pass-ltr {
-            from { transform: translateX(-480px); }
+            from { transform: translateX(calc(-1 * var(--train-w, 432px) - 24px)); }
             to   { transform: translateX(100vw); }
         }
         @keyframes train-pass-rtl {
             from { transform: translateX(100vw); }
-            to   { transform: translateX(-480px); }
+            to   { transform: translateX(calc(-1 * var(--train-w, 432px) - 24px)); }
         }
         .train-inner { display: flex; gap: 6px; height: 100%; }
-        .train.run-rtl .train-inner { transform: scaleX(-1); }
 
         .car {
             position: relative;
@@ -338,6 +337,8 @@
             box-shadow: 0 4px 8px rgba(60,50,100,0.25);
         }
         .car.head { border-radius: 26px 8px 4px 4px; }
+        .car.tail { border-radius: 8px 26px 4px 4px; }
+        .car.head.tail { border-radius: 26px 26px 4px 4px; }
         .car .stripe {
             position: absolute; left: 0; right: 0; top: 30px; height: 10px;
             background: var(--stripe, #80c241);
@@ -378,8 +379,58 @@
         @media (max-width: 560px) {
             body { padding-bottom: 118px; }
             .rail-scene { height: 92px; }
-            .train { width: 300px; height: 50px; bottom: 24px; }
+            .train { height: 50px; bottom: 24px; }
         }
+
+
+        /* ===== レア電車 ===== */
+        .train.rare-doctor .car {
+            background: linear-gradient(180deg, #ffe14d 0%, #ffd400 70%, #e6bf00 100%);
+            border-color: #a88900;
+        }
+        .train.rare-doctor .car .stripe { background: #1a3a8f; }
+        .train.rare-doctor .car .windows { background: repeating-linear-gradient(90deg, #33415e 0 22px, #a88900 22px 26px, #33415e 26px 48px); }
+
+        .train.rare-shinkansen .car {
+            background: linear-gradient(180deg, #ffffff 0%, #f2f6fb 70%, #dbe6f2 100%);
+            border-color: #7d9dbd;
+        }
+        .train.rare-shinkansen .car .stripe { background: #0072bc; height: 7px; top: 34px; }
+        .train.rare-shinkansen .car.head { border-radius: 70px 8px 4px 4px; }
+        .train.rare-shinkansen .car .pantograph { display: none; }
+
+        .train.rare-freight .car.head {
+            background: linear-gradient(180deg, #3f7a4e 0%, #2e5c3a 100%);
+            border-color: #1e4028;
+        }
+        .train.rare-freight .car.head .stripe { background: #e8e8e8; }
+        .train.rare-freight .car:not(.head) .windows,
+        .train.rare-freight .car:not(.head) .stripe,
+        .train.rare-freight .car:not(.head) .pantograph { display: none; }
+        .train.rare-freight .car.freight-a { background: linear-gradient(180deg, #4a7db5, #33597f); border-color: #24425e; }
+        .train.rare-freight .car.freight-b { background: linear-gradient(180deg, #c05a4d, #96423a); border-color: #6e2f28; }
+
+        /* ===== 音ON/OFFボタン ===== */
+        .sound-btn {
+            margin-top: 0 !important;
+            padding: 8px 18px !important;
+            font-size: 0.85rem !important;
+            background-color: #9188b5 !important;
+            border-radius: 20px !important;
+        }
+        .sound-btn:hover { background-color: #7a6d9e !important; }
+        .sound-btn.on { background-color: #2e9e6b !important; }
+        .sound-btn.on:hover { background-color: #26855a !important; }
+
+
+        /* ===== 先頭車両は進行方向側（dir-ltr=右向き / dir-rtl=左向き） ===== */
+        .train.dir-ltr .car.head { border-radius: 8px 26px 4px 4px; }
+        .train.dir-ltr .car.tail { border-radius: 26px 8px 4px 4px; }
+        .train.dir-ltr .car.head.tail { border-radius: 26px 26px 4px 4px; }
+        .train.dir-ltr .car.head .headlight { left: auto; right: 4px; }
+        .train.dir-ltr .car.head .windows { background: linear-gradient(90deg, #bfe6f5 0 40%, #9fd8ef 40% 100%); }
+        .train.dir-ltr.rare-shinkansen .car.head { border-radius: 8px 70px 4px 4px; }
+        .train.dir-rtl.rare-shinkansen .car.head { border-radius: 70px 8px 4px 4px; }
 
     </style>
 <script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -415,6 +466,7 @@
 
     <div class="controls">
         <button id="btn" onclick="startSequence()">運行情報を更新</button>
+        <button id="soundBtn" class="sound-btn" onclick="toggleSound()">🔇 音：OFF</button>
     </div>
 
     <div class="log-panel">
@@ -429,10 +481,7 @@
         <div class="poles"></div>
         <div class="catenary"></div>
         <div class="train" id="train">
-            <div class="train-inner bob">
-                <div class="car head"><div class="pantograph"></div><div class="windows"></div><div class="stripe"></div><div class="headlight"></div><div class="wheel w1"></div><div class="wheel w2"></div></div>
-                <div class="car"><div class="pantograph"></div><div class="windows"></div><div class="stripe"></div><div class="wheel w1"></div><div class="wheel w2"></div></div>
-                <div class="car"><div class="windows"></div><div class="stripe"></div><div class="wheel w1"></div><div class="wheel w2"></div></div>
+            <div class="train-inner bob" id="trainInner"></div>
             </div>
         </div>
         <div class="ballast"></div>
@@ -664,31 +713,173 @@
         }
 
 
+
+        // ===== 音（デフォルトOFF、ON/OFFはlocalStorageに記憶） =====
+        let soundOn = false;
+        try { soundOn = localStorage.getItem('solarie-sound') === 'on'; } catch (e) {}
+        let audioCtx = null;
+        let gatanTimer = null;
+
+        function updateSoundBtn() {
+            const b = document.getElementById('soundBtn');
+            if (!b) return;
+            b.textContent = soundOn ? '🔊 音：ON' : '🔇 音：OFF';
+            b.classList.toggle('on', soundOn);
+        }
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                audioCtx = new AC();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+        function toggleSound() {
+            soundOn = !soundOn;
+            try { localStorage.setItem('solarie-sound', soundOn ? 'on' : 'off'); } catch (e) {}
+            updateSoundBtn();
+            if (soundOn) { ensureAudio(); playFlapTick(); }
+            else { stopGatan(); }
+        }
+        // パタパタの反転音：短いノイズのクリック
+        function playFlapTick() {
+            if (!soundOn || !audioCtx) return;
+            const ctx = audioCtx;
+            const dur = 0.03;
+            const buf = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+            const src = ctx.createBufferSource(); src.buffer = buf;
+            const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.8;
+            const g = ctx.createGain(); g.gain.value = 0.12;
+            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.start();
+        }
+        // ガタンゴトン：低いサイン波の2連打
+        function playThump(delaySec) {
+            const ctx = audioCtx; if (!ctx) return;
+            const t = ctx.currentTime + delaySec;
+            const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(82, t);
+            o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.exponentialRampToValueAtTime(0.22, t + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(t); o.stop(t + 0.2);
+        }
+        function startGatan(durationMs) {
+            if (!soundOn || !audioCtx) return;
+            stopGatan();
+            const beat = () => { playThump(0); playThump(0.19); };
+            beat();
+            gatanTimer = setInterval(beat, 680);
+            setTimeout(stopGatan, durationMs);
+        }
+        function stopGatan() {
+            if (gatanTimer) { clearInterval(gatanTimer); gatanTimer = null; }
+        }
+        updateSoundBtn();
+
+        // ===== レア電車の通過ログ =====
+        function addRareLog(name) {
+            const list = document.getElementById('logList');
+            const empty = list.querySelector('.log-empty');
+            if (empty) empty.remove();
+            const li = document.createElement('li');
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            li.innerHTML = `<span class="log-time">${timeStr}</span><span>✨ レア車両「${name}」が通過しました</span>`;
+            list.appendChild(li);
+            while (list.children.length > 8) list.removeChild(list.firstChild);
+            list.scrollTop = list.scrollHeight;
+        }
+
         // ===== 電車の通過（B案）：押すたびに画面下を1回通過、向きは交互 =====
         const stripePalette = ['#80c241', '#3399cc', '#ff6600', '#e60012', '#00418e', '#f19ec2', '#009ad6', '#b6007d'];
         let trainDir = 1;
         let stripeIndex = 0;
+
+        // ===== 車両の組み立て（両数は通過ごとにランダム） =====
+        function buildTrain(count, isFreight, dir) {
+            const inner = document.getElementById('trainInner');
+            inner.innerHTML = '';
+            // dir=1（右へ進行）は右端、dir=-1（左へ進行）は左端が先頭
+            const headIdx = dir === 1 ? count - 1 : 0;
+            const tailIdx = dir === 1 ? 0 : count - 1;
+            let freightSeq = 0;
+            for (let i = 0; i < count; i++) {
+                const car = document.createElement('div');
+                car.className = 'car';
+                if (i === headIdx) car.classList.add('head');
+                if (i === tailIdx) car.classList.add('tail');
+                if (isFreight && i !== headIdx) { freightSeq++; car.classList.add(freightSeq % 2 === 1 ? 'freight-a' : 'freight-b'); }
+                car.innerHTML = (i !== tailIdx ? '<div class="pantograph"></div>' : '')
+                    + '<div class="windows"></div><div class="stripe"></div>'
+                    + (i === headIdx ? '<div class="headlight"></div>' : '')
+                    + '<div class="wheel w1"></div><div class="wheel w2"></div>';
+                inner.appendChild(car);
+            }
+        }
+        function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+        const rareTypes = [
+            { cls: 'rare-doctor', name: 'ドクターイエロー風 検測車' },
+            { cls: 'rare-shinkansen', name: '新幹線風 高速車両' },
+            { cls: 'rare-freight', name: '貨物列車' }
+        ];
+        let rareIndex = 0;
         function runTrain(durationMs) {
             const train = document.getElementById('train');
-            if (!train) return;
-            train.style.setProperty('--stripe', stripePalette[stripeIndex % stripePalette.length]);
-            stripeIndex++;
-            train.style.setProperty('--train-dur', durationMs + 'ms');
+            if (!train) return null;
+            // 約8%でレア電車（種類は順番に出現）
+            let rareName = null;
+            let rareCls = null;
+            train.classList.remove('rare-doctor', 'rare-shinkansen', 'rare-freight');
+            if (Math.random() < 0.08) {
+                const rare = rareTypes[rareIndex % rareTypes.length];
+                rareIndex++;
+                train.classList.add(rare.cls);
+                rareName = rare.name;
+                rareCls = rare.cls;
+            } else {
+                train.style.setProperty('--stripe', stripePalette[stripeIndex % stripePalette.length]);
+                stripeIndex++;
+            }
+            // 両数：通常1〜6両、レアは種類ごとに少し長め
+            let carCount;
+            if (rareCls === 'rare-shinkansen' || rareCls === 'rare-freight') carCount = randInt(4, 6);
+            else if (rareCls === 'rare-doctor') carCount = randInt(3, 5);
+            else carCount = randInt(1, 6);
+            buildTrain(carCount, rareCls === 'rare-freight', trainDir);
+            train.classList.toggle('dir-ltr', trainDir === 1);
+            train.classList.toggle('dir-rtl', trainDir !== 1);
+            const unit = window.innerWidth <= 560 ? 102 : 144;
+            const trainW = carCount * unit - 6;
+            train.style.width = trainW + 'px';
+            train.style.setProperty('--train-w', trainW + 'px');
+            // 速度がほぼ一定になるよう、編成長に合わせて通過時間を伸ばす
+            const scaledMs = Math.round(durationMs * (window.innerWidth + trainW) / (window.innerWidth + 3 * unit - 6));
+            train.style.setProperty('--train-dur', scaledMs + 'ms');
             train.classList.remove('run-ltr', 'run-rtl', 'running');
             void train.offsetWidth; // アニメーションを最初から再生させる
             train.classList.add(trainDir === 1 ? 'run-ltr' : 'run-rtl', 'running');
             trainDir *= -1;
-            setTimeout(() => train.classList.remove('running'), durationMs);
+            startGatan(scaledMs);
+            setTimeout(() => train.classList.remove('running'), scaledMs);
+            return rareName;
         }
-        window.addEventListener('load', () => setTimeout(() => runTrain(5200), 600));
+        window.addEventListener('load', () => setTimeout(() => { const r = runTrain(5200); if (r) addRareLog(r); }, 600));
 
         function startSequence() {
             const btn = document.getElementById('btn');
             btn.disabled = true;
+            if (soundOn) ensureAudio(); // ボタン押下がユーザー操作なので、ここで音を有効化できる
 
             const totalDuration = Math.floor(Math.random() * 3000) + 2000;
             const startTime = Date.now();
-            runTrain(totalDuration + 1600);
+            const pendingRare = runTrain(totalDuration + 1600);
 
             function nextTick() {
                 const now = Date.now();
@@ -717,6 +908,7 @@
                 } else {
                     btn.disabled = false;
                     addLogEntry(landedType, landedDest);
+                    if (pendingRare) addRareLog(pendingRare);
                 }
             }
 
@@ -724,6 +916,7 @@
         }
 
         function flip(containerId, curText, nextText, curClass, nextClass, durationMs) {
+            playFlapTick();
             const container = document.getElementById(containerId);
             
             let curFontSize = "2.5rem";
