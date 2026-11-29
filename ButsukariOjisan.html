@@ -1,967 +1,656 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <title>かわちいぶつかりおじさん</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=M+PLUS+Rounded+1c:wght@500;700&display=swap');
-
-        body { margin: 0; overflow: hidden; font-family: 'M PLUS Rounded 1c', 'Helvetica Neue', Arial, sans-serif; background: #000; }
-        canvas { display: block; }
-
-        @keyframes panelPop {
-            from { opacity: 0; transform: translate(-50%, -50%) scale(0.82); }
-            to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-        }
-        @keyframes hudSlideIn {
-            from { opacity: 0; transform: translateX(-20px); }
-            to   { opacity: 1; transform: translateX(0); }
-        }
-        
-        #ui-layer { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
-        .panel { 
-            pointer-events: auto; background: rgba(20,10,25,0.92); color: white; 
-            padding: 30px; border-radius: 18px; position: absolute;
-            top: 50%; left: 50%; transform: translate(-50%, -50%);
-            text-align: center; width: 360px; border: 2px solid #ff77bb;
-            box-shadow: 0 0 40px rgba(255,119,187,0.35);
-            animation: panelPop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
-        }
-
-        #game-title {
-            font-family: 'Press Start 2P', cursive;
-            font-size: 26px; margin-bottom: 20px;
-            text-shadow: 4px 4px 0px #451a35;
-            color: #ff77bb;
-        }
-        #version { font-size: 14px; color: #aaa; margin-top: -10px; margin-bottom: 20px; }
-
-        button { 
-            width: 100%; padding: 12px; margin: 5px 0; border-radius: 8px; 
-            border: none; font-size: 16px; background: #ff77bb; color: white; cursor: pointer; font-weight: 700;
-            font-family: inherit; transition: background 0.15s ease, transform 0.1s ease;
-        }
-        button:hover { background: #ff99cc; }
-        button:active { transform: scale(0.96); }
-
-        #guide {
-            position: absolute; bottom: 20px; left: 20px; color: white;
-            background: rgba(20,10,25,0.7); padding: 15px; border-radius: 10px;
-            font-size: 14px; line-height: 1.6; border: 1px solid rgba(255,119,187,0.3);
-        }
-        #status-hud {
-            position: absolute; top: 20px; left: 20px; color: white;
-            background: rgba(20,10,25,0.75); padding: 15px 18px; border-radius: 12px;
-            font-size: 18px; font-weight: 700; pointer-events: none;
-            border: 1px solid rgba(255,119,187,0.3);
-            animation: hudSlideIn 0.4s ease-out;
-        }
-        #size-gauge-container {
-            width: 220px; height: 16px; margin-top: 8px;
-            background: rgba(255,255,255,0.15); border-radius: 10px;
-            overflow: hidden; border: 1px solid rgba(255,255,255,0.3);
-        }
-        #size-gauge-fill {
-            height: 100%; width: 50%;
-            background: linear-gradient(90deg, #ff4fa8, #ffd6ec);
-            transition: width 0.2s ease-out;
-        }
-        .hidden { display: none; }
-    </style>
-<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>かわちいぶつかりおじさん リニューアル</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=DotGothic16&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<style>
+:root{--pink:#ff4fa8;--pink2:#ff77bb;--hot:#ffd166;--bg:#1a0f2e;--panel:#221236;--text:#fff;--muted:#cdb8e6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#160a24;font-family:"M PLUS Rounded 1c",sans-serif;color:var(--text);-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;min-height:44px;cursor:pointer}
+#game-wrap{position:fixed;inset:0}
+canvas{display:block}
+#ui{position:fixed;inset:0;pointer-events:none;z-index:20}
+.panel{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,560px);max-height:92dvh;overflow:auto;background:rgba(28,13,46,.96);border:2px solid var(--pink2);border-radius:20px;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 0 6px rgba(255,119,187,.12);text-align:center}
+.panel h1{font-family:"DotGothic16",sans-serif;font-size:clamp(26px,6vw,42px);line-height:1.05;margin:4px 0 6px;color:#fff;letter-spacing:.02em}
+.panel h1 span{color:var(--pink2)}
+.panel h2{margin:4px 0 8px;font-size:28px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:#ff4fa8;color:#fff;font-weight:800;font-size:12px;letter-spacing:.08em;padding:6px 10px;border-radius:999px}
+.sub{color:var(--muted);font-size:13px;line-height:1.6}
+.btn{width:100%;border:0;border-radius:999px;padding:13px 16px;font-weight:800;font-size:16px}
+.btn-primary{background:var(--pink);color:#fff;box-shadow:0 8px 20px rgba(255,79,168,.35)}
+.btn-secondary{background:#fff;color:#2a1545}
+.btn-ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2)}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:480px){.btn-row{grid-template-columns:1fr}}
+.howto{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin:12px 0}
+@media(max-width:520px){.howto{grid-template-columns:1fr}}
+.howto div{background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6}
+.howto b{color:#ffd6ec}
+.hidden{display:none!important}
+/* HUD */
+#hud{position:absolute;inset:0;padding:12px;pointer-events:none}
+.hud-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.hud-box{background:rgba(18,8,32,.82);border:1px solid rgba(255,119,187,.35);border-radius:14px;padding:10px 12px;backdrop-filter:blur(6px)}
+#size-wrap{width:min(46vw,260px)}
+.gauge{height:14px;background:rgba(255,255,255,.15);border-radius:999px;overflow:hidden;margin:6px 0 4px;border:1px solid rgba(255,255,255,.2)}
+#gauge-fill{height:100%;width:22%;background:linear-gradient(90deg,#ff4fa8,#ffd166);transition:width.2s}
+#combo-box{text-align:center;min-width:108px}
+#combo-num{font-size:28px;font-weight:900;line-height:1;color:var(--hot)}
+#fever-bar{height:6px;background:rgba(255,255,255,.15);border-radius:999px;overflow:hidden;margin-top:6px}
+#fever-fill{height:100%;width:0%;background:#ffd166}
+.hearts{font-size:18px;letter-spacing:2px}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#fff;color:#2b123f;font-weight:900;padding:10px 16px;border-radius:999px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);white-space:nowrap}
+#boss-hud{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);width:min(88vw,420px);background:rgba(0,0,0,.65);border:1px solid #ff4757;border-radius:999px;padding:8px 12px;text-align:center;font-size:13px;font-weight:800}
+#boss-bar{height:8px;background:rgba(255,255,255,.2);border-radius:999px;overflow:hidden;margin-top:6px}
+#boss-fill{height:100%;background:#ff4757;width:100%}
+/* mobile controls */
+#mobile-controls{position:absolute;left:0;right:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:none;justify-content:space-between;align-items:flex-end;pointer-events:none}
+@media(pointer:coarse){#mobile-controls{display:flex} #guide-pc{display:none}}
+#joy{pointer-events:auto;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35);position:relative;touch-action:none}
+#joy-knob{width:52px;height:52px;border-radius:50%;background:#fff;position:absolute;left:33px;top:33px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.mbtns{pointer-events:auto;display:flex;gap:10px;align-items:flex-end}
+.mbtn{width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.4);font-weight:900;color:#fff}
+.mbtn.beam{background:#ff4fa8;width:84px;height:84px;font-size:15px}
+.mbtn.dash{background:#6c5ce7;font-size:13px}
+.mbtn:active{transform:scale(.94)}
+#top-btns{position:absolute;right:12px;top:86px;display:flex;gap:8px;pointer-events:auto}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(18,8,32,.85);color:#fff;font-size:18px}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.result-grid div{background:rgba(255,255,255,.07);border-radius:12px;padding:10px}
+.result-grid small{color:var(--muted);display:block;font-size:11px;letter-spacing:.06em}
+.result-grid strong{font-size:20px}
+.share-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+@media(max-width:520px){.share-row{grid-template-columns:1fr}}
+.share-btn{border:0;border-radius:999px;padding:12px;font-weight:800;color:#fff}
+.share-x{background:#000;border:1px solid #333}
+.share-line{background:#06c755}
+.share-copy{background:#fff;color:#222}
+#share-text{width:100%;min-height:74px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;padding:10px;font-family:inherit;font-size:13px;line-height:1.5;resize:none}
+.kbd{background:#fff;color:#222;border-radius:6px;padding:1px 6px;font-weight:800;font-size:12px}
+.progress-dots{display:flex;gap:6px;justify-content:center;margin:10px 0}
+.dot{width:28px;height:8px;border-radius:999px;background:rgba(255,255,255,.18)}
+.dot.on{background:var(--pink)}
+.dot.clear{background:var(--hot)}
+.ctl-label{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-align:left;margin:14px 0 6px}
+.ctl-seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.ctl-btn{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;border-radius:12px;padding:9px 4px;font-weight:800;font-size:13px;line-height:1.3;min-height:44px}
+.ctl-btn small{display:block;font-size:10px;font-weight:700;color:var(--muted)}
+.ctl-btn.on{background:var(--pink);border-color:var(--pink2);box-shadow:0 6px 16px rgba(255,79,168,.35)}
+.ctl-btn.on small{color:#ffe3f1}
+#ctl-desc,#ctl-desc-pause{font-size:12px;color:var(--muted);line-height:1.6;text-align:left;margin:6px 0 2px}
+</style>
 </head>
 <body>
-<a href="menu.html" style="position: absolute; top: 20px; right: 20px; font-size: 16px; color: #333; text-decoration: none; background: rgba(255,255,255,0.8); padding: 5px 10px; border-radius: 4px; z-index: 1000;">メニューに戻る</a>
+<div id="game-wrap"></div>
 
-<div id="ui-layer">
-    <div id="start-menu" class="panel">
-        <div id="game-title">かわちいぶつかりおじさん</div>
-        <div id="version">walkingChara Pure Square v2026.08.11 AI Behavior Update</div>
-        <p style="text-align:left; font-size:14px; color:#ccc; line-height:1.5;">
-            自分より小さい人にぶつかって、おじさんの態度を大きくしろ！
-            大きい人へおじさんビームを当てて小さくしてしてみよう。
-            初期の2倍のサイズで勝利！最弱サイズで敗北！<br>
-            <span style="color:#ff99cc;">※大きい人はゆっくり近づいてくる。小さい人はビームを受けると逃げ出す。3発当てると1秒ひるむが、その後1秒は無敵になる。</span>
-        </p>
-        <button id="start-btn">ゲーム開始</button>
-    </div>
-
-    <div id="status-hud" class="hidden">
-        おじさんのサイズ: <span id="size-meter">1.00</span>倍
-        <div id="size-gauge-container"><div id="size-gauge-fill"></div></div>
-        <span style="font-size:12px; color:#aaa;">(2.00倍で勝利 / 最少で敗北)</span>
-    </div>
-
-    <div id="clear-screen" class="panel hidden">
-        <h2 style="color: #f1c40f;">勝利！</h2>
-        <p>誰もが恐れ、かつ愛される最強にかわいいおじさんへと成長した！</p>
-        <button onclick="location.reload()">もう一度遊ぶ</button>
-    </div>
-
-    <div id="gameover-screen" class="panel hidden">
-        <h2 style="color: #e74c3c;">敗北...</h2>
-        <p>誰も気付かないほどおとなしく、小さくなってしまった...</p>
-        <button onclick="location.reload()">リベンジする</button>
-    </div>
-
-    <div id="guide" class="hidden">
-        【操作方法】<br>
-        ・[W][A][S][D] / [矢印キー] : 移動<br>
-        ・[スペースキー] / [画面内を左クリック] : ビーム発射<br>
-        ・[右ドラッグ] または [Ctrl+左ドラッグ] : カメラ回転
-    </div>
+<div id="ui">
+<!-- HUD -->
+<div id="hud" class="hidden">
+<div class="hud-top">
+<div class="hud-box" id="size-wrap">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+<strong id="stage-label" style="font-size:13px">STAGE 1 駅前</strong>
+<span id="timer" style="font-size:13px;color:#ffd166;font-weight:800">03:00</span>
+</div>
+<div style="margin-top:6px;font-size:14px">サイズ <b id="size-num">1.00倍</b> <span style="color:#cdb8e6;font-size:12px" id="goal-label">/ 目標 1.70倍</span></div>
+<div class="gauge"><div id="gauge-fill"></div></div>
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span class="hearts" id="hearts">❤️❤️❤️</span>
+<span style="font-size:12px;color:#cdb8e6">SCORE <b id="score" style="color:#fff">0</b></span>
+</div>
+<div style="font-size:11px;color:#cdb8e6;margin-top:4px">倒した数 <span id="ko-count">0</span> ・ アイテム: <span id="item-label">なし</span></div>
+</div>
+<div class="hud-box" id="combo-box">
+<div style="font-size:11px;letter-spacing:.1em;color:#cdb8e6">COMBO</div>
+<div id="combo-num">0</div>
+<div id="combo-state" style="font-size:11px;font-weight:800;color:#ffd166">—</div>
+<div id="fever-bar"><div id="fever-fill"></div></div>
+</div>
+</div>
+<div id="top-btns">
+<button class="icon-btn" id="pause-btn" aria-label="ポーズ">⏸</button>
+<button class="icon-btn" id="sound-btn" aria-label="サウンド切替">🔊</button>
+<button class="icon-btn" id="cam-btn" aria-label="カメラ回転">📷</button>
+</div>
+<div id="toast" class="hidden">フィーバー！</div>
+<div id="boss-hud" class="hidden">👹 BOSS 特大おじさん<div id="boss-bar"><div id="boss-fill"></div></div></div>
+<div id="mobile-controls">
+<div id="joy"><div id="joy-knob"></div></div>
+<div class="mbtns">
+<button class="mbtn dash" id="btn-dash">ダッシュ</button>
+<button class="mbtn beam" id="btn-beam">ビーム</button>
+</div>
+</div>
+<div id="guide-pc" style="position:absolute;left:12px;bottom:12px;background:rgba(18,8,32,.75);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.7;color:#e9ddff;max-width:min(92vw,560px)">
+<span id="guide-pc-text">🖱️ マウスを動かすとその方向へ走る（遠くほど速い）　左クリック ビーム（長押しチャージ）　右クリック長押し ダッシュ　ホイール ズーム</span>
+</div>
 </div>
 
-<script type="importmap">
-    {
-        "imports": {
-            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-        }
-    }
-</script>
-
-<script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-    let scene, camera, renderer, controls;
-    let moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
-    
-    let playerMesh;
-    let playerAnims = { armL: null, armR: null, legL: null, legR: null };
-    let playerScale = 1.0; 
-    const basePlayerRadius = 0.5;
-    const basePlayerHeight = 1.6;
-    let playerVelocity = new THREE.Vector3(); 
-    let playerKnockbackTimer = 0; 
-    let playerSquashTimer = 0;
-    const SQUASH_DURATION = 0.22;
-
-    let cameraShakeTimer = 0;
-    let cameraShakeMag = 0;
-
-    let isGameActive = false;
-    const collidables = [];
-    const otherPeople = [];
-    const beams = [];
-    const particles = [];
-    
-    const worldBounds = { xMin: -99.5, xMax: 99.5, zMin: -99.5, zMax: 99.5 };
-
-    const startBtn = document.getElementById('start-btn');
-    const startMenu = document.getElementById('start-menu');
-    const guide = document.getElementById('guide');
-    const hud = document.getElementById('status-hud');
-    const sizeMeter = document.getElementById('size-meter');
-    const sizeGaugeFill = document.getElementById('size-gauge-fill');
-    const clearScreen = document.getElementById('clear-screen');
-    const gameoverScreen = document.getElementById('gameover-screen');
-
-    const SIZE_MIN = 0.2, SIZE_MAX = 2.0;
-    const BIG_CHARA_THRESHOLD = 1.4; // これ以上のサイズは「大きいキャラ」としてゆっくり近づいてくる
-    function updateSizeHud() {
-        const clamped = Math.max(0, playerScale);
-        sizeMeter.innerText = clamped.toFixed(2);
-        const pct = THREE.MathUtils.clamp((clamped - SIZE_MIN) / (SIZE_MAX - SIZE_MIN), 0, 1) * 100;
-        sizeGaugeFill.style.width = pct + '%';
-    }
-
-    const gravity = -25.0;
-
-    const mWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 });
-    const mLimb = new THREE.MeshStandardMaterial({ color: 0xf3f4f6, roughness: 0.8 });
-    const mPink = new THREE.MeshStandardMaterial({ color: 0xff77bb, roughness: 0.25, metalness: 0.05 });
-    const mEye = new THREE.MeshBasicMaterial({ color: 0x222222 });
-    const mEyeShine = new THREE.MeshBasicMaterial({ color: 0xffffff });
-
-    function createSkyTexture() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 2; canvas.height = 512;
-        const ctx = canvas.getContext('2d');
-        const grad = ctx.createLinearGradient(0, 0, 0, 512);
-        grad.addColorStop(0, '#160c2b');
-        grad.addColorStop(0.55, '#3a2150');
-        grad.addColorStop(1, '#c96b9e');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 2, 512);
-        const tex = new THREE.CanvasTexture(canvas);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        return tex;
-    }
-
-    function createFloorTexture() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 256; canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#2c3e50';
-        ctx.fillRect(0, 0, 256, 256);
-        ctx.fillStyle = '#34506b';
-        const tile = 32;
-        for (let y = 0; y < 256; y += tile) {
-            for (let x = 0; x < 256; x += tile) {
-                if (((x / tile) + (y / tile)) % 2 === 0) ctx.fillRect(x, y, tile, tile);
-            }
-        }
-        const tex = new THREE.CanvasTexture(canvas);
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(25, 25);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        return tex;
-    }
-
-    function createStreetLamp(x, z) {
-        const g = new THREE.Group();
-        const poleMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6, metalness: 0.3 });
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 5, 8), poleMat);
-        pole.position.y = 2.5;
-        pole.castShadow = true;
-        const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffe08a, emissiveIntensity: 1.4, roughness: 0.3 });
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), bulbMat);
-        bulb.position.y = 5.1;
-        g.add(pole, bulb);
-        g.position.set(x, 0, z);
-        return g;
-    }
-
-    function init() {
-        scene = new THREE.Scene();
-        scene.background = createSkyTexture();
-        scene.fog = new THREE.Fog(0x2a1840, 20, 130);
-
-        camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-        renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.15;
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        document.body.appendChild(renderer.domElement);
-
-        controls = new OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.05;
-        controls.minDistance = 3;
-        controls.maxDistance = 25; 
-        controls.enablePan = false;
-        
-        controls.mouseButtons = {
-            LEFT: THREE.MOUSE.ROTATE, 
-            MIDDLE: THREE.MOUSE.DOLLY,
-            RIGHT: THREE.MOUSE.ROTATE 
-        };
-
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
-        scene.add(ambientLight);
-
-        const hemiLight = new THREE.HemisphereLight(0xffd9ec, 0x201030, 0.6);
-        scene.add(hemiLight);
-
-        const light1 = new THREE.PointLight(0xffffff, 300, 150);
-        light1.position.set(0, 20, -50);
-        light1.castShadow = true;
-        light1.shadow.mapSize.set(1024, 1024);
-        light1.shadow.bias = -0.001;
-        scene.add(light1);
-        const light2 = new THREE.PointLight(0xffffff, 300, 150);
-        light2.position.set(0, 20, 50);
-        light2.castShadow = true;
-        light2.shadow.mapSize.set(1024, 1024);
-        light2.shadow.bias = -0.001;
-        scene.add(light2);
-
-        const floorGeo = new THREE.PlaneGeometry(200, 200);
-        const floorMat = new THREE.MeshStandardMaterial({ map: createFloorTexture(), roughness: 0.8, metalness: 0.05 });
-        const floor = new THREE.Mesh(floorGeo, floorMat);
-        floor.rotation.x = -Math.PI / 2;
-        floor.receiveShadow = true;
-        scene.add(floor);
-
-        const wallMat = new THREE.MeshStandardMaterial({ color: 0x34495e, roughness: 0.7 });
-        
-        const wallGeoSide = new THREE.BoxGeometry(0.5, 6, 200);
-        const wallLeft = new THREE.Mesh(wallGeoSide, wallMat);
-        wallLeft.position.set(-100, 3, 0);
-        wallLeft.castShadow = true; wallLeft.receiveShadow = true;
-        scene.add(wallLeft);
-        collidables.push(wallLeft);
-        
-        const wallRight = new THREE.Mesh(wallGeoSide, wallMat);
-        wallRight.position.set(100, 3, 0);
-        wallRight.castShadow = true; wallRight.receiveShadow = true;
-        scene.add(wallRight);
-        collidables.push(wallRight);
-
-        const wallGeoFrontBack = new THREE.BoxGeometry(200, 6, 0.5);
-        const wallBack = new THREE.Mesh(wallGeoFrontBack, wallMat);
-        wallBack.position.set(0, 3, -100);
-        wallBack.castShadow = true; wallBack.receiveShadow = true;
-        scene.add(wallBack);
-        collidables.push(wallBack);
-
-        const wallFront = new THREE.Mesh(wallGeoFrontBack, wallMat);
-        wallFront.position.set(0, 3, 100);
-        wallFront.castShadow = true; wallFront.receiveShadow = true;
-        scene.add(wallFront);
-        collidables.push(wallFront);
-
-        for(let i = -80; i <= 80; i += 40) {
-            if (i === 0) continue;
-            const p1 = new THREE.Mesh(new THREE.BoxGeometry(2, 6, 2), wallMat);
-            p1.position.set(30, 3, i);
-            p1.castShadow = true; p1.receiveShadow = true;
-            scene.add(p1); collidables.push(p1);
-            
-            const p2 = new THREE.Mesh(new THREE.BoxGeometry(2, 6, 2), wallMat);
-            p2.position.set(-30, 3, i);
-            p2.castShadow = true; p2.receiveShadow = true;
-            scene.add(p2); collidables.push(p2);
-        }
-
-        // 街灯（見た目だけの装飾。追加ライトを増やさず低コストで空間に密度を出す）
-        [-60, 60].forEach(x => {
-            [-80, -20, 20, 80].forEach(z => scene.add(createStreetLamp(x, z)));
-        });
-        [-95, 95].forEach(x => {
-            [-95, 0, 95].forEach(z => scene.add(createStreetLamp(x, z)));
-        });
-
-        createPlayer();
-        initPeople();
-
-        window.addEventListener('keydown', (e) => {
-            switch (e.code) {
-                case 'KeyW': case 'ArrowUp': moveForward = true; break;
-                case 'KeyA': case 'ArrowLeft': moveLeft = true; break;
-                case 'KeyS': case 'ArrowDown': moveBackward = true; break;
-                case 'KeyD': case 'ArrowRight': moveRight = true; break;
-                case 'Space': 
-                    e.preventDefault(); 
-                    if(isGameActive && playerKnockbackTimer <= 0) fireBeam(); break;
-            }
-        });
-        window.addEventListener('keyup', (e) => {
-            switch (e.code) {
-                case 'KeyW': case 'ArrowUp': moveForward = false; break;
-                case 'KeyA': case 'ArrowLeft': moveLeft = false; break;
-                case 'KeyS': case 'ArrowDown': moveBackward = false; break;
-                case 'KeyD': case 'ArrowRight': moveRight = false; break;
-            }
-        });
-
-        window.addEventListener('mousedown', (e) => {
-            if (!isGameActive || playerKnockbackTimer > 0) return;
-            if (e.target.closest('.panel') || e.target.tagName === 'A') return;
-            if (e.button === 0) {
-                controls.enabled = false;
-                fireBeam();
-            }
-        });
-
-        window.addEventListener('mouseup', () => {
-            if (isGameActive) controls.enabled = true;
-        });
-
-        animate();
-    }
-
-    function buildCharaModel(mainColorHex, animsContainer, matsContainer) {
-        const root = new THREE.Group();
-        const mMain = new THREE.MeshStandardMaterial({ color: mainColorHex, roughness: 0.55 });
-        if (matsContainer) matsContainer.main = mMain;
-
-        const actionPivot = new THREE.Group(); 
-        root.add(actionPivot);
-        const animGroup = new THREE.Group(); 
-        actionPivot.add(animGroup);
-
-        const head = new THREE.Group(); 
-        animGroup.add(head);
-        
-        const hood = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 32), mMain);
-        hood.scale.set(1.5, 1.3, 1.1); 
-        head.add(hood);
-        
-        const face = new THREE.Mesh(new THREE.SphereGeometry(0.8, 32, 32), mWhite);
-        face.scale.set(1.4, 1.1, 0.65); face.position.set(0, -0.1, 0.6); 
-        head.add(face);
-        
-        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), mPink);
-        skull.scale.set(1, 0.8, 0.2); skull.position.set(0, 0.65, 1.0); 
-        head.add(skull);
-        
-        const makeEar = (x, rz) => {
-            const g = new THREE.Group();
-            const e = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), mMain);
-            e.scale.set(0.5, 1.1, 0.3); e.position.y = 0.4;
-            const t = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), mMain);
-            t.position.y = 1.5; g.add(e, t); g.position.set(x, 0.65, 0); g.rotation.z = rz;
-            return g;
-        };
-        head.add(makeEar(-0.85, 0.55), makeEar(0.85, -0.55));
-        
-        const makeEye = (x) => {
-            const g = new THREE.Group();
-            const e = new THREE.Mesh(new THREE.SphereGeometry(0.25, 32, 32), mEye);
-            e.scale.set(0.7, 1.3, 0.1);
-            e.rotation.z = (x > 0 ? -0.1 : 0.1);
-            const shine = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 12), mEyeShine);
-            shine.position.set(x > 0 ? -0.06 : 0.06, 0.1, 0.09);
-            g.add(e, shine);
-            g.position.set(x, -0.05, 1.12);
-            return g;
-        };
-        head.add(makeEye(-0.5), makeEye(0.5));
-        
-        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 16), mPink);
-        nose.position.set(0, -0.32, 1.18); 
-        head.add(nose);
-
-        const body = new THREE.Group(); 
-        body.position.y = -1.2; 
-        animGroup.add(body);
-        
-        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.8, 32, 32), mWhite);
-        torso.scale.set(1, 1.2, 0.8); 
-        body.add(torso);
-        
-        const armL = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), mLimb); armL.position.set(-0.8, 0, 0.2);
-        const armR = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), mLimb); armR.position.set(0.8, 0, 0.2);
-        const legL = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), mLimb); legL.position.set(-0.35, -0.85, 0.1);
-        const legR = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), mLimb); legR.position.set(0.35, -0.85, 0.1);
-        body.add(armL, armR, legL, legR);
-        
-        const collar = new THREE.Group(); collar.position.y = 0.6; body.add(collar);
-        for(let i=0; i<6; i++){
-            const a = (i/6)*Math.PI*2;
-            const cp = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 4), mMain);
-            cp.position.set(Math.cos(a)*0.8, 0, Math.sin(a)*0.5); cp.rotation.set(Math.PI, a, 0); collar.add(cp);
-            const pb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), mPink);
-            pb.position.set(Math.cos(a)*0.95, -0.2, Math.sin(a)*0.6); collar.add(pb);
-        }
-        
-        const tail = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.07, 8, 20, Math.PI), mMain);
-        tail.rotation.y = Math.PI/2; tail.position.set(0,-0.3,-0.5); 
-        body.add(tail);
-
-        root.scale.set(0.45, 0.45, 0.45);
-
-        root.traverse(o => {
-            if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
-        });
-
-        if(animsContainer) {
-            animsContainer.armL = armL; animsContainer.armR = armR;
-            animsContainer.legL = legL; animsContainer.legR = legR;
-            animsContainer.animGroup = animGroup;
-        }
-
-        return root;
-    }
-
-    function createPlayer() {
-        playerMesh = buildCharaModel(0x555555, playerAnims); 
-        playerMesh.position.set(0, 1.1, 0); 
-        scene.add(playerMesh);
-    }
-
-    function initPeople() {
-        const numPeople = 25; 
-        for (let i = 0; i < numPeople; i++) {
-            const person = createPerson();
-            scene.add(person.mesh);
-            otherPeople.push(person);
-        }
-    }
-
-    function createPerson() {
-        const anims = { armL: null, armR: null, legL: null, legR: null, animGroup: null };
-        const mats = { main: null };
-        const randomColor = Math.random() * 0xffffff;
-        const charaGroup = buildCharaModel(randomColor, anims, mats);
-
-        const sizeSpread = THREE.MathUtils.randFloat(0.5, 2.3); 
-        const w = basePlayerRadius * 2 * sizeSpread;
-        const h = basePlayerHeight * sizeSpread;
-
-        const personObject = {
-            mesh: charaGroup,
-            anims: anims,
-            mainMat: mats.main,
-            radius: (w * 0.9),
-            height: h,
-            scaleFactor: sizeSpread,
-            velocity: new THREE.Vector3(),
-            isFlying: false, 
-            flyVelocity: new THREE.Vector3(),
-            squashTimer: 0,
-            // --- ビーム被弾AI用ステート ---
-            hitCount: 0,        // 無敵中でない被弾数（3発で停止）
-            stunTimer: 0,       // >0の間は完全に停止（動けない）
-            invincibleTimer: 0, // >0の間はビームを受けても何も起きない（無敵）。停止時間+猶予時間
-            fleeTimer: 0,       // >0の間は自分より大きいおじさんから逃げるように移動する
-
-            updateScale: function(newSpread) {
-                this.scaleFactor = newSpread;
-                const finalScale = 0.45 * newSpread;
-                this.mesh.scale.set(finalScale, finalScale, finalScale);
-                this.radius = basePlayerRadius * newSpread * 0.9;
-                this.height = basePlayerHeight * newSpread;
-            },
-
-            reset: function() {
-                this.mesh.position.set(
-                    THREE.MathUtils.randFloat(worldBounds.xMin + 5, worldBounds.xMax - 5),
-                    1.1 * THREE.MathUtils.randFloat(0.5, 2.0),
-                    THREE.MathUtils.randFloat(worldBounds.zMin + 5, worldBounds.zMax - 5)
-                );
-                this.mesh.position.y = 1.1 * this.scaleFactor;
-                
-                if(this.mesh.position.distanceTo(playerMesh.position) < 8) {
-                    this.mesh.position.z -= 15;
-                }
-                this.velocity.set((Math.random() - 0.5) * 4, 0, (Math.random() - 0.5) * 4);
-                this.mesh.visible = true;
-                this.isFlying = false;
-                this.squashTimer = 0;
-                this.hitCount = 0;
-                this.stunTimer = 0;
-                this.invincibleTimer = 0;
-                this.fleeTimer = 0;
-                if (this.mainMat) this.mainMat.emissive.setRGB(0, 0, 0);
-                this.anims.animGroup.scale.set(1, 1, 1);
-                this.mesh.rotation.set(0, 0, 0);
-                
-                const newSpread = THREE.MathUtils.randFloat(0.5, 2.3);
-                this.updateScale(newSpread);
-            }
-        };
-
-        personObject.reset();
-        return personObject;
-    }
-
-    function fireBeam() {
-        // 伸びたカプセル型にして「ビームらしさ」を演出。emissive+toneMapped falseで常に発光して見える
-        const beamGeo = new THREE.CapsuleGeometry(0.16, 0.9, 4, 8);
-        const beamMat = new THREE.MeshStandardMaterial({
-            color: 0xffd6ec, emissive: 0xff4fa8, emissiveIntensity: 2.2, roughness: 0.3
-        });
-        beamMat.toneMapped = false;
-        const beamMesh = new THREE.Mesh(beamGeo, beamMat);
-
-        const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(playerMesh.quaternion).normalize();
-
-        beamMesh.position.copy(playerMesh.position);
-        beamMesh.position.y += 0.2 * playerScale;
-        // CapsuleGeometryの長軸(Y軸)を進行方向に合わせる
-        beamMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-        beamMesh.scale.set(0.01, 0.01, 0.01);
-
-        scene.add(beamMesh);
-
-        beams.push({
-            mesh: beamMesh,
-            direction: dir,
-            speed: 35.0, 
-            life: 2.0,
-            spawnT: 0
-        });
-    }
-
-    function spawnHitParticles(position, colorHex, count = 10) {
-        for (let i = 0; i < count; i++) {
-            const mat = new THREE.MeshBasicMaterial({ color: colorHex });
-            mat.toneMapped = false;
-            const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.08 + Math.random() * 0.07, 8, 8), mat);
-            mesh.position.copy(position);
-            scene.add(mesh);
-            const vel = new THREE.Vector3(
-                (Math.random() - 0.5) * 6,
-                Math.random() * 5 + 2,
-                (Math.random() - 0.5) * 6
-            );
-            particles.push({ mesh, velocity: vel, life: 0.6, maxLife: 0.6 });
-        }
-    }
-
-    function triggerCameraShake(magnitude, duration) {
-        cameraShakeMag = magnitude;
-        cameraShakeTimer = duration;
-    }
-
-    function animate() {
-        requestAnimationFrame(animate);
-        const delta = 0.016;
-        const time = Date.now() * 0.015;
-
-        if (isGameActive) {
-            const minGroundY = 1.1 * playerScale;
-            if (playerMesh.position.y > minGroundY || playerVelocity.lengthSq() > 0 || playerKnockbackTimer > 0) {
-                if (playerMesh.position.y > minGroundY) {
-                    playerVelocity.y += gravity * delta;
-                }
-                playerMesh.position.addScaledVector(playerVelocity, delta);
-                playerVelocity.x *= 0.92;
-                playerVelocity.z *= 0.92;
-
-                if (playerMesh.position.y <= minGroundY) {
-                    playerMesh.position.y = minGroundY;
-                    playerVelocity.y = 0;
-                }
-            }
-
-            let isMoving = false;
-
-            if (playerKnockbackTimer > 0) {
-                playerKnockbackTimer -= delta;
-            } else {
-                const moveSpeed = 9.0;
-                const camDirection = new THREE.Vector3();
-                camera.getWorldDirection(camDirection);
-                camDirection.y = 0;
-                camDirection.normalize();
-
-                const camSideways = new THREE.Vector3(-camDirection.z, 0, camDirection.x);
-                const moveVector = new THREE.Vector3();
-
-                if (moveForward) moveVector.add(camDirection);
-                if (moveBackward) moveVector.add(camDirection.clone().negate());
-                if (moveRight) moveVector.add(camSideways);
-                if (moveLeft) moveVector.add(camSideways.clone().negate());
-
-                if (moveVector.lengthSq() > 0) {
-                    moveVector.normalize();
-                    playerMesh.position.addScaledVector(moveVector, moveSpeed * delta);
-                    
-                    const targetAngle = Math.atan2(moveVector.x, moveVector.z);
-                    playerMesh.rotation.y = targetAngle;
-                    isMoving = true;
-                }
-            }
-
-            if (isMoving) {
-                playerAnims.animGroup.position.y = Math.abs(Math.sin(time)) * 0.2;
-                playerAnims.armL.position.z = 0.2 + Math.sin(time) * 0.6;
-                playerAnims.armR.position.z = 0.2 - Math.sin(time) * 0.6;
-                playerAnims.legL.position.z = 0.1 - Math.sin(time) * 0.6;
-                playerAnims.legR.position.z = 0.1 + Math.sin(time) * 0.6;
-            } else {
-                playerAnims.animGroup.position.y *= 0.8;
-                playerAnims.armL.position.z *= 0.8;
-                playerAnims.armR.position.z *= 0.8;
-                playerAnims.legL.position.z *= 0.8;
-                playerAnims.legR.position.z *= 0.8;
-            }
-
-            // 被弾/命中時のスクワッシュ&ストレッチ演出
-            if (playerSquashTimer > 0) {
-                playerSquashTimer -= delta;
-                const t = Math.max(0, playerSquashTimer / SQUASH_DURATION);
-                playerAnims.animGroup.scale.set(1 + 0.35 * t, 1 - 0.3 * t, 1 + 0.35 * t);
-            } else {
-                playerAnims.animGroup.scale.set(1, 1, 1);
-            }
-
-            // カメラシェイク
-            if (cameraShakeTimer > 0) {
-                cameraShakeTimer -= delta;
-            }
-
-            // ビームの更新
-            for (let i = beams.length - 1; i >= 0; i--) {
-                const b = beams[i];
-                b.life -= delta;
-                b.mesh.position.addScaledVector(b.direction, b.speed * delta);
-
-                // 発射直後のポップイン(0→1)アニメーション
-                if (b.spawnT < 1) {
-                    b.spawnT = Math.min(1, b.spawnT + delta * 10);
-                    const s = b.spawnT;
-                    b.mesh.scale.set(s, s, s);
-                }
-
-                let destroyed = false;
-
-                for (let j = 0; j < otherPeople.length; j++) {
-                    const p = otherPeople[j];
-                    if (!p.mesh.visible || p.isFlying) continue;
-
-                    const dist = b.mesh.position.distanceTo(p.mesh.position);
-                    if (dist < p.radius + 0.3) {
-                        if (p.invincibleTimer > 0) {
-                            // 無敵状態：停止中＋停止後1秒はビームを受けても何も起こらない（永久停止ロック防止）
-                            spawnHitParticles(b.mesh.position, 0xffffff, 4);
-                            destroyed = true;
-                            break;
-                        }
-
-                        let nextScale = p.scaleFactor - 0.25; 
-                        if (nextScale < 0.25) nextScale = 0.25; 
-                        p.updateScale(nextScale);
-                        
-                        p.velocity.addScaledVector(b.direction, 3.0);
-                        p.squashTimer = SQUASH_DURATION;
-                        spawnHitParticles(b.mesh.position, 0xff77bb, 8);
-
-                        // 3発被弾で1秒停止。停止後1秒は無敵（3発当てても再び止まらない）
-                        p.hitCount++;
-                        if (p.hitCount >= 3) {
-                            p.hitCount = 0;
-                            p.stunTimer = 1.0;
-                            p.invincibleTimer = 2.0;
-                        }
-
-                        // 小さくなったキャラはおじさんから逃げ出す
-                        if (p.scaleFactor < BIG_CHARA_THRESHOLD) {
-                            p.fleeTimer = 1.5;
-                        }
-
-                        destroyed = true;
-                        break;
-                    }
-                }
-
-                if (b.life <= 0 || destroyed) {
-                    scene.remove(b.mesh);
-                    beams.splice(i, 1);
-                }
-            }
-
-            // ヒットパーティクルの更新
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const pt = particles[i];
-                pt.life -= delta;
-                pt.velocity.y += gravity * 0.4 * delta;
-                pt.mesh.position.addScaledVector(pt.velocity, delta);
-                const t = Math.max(0, pt.life / pt.maxLife);
-                pt.mesh.scale.setScalar(t);
-                if (pt.life <= 0) {
-                    scene.remove(pt.mesh);
-                    particles.splice(i, 1);
-                }
-            }
-
-            const currentRadius = basePlayerRadius * playerScale;
-            playerMesh.position.x = Math.max(worldBounds.xMin + currentRadius, Math.min(worldBounds.xMax - currentRadius, playerMesh.position.x));
-            playerMesh.position.z = Math.max(worldBounds.zMin + currentRadius, Math.min(worldBounds.zMax - currentRadius, playerMesh.position.z));
-
-            // 柱との衝突判定
-            collidables.forEach(obj => {
-                if(obj.geometry.type === "BoxGeometry") {
-                    const pPos = playerMesh.position;
-                    const oPos = obj.position;
-                    if (obj.geometry.parameters && obj.geometry.parameters.width < 5) {
-                        const dx = Math.abs(pPos.x - oPos.x);
-                        const dz = Math.abs(pPos.z - oPos.z);
-                        const minDistX = (obj.geometry.parameters.width / 2) + currentRadius;
-                        const minDistZ = (obj.geometry.parameters.depth / 2) + currentRadius;
-                        if(dx < minDistX && dz < minDistZ) {
-                            if(dx/minDistX > dz/minDistZ) {
-                                playerMesh.position.x = oPos.x + (pPos.x > oPos.x ? minDistX : -minDistX);
-                                if(playerKnockbackTimer > 0) playerVelocity.x *= -1;
-                            } else {
-                                playerMesh.position.z = oPos.z + (pPos.z > oPos.z ? minDistZ : -minDistZ);
-                                if(playerKnockbackTimer > 0) playerVelocity.z *= -1;
-                            }
-                        }
-                    }
-                }
-            });
-
-            otherPeople.forEach(p => {
-                if (!p.mesh.visible) return;
-
-                if (p.isFlying) {
-                    // おじさんに吹っ飛ばされている状態
-                    p.flyVelocity.y += gravity * delta;
-                    p.mesh.position.addScaledVector(p.flyVelocity, delta);
-                    p.mesh.rotation.x += delta * 12;
-                    p.mesh.rotation.z += delta * 8;
-
-                    // 【消滅条件①】ぶっ飛んだ状態で外周の壁（境界）に激突するか床下に落ちた時のみリセット（消滅再生成）
-                    if (p.mesh.position.x < worldBounds.xMin || p.mesh.position.x > worldBounds.xMax ||
-                        p.mesh.position.z < worldBounds.zMin || p.mesh.position.z > worldBounds.zMax ||
-                        p.mesh.position.y < -p.height) {
-                        p.reset();
-                    }
-                } else {
-                    // 被弾AIタイマーの更新
-                    if (p.invincibleTimer > 0) p.invincibleTimer -= delta;
-                    if (p.fleeTimer > 0) p.fleeTimer -= delta;
-
-                    if (p.stunTimer > 0) {
-                        // 3発被弾後の停止中：完全に動きを止める
-                        p.stunTimer -= delta;
-                        p.velocity.set(0, 0, 0);
-                    } else if (p.fleeTimer > 0) {
-                        // 小さいキャラ：ビームを受けた直後はおじさんから遠ざかる
-                        const awayDir = new THREE.Vector3().subVectors(p.mesh.position, playerMesh.position);
-                        awayDir.y = 0;
-                        if (awayDir.lengthSq() > 0.0001) {
-                            awayDir.normalize();
-                            p.velocity.lerp(awayDir.multiplyScalar(6.0), 0.12);
-                        }
-                    } else if (p.scaleFactor >= BIG_CHARA_THRESHOLD) {
-                        // 大きいキャラ：おじさんへゆっくり近づく
-                        const toPlayer = new THREE.Vector3().subVectors(playerMesh.position, p.mesh.position);
-                        toPlayer.y = 0;
-                        if (toPlayer.lengthSq() > 0.0001) {
-                            toPlayer.normalize();
-                            p.velocity.lerp(toPlayer.multiplyScalar(1.8), 0.03);
-                        }
-                    }
-
-                    // 無敵中はふわっと白く発光させて分かりやすくする
-                    if (p.mainMat) {
-                        if (p.invincibleTimer > 0) {
-                            const flash = (Math.sin(time * 6) + 1) * 0.5 * 0.7;
-                            p.mainMat.emissive.setRGB(flash, flash, flash);
-                        } else if (p.mainMat.emissive.r !== 0) {
-                            p.mainMat.emissive.setRGB(0, 0, 0);
-                        }
-                    }
-
-                    // 通常歩行
-                    p.mesh.position.addScaledVector(p.velocity, delta);
-                    p.mesh.position.y = 1.1 * p.scaleFactor;
-
-                    if (p.velocity.lengthSq() > 0.01) {
-                        const personAngle = Math.atan2(p.velocity.x, p.velocity.z);
-                        p.mesh.rotation.y = personAngle;
-                    }
-
-                    if (p.stunTimer <= 0) {
-                        p.anims.animGroup.position.y = Math.abs(Math.sin(time * 1.3)) * 0.2;
-                        p.anims.armL.position.z = 0.2 + Math.sin(time * 1.3) * 0.6;
-                        p.anims.armR.position.z = 0.2 - Math.sin(time * 1.3) * 0.6;
-                        p.anims.legL.position.z = 0.1 - Math.sin(time * 1.3) * 0.6;
-                        p.anims.legR.position.z = 0.1 + Math.sin(time * 1.3) * 0.6;
-                    } else {
-                        p.anims.animGroup.position.y *= 0.8;
-                    }
-
-                    if (p.squashTimer > 0) {
-                        p.squashTimer -= delta;
-                        const st = Math.max(0, p.squashTimer / SQUASH_DURATION);
-                        p.anims.animGroup.scale.set(1 + 0.35 * st, 1 - 0.3 * st, 1 + 0.35 * st);
-                    } else {
-                        p.anims.animGroup.scale.set(1, 1, 1);
-                    }
-
-                    if (p.mesh.position.x < worldBounds.xMin + p.radius) {
-                        p.mesh.position.x = worldBounds.xMin + p.radius; p.velocity.x *= -1;
-                    } else if (p.mesh.position.x > worldBounds.xMax - p.radius) {
-                        p.mesh.position.x = worldBounds.xMax - p.radius; p.velocity.x *= -1;
-                    }
-                    if (p.mesh.position.z < worldBounds.zMin + p.radius) {
-                        p.mesh.position.z = worldBounds.zMin + p.radius; p.velocity.z *= -1;
-                    } else if (p.mesh.position.z > worldBounds.zMax - p.radius) {
-                        p.mesh.position.z = worldBounds.zMax - p.radius; p.velocity.z *= -1;
-                    }
-
-
-                    // おじさんとの接触判定
-                    if (playerKnockbackTimer <= 0) {
-                        const dist = playerMesh.position.distanceTo(p.mesh.position);
-                        const minDist = currentRadius + p.radius;
-
-                        if (dist < minDist) {
-                            const impactDir = new THREE.Vector3().subVectors(p.mesh.position, playerMesh.position).normalize();
-                            
-                            if (currentRadius >= p.radius) {
-                                // 【消滅条件②】おじさんがぶつかって勝利した時に吹き飛ばす
-                                playerScale += 0.1;
-                                p.isFlying = true;
-                                p.flyVelocity.copy(impactDir).multiplyScalar(30.0).y = 10.0; 
-                                playerSquashTimer = SQUASH_DURATION;
-                                triggerCameraShake(0.12, 0.15);
-                                spawnHitParticles(p.mesh.position, 0xffe08a, 12);
-                            } else {
-                                // 敗北時
-                                playerScale -= 0.15;
-                                if (playerScale < 0.2) playerScale = 0.2; 
-
-                                const knockbackDir = impactDir.negate();
-                                playerVelocity.set(knockbackDir.x * 22.0, 9.0, knockbackDir.z * 22.0); 
-                                playerKnockbackTimer = 0.5;
-                                p.velocity.multiplyScalar(0.1); 
-                                p.squashTimer = SQUASH_DURATION;
-                                triggerCameraShake(0.3, 0.3);
-                                spawnHitParticles(playerMesh.position, 0x88bbff, 12);
-                            }
-
-                            const finalScale = 0.45 * playerScale;
-                            playerMesh.scale.set(finalScale, finalScale, finalScale);
-                            updateSizeHud();
-
-                            checkGameEnd();
-                        }
-                    }
-                }
-            });
-
-            controls.target.copy(playerMesh.position).add(new THREE.Vector3(0, 0.2 * playerScale, 0));
-        }
-
-        controls.update();
-
-        if (cameraShakeTimer > 0) {
-            const s = cameraShakeMag * (cameraShakeTimer / 0.3);
-            camera.position.x += (Math.random() - 0.5) * s;
-            camera.position.y += (Math.random() - 0.5) * s;
-            camera.position.z += (Math.random() - 0.5) * s;
-        }
-
-        renderer.render(scene, camera);
-    }
-
-    function checkGameEnd() {
-        if (playerScale >= 2.0) {
-            isGameActive = false;
-            clearScreen.classList.remove('hidden');
-            hud.classList.add('hidden');
-            controls.enabled = true;
-            return;
-        }
-        
-        let isMostSmall = true;
-        const currentRadius = basePlayerRadius * playerScale;
-        otherPeople.forEach(p => {
-            if(p.mesh.visible && !p.isFlying && currentRadius >= p.radius) {
-                isMostSmall = false; 
-            }
-        });
-
-        if (isMostSmall || playerScale <= 0.3) { 
-            isGameActive = false;
-            gameoverScreen.classList.remove('hidden');
-            hud.classList.add('hidden');
-            controls.enabled = true;
-        }
-    }
-
-    startBtn.addEventListener('click', () => {
-        startMenu.classList.add('hidden');
-        guide.classList.remove('hidden');
-        hud.classList.remove('hidden');
-        
-        camera.position.set(0, 5, 38);
-        controls.target.copy(playerMesh.position);
-        updateSizeHud();
-        
-        isGameActive = true;
-    });
-
-    window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    init();
+<!-- TITLE -->
+<div id="title-panel" class="panel">
+<span class="badge">✦ フルリニューアル ✦ 全3ステージ</span>
+<h1>かわちい<br><span>ぶつかりおじさん</span></h1>
+<p class="sub" style="font-size:14px;color:#fff;font-weight:700">小さい人にぶつかって大きくなれ！<br>大きい人はビームで小さくしてから勝負だ！</p>
+<div class="progress-dots"><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div>
+<div class="ctl-label">🖱️ PCの操作（あとからポーズ画面でも切り替えられます）</div>
+<div class="ctl-seg" role="group" aria-label="PCの操作方式">
+<button type="button" class="ctl-btn on" data-mode="follow">カーソル追従<small>おすすめ・マウスだけ</small></button>
+<button type="button" class="ctl-btn" data-mode="click">クリック移動<small>押した場所へ歩く</small></button>
+<button type="button" class="ctl-btn" data-mode="wasd">WASD／矢印<small>従来のキーボード</small></button>
+</div>
+<p id="ctl-desc">マウスを動かすと地面にピンクの輪が出て、その方向へ走ります。カーソルが遠いほど速く、近いとゆっくり。左クリック＝ビーム（長押しでチャージ）、右クリック長押し＝ダッシュ。カメラは自動で後ろからついてきて、ホイールでズームできます。</p>
+<button class="btn btn-primary" id="start-btn">▶ ゲームスタート（ステージ1から）</button>
+<button class="btn btn-secondary" id="howto-btn" style="margin-top:8px" aria-expanded="false" aria-controls="howto-section">📖 ゲームの説明</button>
+<div id="howto-section" class="hidden">
+<div class="howto">
+<div><b>🎯 ルール</b><br>自分より小さい人＝ぶつかってOK＆成長。大きい人＝そのまま当たるとハート-1。ビーム3発で相手は1秒停止。</div>
+<div><b>🔥 コンボ＆フィーバー</b><br>4秒以内に連続ヒットでコンボ加算。10コンボで8秒フィーバー（無敵＋速い＋ビーム連射）。</div>
+<div><b>🎁 アイテム</b><br>🥤巨大化 / 👟スピード / ⚡連射 / 🛡️シールド。アイテム持ちを倒すと確定ドロップ。</div>
+<div><b>👥 敵の種類</b><br>一般人・逃げ足さん（速い・高得点）・追跡おじさん・ガードマン（正面ビーム無効）・アイテム持ち。</div>
+</div>
+</div>
+<button class="btn btn-ghost" id="howto-sound-btn" style="margin-top:8px">🔊 サウンド ONで開始</button>
+<p class="sub" style="margin-top:10px">PC：マウス操作（上の3方式から切替可）／ スマホ：左スティック＋右ボタン対応。クリア・ゲームオーバー時に結果をSNSへ投稿できます。</p>
+</div>
+
+<!-- STAGE CLEAR -->
+<div id="clear-panel" class="panel hidden">
+<span class="badge" style="background:#ffd166;color:#3a2400">STAGE CLEAR!</span>
+<h2 id="clear-title">ステージ1 クリア！🎉</h2>
+<p class="sub" id="clear-desc">おつかれさま！次のステージへ進もう。</p>
+<div class="result-grid" id="clear-stats"></div>
+<label style="display:block;text-align:left;font-size:12px;color:#cdb8e6;margin-top:6px">SNS投稿文（編集できます）</label>
+<textarea id="share-text-clear"></textarea>
+<div class="share-row">
+<button class="share-btn share-x" data-share="x" data-from="clear">𝕏 でポスト</button>
+<button class="share-btn share-line" data-share="line" data-from="clear">LINEで送る</button>
+<button class="share-btn share-copy" data-share="copy" data-from="clear">📋 文をコピー</button>
+</div>
+<button class="btn btn-primary" id="next-btn" style="margin-top:10px">次のステージへ →</button>
+<button class="btn btn-ghost" id="clear-replay-btn" style="margin-top:8px">タイトルに戻る</button>
+</div>
+
+<!-- ALL CLEAR / GAME OVER shared result -->
+<div id="result-panel" class="panel hidden">
+<span class="badge" id="result-badge">ALL CLEAR</span>
+<h2 id="result-title">完全クリア！👑</h2>
+<p class="sub" id="result-desc">誰もが恐れ、かつ愛される最強にかわいいおじさんになった！</p>
+<div class="result-grid" id="result-stats"></div>
+<div id="best-score" style="font-size:13px;color:#ffd166;font-weight:800"></div>
+<label style="display:block;text-align:left;font-size:12px;color:#cdb8e6;margin-top:10px">SNS投稿文（編集できます）</label>
+<textarea id="share-text-result"></textarea>
+<div class="share-row">
+<button class="share-btn share-x" data-share="x" data-from="result">𝕏 でポスト</button>
+<button class="share-btn share-line" data-share="line" data-from="result">LINEで送る</button>
+<button class="share-btn share-copy" data-share="copy" data-from="result">📋 文をコピー</button>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+<button class="btn btn-primary" id="retry-btn">もう一度遊ぶ</button>
+<button class="btn btn-secondary" id="share-native-btn">↗ 共有する</button>
+</div>
+</div>
+
+<!-- PAUSE -->
+<div id="pause-panel" class="panel hidden" style="width:min(92vw,380px)">
+<h2>⏸ ポーズ中</h2>
+<p class="sub" id="pause-info">ステージ1 ・ スコア 0</p>
+<div class="ctl-label">🖱️ PCの操作</div>
+<div class="ctl-seg" role="group" aria-label="PCの操作方式（ポーズ中）">
+<button type="button" class="ctl-btn on" data-mode="follow">カーソル追従<small>おすすめ</small></button>
+<button type="button" class="ctl-btn" data-mode="click">クリック移動<small>押した場所へ</small></button>
+<button type="button" class="ctl-btn" data-mode="wasd">WASD／矢印<small>従来</small></button>
+</div>
+<p id="ctl-desc-pause"></p>
+<button class="btn btn-primary" id="resume-btn">つづける</button>
+<button class="btn btn-ghost" id="quit-btn" style="margin-top:8px">タイトルに戻る</button>
+</div>
+</div>
+
+<script>
+// ============ かわちいぶつかりおじさん リニューアル ============
+var scene,camera,renderer,clock;
+var player,playerAnims={},playerScale=1,playerVel=new THREE.Vector3(),knockTimer=0,invTimer=0,squashT=0;
+var npcs=[],beams=[],particles=[],items=[],colliders=[];
+var stageGroup=null;
+var keys={},isActive=false,isPaused=false;
+var camYaw=0,camPitch=0.32;
+var combo=0,comboTimer=0,maxCombo=0,score=0,koCount=0,totalKO=0,totalScore=0;
+var fever=false,feverTimer=0,beamCooldown=0,chargeTime=0,isCharging=false;
+var dashStamina=100,dashing=false;
+var hearts=3,timeLeft=180,elapsedStage=0;
+var currentStage=0,boss=null,bossDefeated=false,bossHP=3;
+var activeItem=null,activeItemTimer=0,rapidTimer=0,speedTimer=0,shield=false;
+var soundOn=true,audioCtx=null,bgmTimer=null;
+var joyVec={x:0,y:0};
+var controlMode='follow'; // 'follow' | 'click' | 'wasd'
+var mouseGround=null,mouseSeen=false,mouseDashing=false,mouseCharging=false,mouseChargeBtn=0;
+var clickTarget=null,camZoom=1,dashBurst=0;
+var followRing=null,targetMarker=null,raycaster=null,groundPlane=null;
+var WORLD=56; // half size
+var STAGES=[
+{name:"駅前ロータリー",short:"駅前",goal:1.70,time:180,npc:16,sky:0x87b5d6,fog:0xf2a65a,ground:0x5a6b84,accent:0xff77bb,building:[0x8ecae6,0xffb703,0xfb8500,0x90be6d]},
+{name:"商店街アーケード",short:"商店街",goal:1.85,time:180,npc:18,sky:0x3a2150,fog:0xc96b9e,ground:0x4a3558,accent:0xffd166,building:[0xef476f,0xffd166,0x06d6a0,0x118ab2]},
+{name:"夜の繁華街",short:"繁華街",goal:2.00,time:200,npc:18,sky:0x0f0c29,fog:0x302b63,ground:0x1e1b3a,accent:0x00f5ff,building:[0x240046,0x3c096c,0x5a189a,0x10002b]}
+];
+function $(id){return document.getElementById(id)}
+function toast(msg,ms){var t=$('toast');t.textContent=msg;t.classList.remove('hidden');setTimeout(function(){t.classList.add('hidden')},ms||1800)}
+// Audio
+function ensureAudio(){if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}} if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}
+function beep(freq,dur,type,vol){if(!soundOn||!audioCtx)return;var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type||'sine';o.frequency.value=freq;g.gain.setValueAtTime(vol||0.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}
+function sHit(c){beep(300+c*30,0.12,'square',0.1);setTimeout(function(){beep(520+c*20,0.1,'sine',0.08)},40)}
+function sBeam(){beep(880,0.12,'sawtooth',0.06);beep(1320,0.08,'sine',0.05)}
+function sItem(){beep(660,0.1,'sine',0.1);setTimeout(function(){beep(990,0.12,'sine',0.1)},80)}
+function startBGM(){if(bgmTimer)clearInterval(bgmTimer);var notes=[262,330,392,523,392,330,262,330];var i=0;bgmTimer=setInterval(function(){if(!isActive||isPaused||!soundOn)return;beep(notes[i%notes.length],0.22,'triangle',0.035);if(fever)beep(notes[i%notes.length]*2,0.15,'sine',0.02);i++},260)}
+// Character builder
+var MAT_WHITE=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.6});
+var MAT_LIMB=new THREE.MeshStandardMaterial({color:0xf3f4f6,roughness:0.8});
+var MAT_PINK=new THREE.MeshStandardMaterial({color:0xff77bb,roughness:0.3});
+var MAT_EYE=new THREE.MeshBasicMaterial({color:0x222222});
+function buildChara(color,opts){
+opts=opts||{};var root=new THREE.Group();var pivot=new THREE.Group();root.add(pivot);var anim=new THREE.Group();pivot.add(anim);
+var main=new THREE.MeshStandardMaterial({color:color,roughness:0.55});
+var head=new THREE.Group();anim.add(head);
+var hood=new THREE.Mesh(new THREE.SphereGeometry(1,24,24),main);hood.scale.set(1.5,1.3,1.1);head.add(hood);
+var face=new THREE.Mesh(new THREE.SphereGeometry(0.8,24,24),MAT_WHITE);face.scale.set(1.4,1.1,0.65);face.position.set(0,-0.1,0.6);head.add(face);
+var nose=new THREE.Mesh(new THREE.SphereGeometry(0.11,12,12),MAT_PINK);nose.position.set(0,-0.32,1.18);head.add(nose);
+[-0.5,0.5].forEach(function(x){var e=new THREE.Mesh(new THREE.SphereGeometry(0.22,16,16),MAT_EYE);e.scale.set(0.7,1.3,0.2);e.position.set(x,-0.05,1.1);head.add(e);var s=new THREE.Mesh(new THREE.SphereGeometry(0.06,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));s.position.set(x+0.05,0.05,1.28);head.add(s)});
+[-1,1].forEach(function(s){var ear=new THREE.Mesh(new THREE.ConeGeometry(0.32,0.9,8),main);ear.position.set(s*0.95,0.85,0);ear.rotation.z=-s*0.5;head.add(ear)});
+if(opts.hat){var hat=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.62,0.35,16),new THREE.MeshStandardMaterial({color:opts.hat}));hat.position.y=1.05;head.add(hat);var brim=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.85,0.08,16),new THREE.MeshStandardMaterial({color:opts.hat}));brim.position.y=0.9;head.add(brim)}
+if(opts.glasses){var g=new THREE.Mesh(new THREE.TorusGeometry(0.32,0.04,8,20),new THREE.MeshBasicMaterial({color:0x111111}));g.position.set(-0.5,-0.05,1.22);head.add(g);var g2=g.clone();g2.position.x=0.5;head.add(g2)}
+var body=new THREE.Group();body.position.y=-1.2;anim.add(body);
+var torso=new THREE.Mesh(new THREE.SphereGeometry(0.8,24,24),MAT_WHITE);torso.scale.set(1,1.2,0.8);body.add(torso);
+var armL=new THREE.Mesh(new THREE.SphereGeometry(0.22,12,12),MAT_LIMB);armL.position.set(-0.85,0,0.2);body.add(armL);
+var armR=armL.clone();armR.position.x=0.85;body.add(armR);
+var legL=new THREE.Mesh(new THREE.SphereGeometry(0.25,12,12),MAT_LIMB);legL.position.set(-0.35,-0.9,0.1);body.add(legL);
+var legR=legL.clone();legR.position.x=0.35;body.add(legR);
+if(opts.shield){var sh=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.1,0.12),new THREE.MeshStandardMaterial({color:0x74c0fc,roughness:0.2,metalness:0.4,transparent:true,opacity:0.9}));sh.position.set(0,-0.1,0.95);body.add(sh)}
+root.scale.set(0.45,0.45,0.45);
+root.traverse(function(o){if(o.isMesh){o.castShadow=true}});
+return {root:root,anim:anim,main:main,armL:armL,armR:armR,legL:legL,legR:legR};
+}
+function floorTexture(col){
+var c=document.createElement('canvas');c.width=256;c.height=256;var x=c.getContext('2d');x.fillStyle='#'+new THREE.Color(col).getHexString();x.fillRect(0,0,256,256);x.fillStyle='rgba(255,255,255,0.07)';for(var i=0;i<256;i+=32){x.fillRect(i,0,2,256);x.fillRect(0,i,256,2)}var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(18,18);return t;
+}
+function addBox(group,w,h,d,color,x,y,z,emissive){
+var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:color,roughness:0.7,emissive:emissive||0x000000,emissiveIntensity:emissive?1.2:0}));
+m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);
+if(w>1.5&&h>1.5)colliders.push({x:x,z:z,hw:w/2,hd:d/2});return m;
+}
+function buildStage(idx){
+if(stageGroup){scene.remove(stageGroup);stageGroup.traverse(function(o){if(o.geometry)o.geometry.dispose()})}
+colliders=[];stageGroup=new THREE.Group();scene.add(stageGroup);
+var st=STAGES[idx];
+scene.background=new THREE.Color(st.sky);scene.fog=new THREE.Fog(st.fog,30,110);
+var floor=new THREE.Mesh(new THREE.PlaneGeometry(WORLD*2,WORLD*2),new THREE.MeshStandardMaterial({map:floorTexture(st.ground),roughness:0.9}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;stageGroup.add(floor);
+// perimeter buildings
+for(var i=-5;i<=5;i++){
+var c1=st.building[Math.abs(i)%st.building.length];
+addBox(stageGroup,9,10+Math.abs(i%3)*3,6,c1,-52,5,i*11);addBox(stageGroup,9,9+Math.abs((i+1)%3)*3,6,st.building[Math.abs(i+1)%4],52,5,i*11);
+addBox(stageGroup,9,8+Math.abs(i%2)*4,6,st.building[Math.abs(i+2)%4],i*11,4,-52);addBox(stageGroup,9,11,6,c1,i*11,5,52);
+}
+// stage props
+if(idx===0){
+// crosswalk
+for(var k=-3;k<=3;k++){var s=new THREE.Mesh(new THREE.PlaneGeometry(1.2,8),new THREE.MeshBasicMaterial({color:0xffffff}));s.rotation.x=-Math.PI/2;s.rotation.z=Math.PI/2;s.position.set(k*2,0.02,10);stageGroup.add(s)}
+addBox(stageGroup,4,0.4,1.2,0x222222,-14,0.2,-10);addBox(stageGroup,4,0.4,1.2,0x222222,16,0.2,14);
+addBox(stageGroup,0.8,2.6,0.8,0xff4757,-10,1.3,-14);addBox(stageGroup,0.8,2.6,0.8,0x339af0,12,1.3,16);
+}else if(idx===1){
+for(var a=-40;a<=40;a+=16){addBox(stageGroup,10,0.3,6,0xff6b6b,a,4.2,-18);addBox(stageGroup,10,0.3,6,0x4ecdc4,a,4.2,18);
+var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.45,12,12),new THREE.MeshStandardMaterial({color:0xffd166,emissive:0xffaa00,emissiveIntensity:1.5}));lamp.position.set(a,3.2,-18);stageGroup.add(lamp);var l2=lamp.clone();l2.position.z=18;stageGroup.add(l2)}
+addBox(stageGroup,3,1,1.5,0x8d6e63,-8,0.5,0);addBox(stageGroup,3,1,1.5,0x8d6e63,10,0.5,-6);
+}else{
+for(var n=-44;n<=44;n+=14){var neon=new THREE.Mesh(new THREE.BoxGeometry(5,1.2,0.3),new THREE.MeshStandardMaterial({color:0x111111,emissive:(n%28===0?0xff00aa:0x00f5ff),emissiveIntensity:2}));neon.position.set(n,6,-49);stageGroup.add(neon);var neon2=neon.clone();neon2.position.z=49;stageGroup.add(neon2)}
+addBox(stageGroup,1,3,1,0x111111,-18,1.5,8);addBox(stageGroup,1,3,1,0x111111,20,1.5,-10);
+}
+// lamps
+[-34,0,34].forEach(function(x){[-34,34].forEach(function(z){var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,5,8),new THREE.MeshStandardMaterial({color:0x222222}));pole.position.set(x,2.5,z);stageGroup.add(pole);var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.4,12,12),new THREE.MeshStandardMaterial({color:0xfff3c4,emissive:0xffe08a,emissiveIntensity:1.6}));bulb.position.set(x,5.1,z);stageGroup.add(bulb)})});
+}
+function createMouseMarkers(){
+raycaster=new THREE.Raycaster();groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+followRing=new THREE.Group();
+var ring=new THREE.Mesh(new THREE.RingGeometry(0.55,0.78,36),new THREE.MeshBasicMaterial({color:0xff4fa8,transparent:true,opacity:0.95,side:THREE.DoubleSide,depthWrite:false}));
+ring.rotation.x=-Math.PI/2;followRing.add(ring);
+var dot=new THREE.Mesh(new THREE.CircleGeometry(0.16,20),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.95,depthWrite:false}));
+dot.rotation.x=-Math.PI/2;followRing.add(dot);
+followRing.position.y=0.06;followRing.visible=false;scene.add(followRing);
+targetMarker=new THREE.Group();
+var tring=new THREE.Mesh(new THREE.RingGeometry(0.5,0.72,36),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0.95,side:THREE.DoubleSide,depthWrite:false}));
+tring.rotation.x=-Math.PI/2;targetMarker.add(tring);
+var tdot=new THREE.Mesh(new THREE.CircleGeometry(0.2,20),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0.95,depthWrite:false}));
+tdot.rotation.x=-Math.PI/2;targetMarker.add(tdot);
+var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.6,8),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0.8}));
+pole.position.y=0.8;targetMarker.add(pole);
+targetMarker.position.y=0.06;targetMarker.visible=false;scene.add(targetMarker);
+}
+function updateMouseGround(cx,cy){
+if(!raycaster||!camera)return null;
+var ndc=new THREE.Vector2((cx/window.innerWidth)*2-1,-(cy/window.innerHeight)*2+1);
+raycaster.setFromCamera(ndc,camera);
+var out=new THREE.Vector3();
+if(raycaster.ray.intersectPlane(groundPlane,out)){out.x=Math.max(-WORLD,Math.min(WORLD,out.x));out.z=Math.max(-WORLD,Math.min(WORLD,out.z));mouseGround=out;mouseSeen=true;return out}
+return null;
+}
+function lerpAngle(a,b,t){var d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*Math.max(0,Math.min(1,t))}
+var CTL_INFO={
+follow:{desc:'マウスを動かすと地面にピンクの輪が出て、その方向へ走ります。カーソルが遠いほど速く、近いとゆっくり。左クリック＝ビーム（長押しでチャージ）、右クリック長押し＝ダッシュ。カメラは自動で後ろからついてきて、ホイールでズームできます。',guide:'🖱️ マウスを動かすとその方向へ走る（遠くほど速い）　左クリック ビーム（長押しチャージ）　右クリック長押し ダッシュ　ホイール ズーム'},
+click:{desc:'地面を左クリックした場所（黄色のマーカー）まで自動で歩きます。右クリック＝ビーム（長押しでチャージ）、ダッシュは Shift キー／ダブルクリックです。カメラは自動で後ろからついてきて、ホイールでズームできます。',guide:'🖱️ 左クリックした場所へ移動　右クリック ビーム（長押しチャージ）　Shift／ダブルクリック ダッシュ　ホイール ズーム'},
+wasd:{desc:'従来の操作です。WASD／矢印キーで移動、Space＝ビーム（長押しでチャージ）、Shift＝ダッシュ。マウスのドラッグでカメラを回せます。',guide:'⌨️ WASD／矢印 移動　Space ビーム（長押しチャージ）　Shift ダッシュ　ドラッグ カメラ回転'}
+};
+function setControlMode(m){
+controlMode=m;clickTarget=null;mouseDashing=false;dashBurst=0;isCharging=false;mouseCharging=false;
+document.querySelectorAll('.ctl-btn').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-mode')===m)});
+var info=CTL_INFO[m];var d1=$('ctl-desc');if(d1)d1.textContent=info.desc;var d2=$('ctl-desc-pause');if(d2)d2.textContent=info.desc;var g=$('guide-pc-text');if(g)g.textContent=info.guide;
+if(targetMarker)targetMarker.visible=false;
+}
+function createPlayer(){
+var built=buildChara(0x555555,{hat:0xff4fa8});player=built.root;playerAnims=built;player.position.set(0,1.1,18);scene.add(player);
+}
+var NPC_TYPES=[
+{key:'normal',label:'一般人',weight:45},
+{key:'runner',label:'逃げ足さん',weight:18},
+{key:'chaser',label:'追跡おじさん',weight:17},
+{key:'guard',label:'ガードマン',weight:10},
+{key:'item',label:'アイテム持ち',weight:10}
+];
+function pickType(){var r=Math.random()*100,acc=0;for(var i=0;i<NPC_TYPES.length;i++){acc+=NPC_TYPES[i].weight;if(r<acc)return NPC_TYPES[i].key}return 'normal'}
+function spawnNPC(isBoss){
+var type=isBoss?'boss':pickType();
+var colors=[0xff6b6b,0x4ecdc4,0xffe66d,0x95e1d3,0xf38181,0xaa96da,0x74b9ff,0x55efc4];
+var col=isBoss?0x2d3436:colors[Math.floor(Math.random()*colors.length)];
+var opts={};if(type==='guard')opts.shield=true;if(type==='runner')opts.hat=0xffd166;if(type==='chaser')opts.glasses=true;if(type==='item')opts.hat=0xffd166;
+var built=buildChara(col,opts);
+var scaleF=isBoss?2.9:(type==='runner'?0.55+Math.random()*0.25:type==='chaser'?1.55+Math.random()*0.5:type==='guard'?1.25+Math.random()*0.3:type==='item'?0.8+Math.random()*0.4:0.55+Math.random()*1.5);
+if(currentStage===0&&!isBoss)scaleF=Math.min(scaleF,1.9);
+var obj={mesh:built.root,anims:built,main:built.main,type:type,scaleF:scaleF,radius:0.5*scaleF*0.95,vel:new THREE.Vector3((Math.random()-0.5)*3,0,(Math.random()-0.5)*3),flying:false,flyVel:new THREE.Vector3(),hitCount:0,stun:0,inv:0,flee:0,squash:0,isBoss:!!isBoss};
+function place(o){o.mesh.position.set((Math.random()-0.5)*90,1.1*o.scaleF,(Math.random()-0.5)*90);if(player&&o.mesh.position.distanceTo(player.position)<10)o.mesh.position.z-=18;o.mesh.position.x=Math.max(-WORLD+3,Math.min(WORLD-3,o.mesh.position.x));o.mesh.position.z=Math.max(-WORLD+3,Math.min(WORLD-3,o.mesh.position.z))}
+place(obj);obj.reset=function(){place(obj);obj.flying=false;obj.hitCount=0;obj.stun=0;obj.inv=0;obj.flee=0;obj.mesh.visible=true;obj.mesh.rotation.set(0,0,0);obj.anims.anim.scale.set(1,1,1);var ns=isBoss?2.9:obj.scaleF;obj.updateScale(ns)};
+obj.updateScale=function(ns){obj.scaleF=ns;var s=0.45*ns;obj.mesh.scale.set(s,s,s);obj.radius=0.5*ns*0.95;obj.mesh.position.y=1.1*ns};
+obj.updateScale(scaleF);scene.add(obj.mesh);return obj;
+}
+function spawnAllNPCs(){
+npcs.forEach(function(p){scene.remove(p.mesh)});npcs=[];boss=null;bossDefeated=false;bossHP=3;
+var n=STAGES[currentStage].npc;
+for(var i=0;i<n;i++)npcs.push(spawnNPC(false));
+if(currentStage===2){boss=spawnNPC(true);npcs.push(boss);$('boss-hud').classList.remove('hidden')}else{$('boss-hud').classList.add('hidden')}
+}
+function spawnParticles(pos,color,count){
+for(var i=0;i<(count||10);i++){var m=new THREE.Mesh(new THREE.SphereGeometry(0.09+Math.random()*0.07,8,8),new THREE.MeshBasicMaterial({color:color}));m.position.copy(pos);scene.add(m);particles.push({mesh:m,vel:new THREE.Vector3((Math.random()-0.5)*7,Math.random()*6+2,(Math.random()-0.5)*7),life:0.6,max:0.6})}
+}
+function fireBeam(charged){
+if(beamCooldown>0)return;beamCooldown=fever?0.12:(rapidTimer>0?0.16:0.32);
+var dir=new THREE.Vector3(0,0,1).applyQuaternion(player.quaternion);
+var geo=new THREE.CapsuleGeometry(charged?0.28:0.16,charged?1.4:0.9,4,8);
+var mat=new THREE.MeshStandardMaterial({color:0xffd6ec,emissive:0xff4fa8,emissiveIntensity:2.4});mat.toneMapped=false;
+var mesh=new THREE.Mesh(geo,mat);mesh.position.copy(player.position);mesh.position.y+=0.2;mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);scene.add(mesh);
+beams.push({mesh:mesh,dir:dir,speed:36,life:1.6,charged:!!charged});sBeam();
+}
+function dropItem(pos,forceType){
+var types=[{k:'drink',e:'🥤',c:0xff6b6b},{k:'speed',e:'👟',c:0x74b9ff},{k:'rapid',e:'⚡',c:0xffd166},{k:'shield',e:'🛡️',c:0x55efc4}];
+var t=forceType?types.find(function(x){return x.k===forceType}):types[Math.floor(Math.random()*types.length)];
+var mesh=new THREE.Mesh(new THREE.SphereGeometry(0.55,16,16),new THREE.MeshStandardMaterial({color:t.c,emissive:t.c,emissiveIntensity:0.7,roughness:0.3}));
+mesh.position.copy(pos);mesh.position.y=1;scene.add(mesh);items.push({mesh:mesh,type:t.k,emoji:t.e,timer:12,bob:Math.random()*6});
+}
+function applyItem(type){
+sItem();
+if(type==='drink'){playerScale=Math.min(2.3,playerScale+0.18);toast('🥤 巨大化！ +0.18');score+=100}
+if(type==='speed'){speedTimer=8;activeItem='👟 スピード 8秒';activeItemTimer=8;toast('👟 スピードアップ！')}
+if(type==='rapid'){rapidTimer=8;activeItem='⚡ ビーム連射 8秒';activeItemTimer=8;toast('⚡ ビーム連射！')}
+if(type==='shield'){shield=true;activeItem='🛡️ シールド';activeItemTimer=999;toast('🛡️ シールド装備！次の被弾を防ぐ')}
+updatePlayerScale();
+}
+function updatePlayerScale(){var s=0.45*playerScale;player.scale.set(s,s,s);$('size-num').textContent=playerScale.toFixed(2)+'倍';var st=STAGES[currentStage];var pct=Math.max(0,Math.min(100,(playerScale-0.2)/(st.goal-0.2)*100));$('gauge-fill').style.width=pct+'%'}
+function addCombo(){combo++;comboTimer=4;maxCombo=Math.max(maxCombo,combo);if(combo===10&&!fever){fever=true;feverTimer=8;toast('🔥 フィーバー！無敵＆高速＆連射！',2200);beep(523,0.15,'square',0.12);setTimeout(function(){beep(784,0.2,'square',0.12)},120)}}
+function updateHUD(){
+$('score').textContent=score;$('ko-count').textContent=koCount;$('hearts').textContent='❤️'.repeat(Math.max(0,hearts))+'🖤'.repeat(Math.max(0,3-hearts));
+$('combo-num').textContent=combo;$('combo-state').textContent=fever?'🔥 FEVER '+feverTimer.toFixed(0)+'s':(combo>0?'あと '+(10-combo)+' でフィーバー':'—');
+$('fever-fill').style.width=(fever?100:Math.min(100,combo*10))+'%';
+var m=Math.max(0,Math.floor(timeLeft/60)),s=Math.max(0,Math.floor(timeLeft%60));$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+$('item-label').textContent=activeItemTimer>0?activeItem:'なし';
+if(boss)$('boss-fill').style.width=Math.max(0,bossHP/3*100)+'%';
+}
+function shareTextFor(kind){
+var st=STAGES[currentStage];
+if(kind==='allclear')return '👑 かわちいぶつかりおじさん\n全3ステージ制覇！スコア '+totalScore+'点 / 最大'+maxCombo+'コンボ / 倒した数 '+totalKO+'人\nステージ3の特大ボスも倒したよ！みんなも挑戦してみて！ #かわちいぶつかりおじさん #ゲーム';
+if(kind==='gameover')return '💦 かわちいぶつかりおじさん 結果\nステージ'+(currentStage+1)+'「'+st.name+'」で力尽きた… スコア '+score+'点 / 最大'+maxCombo+'コンボ / 倒した数 '+koCount+'人\n次は全ステージクリア目指す！ #かわちいぶつかりおじさん';
+return '🎉 かわちいぶつかりおじさん ステージ'+(currentStage+1)+'「'+st.name+'」クリア！\nスコア '+score+'点 / 最大'+maxCombo+'コンボ / 倒した数 '+koCount+'人 / 残りハート '+hearts+'\n次のステージもがんばる！ #かわちいぶつかりおじさん';
+}
+function showClear(){
+isActive=false;totalScore+=score;totalKO+=koCount;
+$('clear-title').textContent='ステージ'+(currentStage+1)+'「'+STAGES[currentStage].name+'」クリア！🎉';
+$('clear-stats').innerHTML='<div><small>SCORE</small><strong>'+score+'</strong></div><div><small>倒した数</small><strong>'+koCount+'人</strong></div><div><small>最大コンボ</small><strong>'+maxCombo+'</strong></div><div><small>残り時間</small><strong>'+Math.ceil(timeLeft)+'秒</strong></div>';
+$('share-text-clear').value=shareTextFor('clear');
+$('clear-panel').classList.remove('hidden');$('hud').classList.add('hidden');beep(784,0.2,'sine',0.12);setTimeout(function(){beep(1046,0.3,'sine',0.12)},150);
+}
+function showResult(allClear){
+isActive=false;if(allClear){totalScore+=score;totalKO+=koCount}
+var best=0;try{best=parseInt(localStorage.getItem('kawachii_best')||'0');if(totalScore>best){best=totalScore;localStorage.setItem('kawachii_best',String(best))}}catch(e){best=totalScore}
+$('result-badge').textContent=allClear?'👑 ALL CLEAR':'GAME OVER';$('result-badge').style.background=allClear?'#ffd166':'#ff4757';$('result-badge').style.color=allClear?'#3a2400':'#fff';
+$('result-title').textContent=allClear?'完全クリア！👑':'ゲームオーバー…💦';
+$('result-desc').textContent=allClear?'全3ステージ制覇！誰もが恐れ、かつ愛される最強にかわいいおじさんになった！':'ステージ'+(currentStage+1)+'で力尽きた…。ビームで小さくしてからぶつかるのがコツだよ。';
+$('result-stats').innerHTML='<div><small>合計スコア</small><strong>'+totalScore+'</strong></div><div><small>到達ステージ</small><strong>'+(currentStage+1)+' / 3</strong></div><div><small>合計で倒した数</small><strong>'+totalKO+'人</strong></div><div><small>最大コンボ</small><strong>'+maxCombo+'</strong></div>';
+$('best-score').textContent='🏆 ハイスコア： '+best+'点';
+$('share-text-result').value=shareTextFor(allClear?'allclear':'gameover');
+$('result-panel').classList.remove('hidden');$('hud').classList.add('hidden');$('clear-panel').classList.add('hidden');
+}
+function startStage(idx){
+currentStage=idx;playerScale=1;hearts=3;combo=0;maxCombo=Math.max(0,maxCombo);comboTimer=0;fever=false;score=0;koCount=0;timeLeft=STAGES[idx].time;elapsedStage=0;beamCooldown=0;rapidTimer=0;speedTimer=0;shield=false;activeItem=null;activeItemTimer=0;dashStamina=100;clickTarget=null;mouseDashing=false;isCharging=false;mouseCharging=false;dashBurst=0;if(targetMarker)targetMarker.visible=false;
+if(idx===0){totalScore=0;totalKO=0;maxCombo=0}
+buildStage(idx);spawnAllNPCs();
+if(!player)createPlayer();player.position.set(0,1.1,18);player.rotation.y=Math.PI;updatePlayerScale();
+$('stage-label').textContent='STAGE '+(idx+1)+' '+STAGES[idx].short;$('goal-label').textContent=idx===2?'/ ボスを倒せ！':'/ 目標 '+STAGES[idx].goal.toFixed(2)+'倍';
+$('title-panel').classList.add('hidden');$('clear-panel').classList.add('hidden');$('result-panel').classList.add('hidden');$('pause-panel').classList.add('hidden');$('hud').classList.remove('hidden');
+isActive=true;isPaused=false;ensureAudio();startBGM();updateHUD();
+toast('STAGE '+(idx+1)+' '+STAGES[idx].name+' スタート！',1800);
+}
+function initThree(){
+scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,500);
+renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;$('game-wrap').appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,0.55));var hemi=new THREE.HemisphereLight(0xffd9ec,0x201030,0.7);scene.add(hemi);
+var sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(20,30,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+var pt=new THREE.PointLight(0xff77bb,80,90);pt.position.set(0,18,0);scene.add(pt);
+clock=new THREE.Clock();createPlayer();createMouseMarkers();buildStage(0);
+// idle npcs for title background
+spawnAllNPCs();
+camera.position.set(0,6,30);
+animate();
+}
+function checkColliders(pos,r){
+colliders.forEach(function(c){var dx=pos.x-c.x,dz=pos.z-c.z;var px=c.hw+r-Math.abs(dx),pz=c.hd+r-Math.abs(dz);if(px>0&&pz>0){if(px<pz)pos.x=c.x+(dx>0?c.hw+r:-(c.hw+r));else pos.z=c.z+(dz>0?c.hd+r:-(c.hd+r))}});
+pos.x=Math.max(-WORLD+r,Math.min(WORLD-r,pos.x));pos.z=Math.max(-WORLD+r,Math.min(WORLD-r,pos.z));
+}
+function animate(){
+requestAnimationFrame(animate);var dt=Math.min(clock.getDelta(),0.05);var t=Date.now()*0.012;
+if(isActive&&!isPaused){
+timeLeft-=dt;elapsedStage+=dt;if(timeLeft<=0){showResult(false)}
+if(beamCooldown>0)beamCooldown-=dt;if(knockTimer>0)knockTimer-=dt;if(invTimer>0)invTimer-=dt;
+if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0&&!fever)combo=0}
+if(fever){feverTimer-=dt;if(feverTimer<=0){fever=false;combo=0}}
+if(rapidTimer>0)rapidTimer-=dt;if(speedTimer>0)speedTimer-=dt;if(activeItemTimer>0&&activeItemTimer<900){activeItemTimer-=dt;if(activeItemTimer<=0)activeItem=null}
+dashStamina=Math.min(100,dashStamina+dt*22);
+// movement
+var move=new THREE.Vector3();
+var fwd=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw));var side=new THREE.Vector3(fwd.z,0,-fwd.x);
+// Note: camera behind player, forward is -fwd? Use camYaw convention: camera at player + sin/cos offset, looking at player, so forward = -offset dir
+var forward=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw));var right=new THREE.Vector3(-forward.z,0,forward.x);
+var speedFactor=1,kbActive=(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||keys['ArrowUp']||keys['ArrowDown']||keys['ArrowLeft']||keys['ArrowRight']);
+if(kbActive){if(keys['KeyW']||keys['ArrowUp'])move.add(forward);if(keys['KeyS']||keys['ArrowDown'])move.sub(forward);if(keys['KeyD']||keys['ArrowRight'])move.add(right);if(keys['KeyA']||keys['ArrowLeft'])move.sub(right)}
+if(joyVec.x||joyVec.y){move.set(0,0,0);move.addScaledVector(forward,-joyVec.y);move.addScaledVector(right,joyVec.x);speedFactor=Math.min(1,Math.hypot(joyVec.x,joyVec.y))}
+else if(!kbActive&&controlMode==='follow'&&mouseSeen&&mouseGround){
+var toC=new THREE.Vector3().subVectors(mouseGround,player.position);toC.y=0;var distC=toC.length();var dead=1.1*playerScale+0.35;
+if(distC>0.35){player.rotation.y=Math.atan2(toC.x,toC.z)}
+if(distC>dead){move.copy(toC.normalize());speedFactor=Math.max(0.35,Math.min(1,(distC-dead)/5.5))}
+}
+else if(!kbActive&&controlMode==='click'&&clickTarget){
+var toT=new THREE.Vector3().subVectors(clickTarget,player.position);toT.y=0;var distT=toT.length();
+if(distT<0.7){clickTarget=null;if(targetMarker)targetMarker.visible=false}
+else{move.copy(toT.normalize());speedFactor=distT<1.6?0.55:1}
+}
+if(dashBurst>0)dashBurst-=dt;
+var wantDash=(keys['ShiftLeft']||keys['ShiftRight']||dashingBtn||mouseDashing||dashBurst>0)&&dashStamina>5;
+var speed=(fever?13:(speedTimer>0?12:9))*(wantDash?1.55:1)*speedFactor;if(wantDash&&move.lengthSq()>0)dashStamina=Math.max(0,dashStamina-dt*38);
+var moving=false;
+if(knockTimer<=0&&move.lengthSq()>0){move.normalize();player.position.addScaledVector(move,speed*dt);player.rotation.y=Math.atan2(move.x,move.z);moving=true;
+if(controlMode!=='wasd'&&!kbActive&&!(joyVec.x||joyVec.y)){var desiredYaw=Math.atan2(-move.x,-move.z);camYaw=lerpAngle(camYaw,desiredYaw,dt*2.2)}
+}
+// knockback physics
+if(playerVel.lengthSq()>0.01){player.position.addScaledVector(playerVel,dt);playerVel.multiplyScalar(0.88);playerVel.y-=25*dt;if(player.position.y<1.1*playerScale){player.position.y=1.1*playerScale;playerVel.y=0}}
+player.position.y=1.1*playerScale;checkColliders(player.position,0.5*playerScale);
+// anim
+if(moving){playerAnims.anim.position.y=Math.abs(Math.sin(t))*0.22;playerAnims.armL.position.z=0.2+Math.sin(t)*0.6;playerAnims.armR.position.z=0.2-Math.sin(t)*0.6;playerAnims.legL.position.z=0.1-Math.sin(t)*0.6;playerAnims.legR.position.z=0.1+Math.sin(t)*0.6}else{playerAnims.anim.position.y*=0.85;playerAnims.armL.position.z*=0.85;playerAnims.armR.position.z*=0.85;playerAnims.legL.position.z*=0.85;playerAnims.legR.position.z*=0.85}
+if(squashT>0){squashT-=dt;var q=Math.max(0,squashT/0.22);playerAnims.anim.scale.set(1+0.35*q,1-0.3*q,1+0.35*q)}else playerAnims.anim.scale.set(1,1,1);
+if(isCharging){chargeTime+=dt}
+// beams
+for(var bi=beams.length-1;bi>=0;bi--){var b=beams[bi];b.life-=dt;b.mesh.position.addScaledVector(b.dir,b.speed*dt);var hit=false;
+for(var ni=0;ni<npcs.length;ni++){var p=npcs[ni];if(!p.mesh.visible||p.flying)continue;if(b.mesh.position.distanceTo(p.mesh.position)<p.radius+0.45){
+if(p.inv>0){spawnParticles(b.mesh.position,0xffffff,4);hit=true;break}
+if(p.type==='guard'){var toP=new THREE.Vector3().subVectors(b.mesh.position,p.mesh.position);var facing=new THREE.Vector3(Math.sin(p.mesh.rotation.y),0,Math.cos(p.mesh.rotation.y));if(toP.normalize().dot(facing)>0.2){spawnParticles(b.mesh.position,0x74c0fc,8);toast('🛡️ ガード！背後から狙え！',900);hit=true;break}}
+var dmg=b.charged?0.38:0.22;p.updateScale(Math.max(0.25,p.scaleF-dmg));p.squash=0.22;p.hitCount++;spawnParticles(b.mesh.position,0xff77bb,9);sHit(1);
+if(p.hitCount>=3){p.hitCount=0;p.stun=1;p.inv=2;toast('💫 ひるんだ！今がチャンス！',1000)}
+if(p.scaleF<1.4)p.flee=1.5;hit=true;break}}
+if(b.life<=0||hit||Math.abs(b.mesh.position.x)>WORLD||Math.abs(b.mesh.position.z)>WORLD){scene.remove(b.mesh);beams.splice(bi,1)}}
+// particles
+for(var pi=particles.length-1;pi>=0;pi--){var pt=particles[pi];pt.life-=dt;pt.vel.y-=10*dt;pt.mesh.position.addScaledVector(pt.vel,dt);pt.mesh.scale.setScalar(Math.max(0.01,pt.life/pt.max));if(pt.life<=0){scene.remove(pt.mesh);particles.splice(pi,1)}}
+// items
+for(var ii=items.length-1;ii>=0;ii--){var it=items[ii];it.timer-=dt;it.mesh.position.y=1+Math.sin(t*0.3+it.bob)*0.25;it.mesh.rotation.y+=dt*2;if(it.mesh.position.distanceTo(player.position)<1.2){applyItem(it.type);scene.remove(it.mesh);items.splice(ii,1);continue}if(it.timer<=0){scene.remove(it.mesh);items.splice(ii,1)}}
+if(Math.random()<dt*0.08&&items.length<3)dropItem(new THREE.Vector3((Math.random()-0.5)*80,1,(Math.random()-0.5)*80));
+// npcs
+var curR=0.5*playerScale;
+npcs.forEach(function(p){
+if(!p.mesh.visible)return;
+if(p.flying){p.flyVel.y-=25*dt;p.mesh.position.addScaledVector(p.flyVel,dt);p.mesh.rotation.x+=dt*10;p.mesh.rotation.z+=dt*7;if(Math.abs(p.mesh.position.x)>WORLD||Math.abs(p.mesh.position.z)>WORLD||p.mesh.position.y<-3){if(p.isBoss){/* boss handled on hit */}else p.reset()}return}
+if(p.inv>0)p.inv-=dt;if(p.flee>0)p.flee-=dt;
+if(p.stun>0){p.stun-=dt;p.vel.set(0,0,0)}else if(p.flee>0){var away=new THREE.Vector3().subVectors(p.mesh.position,player.position);away.y=0;if(away.lengthSq()>0.01)p.vel.lerp(away.normalize().multiplyScalar(6.5),0.15)}
+else if(p.type==='chaser'||p.isBoss||p.scaleF>=1.4){var to=new THREE.Vector3().subVectors(player.position,p.mesh.position);to.y=0;if(to.lengthSq()>0.01)p.vel.lerp(to.normalize().multiplyScalar(p.isBoss?2.4:2.0),0.04)}
+else if(p.type==='runner'){var aw2=new THREE.Vector3().subVectors(p.mesh.position,player.position);aw2.y=0;var d2=p.mesh.position.distanceTo(player.position);if(d2<14&&aw2.lengthSq()>0.01)p.vel.lerp(aw2.normalize().multiplyScalar(5.2),0.08)}
+if(p.main){if(p.inv>0){var fl=(Math.sin(t*4)+1)*0.35;p.main.emissive.setRGB(fl,fl,fl)}else p.main.emissive.setRGB(0,0,0)}
+p.mesh.position.addScaledVector(p.vel,dt);p.mesh.position.y=1.1*p.scaleF;
+if(p.vel.lengthSq()>0.02)p.mesh.rotation.y=Math.atan2(p.vel.x,p.vel.z);
+if(p.stun<=0){p.anims.anim.position.y=Math.abs(Math.sin(t*1.25+p.mesh.position.x))*0.18;p.anims.armL.position.z=0.2+Math.sin(t*1.25)*0.55;p.anims.armR.position.z=0.2-Math.sin(t*1.25)*0.55}
+if(p.squash>0){p.squash-=dt;var sq=Math.max(0,p.squash/0.22);p.anims.anim.scale.set(1+0.3*sq,1-0.28*sq,1+0.3*sq)}else p.anims.anim.scale.set(1,1,1);
+if(p.mesh.position.x<-WORLD+p.radius){p.mesh.position.x=-WORLD+p.radius;p.vel.x*=-1}if(p.mesh.position.x>WORLD-p.radius){p.mesh.position.x=WORLD-p.radius;p.vel.x*=-1}
+if(p.mesh.position.z<-WORLD+p.radius){p.mesh.position.z=-WORLD+p.radius;p.vel.z*=-1}if(p.mesh.position.z>WORLD-p.radius){p.mesh.position.z=WORLD-p.radius;p.vel.z*=-1}
+checkColliders(p.mesh.position,p.radius);p.mesh.position.y=1.1*p.scaleF;
+// contact
+if(knockTimer<=0&&invTimer<=0){
+var dist=player.position.distanceTo(p.mesh.position);var minD=curR+p.radius;
+if(dist<minD){
+var dir=new THREE.Vector3().subVectors(p.mesh.position,player.position);dir.y=0;dir.normalize();
+if(fever||curR>=p.radius){
+// win bump
+if(p.isBoss){
+bossHP--;koCount++;score+=1500;addCombo();sHit(combo);spawnParticles(p.mesh.position,0xffd166,22);squashT=0.22;toast('💥 ボスにヒット！残り'+bossHP+'回！',1400);updateHUD();
+if(bossHP<=0){bossDefeated=true;p.flying=true;p.flyVel.copy(dir).multiplyScalar(28);p.flyVel.y=12;setTimeout(function(){showResult(true)},900);isActive=true}
+else{p.updateScale(Math.max(1.2,p.scaleF-0.35));p.mesh.position.addScaledVector(dir,6);p.stun=0.8}
+}else{
+var gain=p.type==='runner'?0.13:0.10;playerScale=Math.min(2.35,playerScale+gain);var pts=p.type==='runner'?300:p.type==='item'?250:150;score+=Math.round(pts*(1+combo*0.1)*(fever?2:1));koCount++;addCombo();sHit(combo);
+var droppedType=null;if(p.type==='item')droppedType=['drink','speed','rapid','shield'][Math.floor(Math.random()*4)];
+var dropPos=p.mesh.position.clone();p.flying=true;p.flyVel.copy(dir).multiplyScalar(26);p.flyVel.y=10;squashT=0.22;spawnParticles(p.mesh.position,0xffe08a,14);
+if(droppedType)setTimeout(function(){dropItem(dropPos,droppedType)},350);
+if(Math.random()<0.06)setTimeout(function(){dropItem(dropPos)},400);
+updatePlayerScale();
+if(currentStage<2&&playerScale>=STAGES[currentStage].goal){showClear();return}
+}
+}else{
+if(shield&&!p.isBoss){shield=false;activeItem=null;activeItemTimer=0;toast('🛡️ シールドで防いだ！');p.vel.copy(dir).multiplyScalar(4);invTimer=1;knockTimer=0.3;sItem()}
+else if(fever){/* fever already handled as win */}
+else{
+hearts--;playerScale=Math.max(0.35,playerScale-0.13);combo=0;var kb=dir.clone().negate();playerVel.set(kb.x*20,8,kb.z*20);knockTimer=0.55;invTimer=1.2;squashT=0.22;spawnParticles(player.position,0x88bbff,14);beep(160,0.25,'sawtooth',0.12);toast(hearts>0?'💥 大きい人に当たった！ハート-1':'💥 ハートが尽きた…',1300);updatePlayerScale();
+if(hearts<=0){showResult(false);return}
+}
+}
+updateHUD();
+}
+}
+});
+updateHUD();
+}
+// camera follow
+if(player){
+var camDist=(11+playerScale*2.2)*camZoom;var targetPos=new THREE.Vector3(player.position.x+Math.sin(camYaw)*camDist*Math.cos(camPitch),player.position.y+Math.sin(camPitch)*camDist+2.2,player.position.z+Math.cos(camYaw)*camDist*Math.cos(camPitch));
+// mouse markers
+if(followRing){var showF=isActive&&!isPaused&&controlMode==='follow'&&mouseSeen&&mouseGround;followRing.visible=!!showF;if(showF){followRing.position.set(mouseGround.x,0.06,mouseGround.z);var pulse=1+Math.sin(t*0.35)*0.08;followRing.scale.set(pulse,pulse,pulse)}}
+if(targetMarker){var showT=isActive&&!isPaused&&controlMode==='click'&&clickTarget;targetMarker.visible=!!showT;if(showT)targetMarker.position.set(clickTarget.x,0.06,clickTarget.z)}
+camera.position.lerp(targetPos,0.08);camera.lookAt(player.position.x,player.position.y+0.6,player.position.z);
+// title idle orbit
+if(!isActive&&$('title-panel')&&!$('title-panel').classList.contains('hidden')){camYaw+=dt*0.08}
+}
+renderer.render(scene,camera);
+}
+// Input
+var dashingBtn=false;
+window.addEventListener('keydown',function(e){keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(isActive&&!isPaused&&!isCharging){isCharging=true;chargeTime=0}}if(e.code==='KeyP'||e.code==='Escape'){togglePause()}});
+window.addEventListener('keyup',function(e){keys[e.code]=false;if(e.code==='Space'){if(isActive&&isCharging){fireBeam(chargeTime>0.55);isCharging=false;chargeTime=0}}});
+var dragging=false,lastX=0;
+function isUIEvent(e){return e.target.closest('.panel')||e.target.closest('button')||e.target.closest('#joy')||e.target.closest('#mobile-controls')||e.target.closest('textarea')}
+window.addEventListener('pointerdown',function(e){
+updateMouseGround(e.clientX,e.clientY);
+if(isUIEvent(e))return;
+if(!isActive||isPaused)return;
+if(controlMode==='wasd'){dragging=true;lastX=e.clientX;return}
+if(controlMode==='follow'){
+if(e.button===2){mouseDashing=true}
+else if(e.button===0&&!isCharging){isCharging=true;chargeTime=0;mouseCharging=true;mouseChargeBtn=0}
+}else if(controlMode==='click'){
+if(e.button===0&&mouseGround){clickTarget=mouseGround.clone();clickTarget.y=0;if(targetMarker){targetMarker.visible=true;targetMarker.position.set(clickTarget.x,0.06,clickTarget.z)}}
+else if(e.button===2&&!isCharging){isCharging=true;chargeTime=0;mouseCharging=true;mouseChargeBtn=2}
+}
+});
+window.addEventListener('pointermove',function(e){
+updateMouseGround(e.clientX,e.clientY);
+if(dragging&&controlMode==='wasd'){camYaw-=(e.clientX-lastX)*0.006;lastX=e.clientX}
+});
+window.addEventListener('pointerup',function(e){
+if(e.button===2)mouseDashing=false;
+if(mouseCharging&&e.button===mouseChargeBtn){if(isActive&&!isPaused&&isCharging)fireBeam(chargeTime>0.55);isCharging=false;chargeTime=0;mouseCharging=false}
+dragging=false;
+});
+window.addEventListener('pointercancel',function(){dragging=false;mouseDashing=false;mouseCharging=false;isCharging=false});
+window.addEventListener('dblclick',function(e){if(!isActive||isPaused||isUIEvent(e))return;if(controlMode==='click'&&mouseGround){clickTarget=mouseGround.clone();dashBurst=0.45}});
+window.addEventListener('contextmenu',function(e){if(isActive)e.preventDefault()});
+window.addEventListener('wheel',function(e){if(!isActive)return;camZoom=Math.max(0.7,Math.min(1.5,camZoom+(e.deltaY>0?0.08:-0.08)))},{passive:true});
+document.querySelectorAll('.ctl-btn').forEach(function(b){b.addEventListener('click',function(){setControlMode(b.getAttribute('data-mode'))})});
+window.addEventListener('resize',function(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+// joystick
+(function(){var joy=$('joy'),knob=$('joy-knob'),active=false;
+function handle(e){var r=joy.getBoundingClientRect();var cx=r.left+r.width/2,cy=r.top+r.height/2;var dx=e.clientX-cx,dy=e.clientY-cy;var len=Math.hypot(dx,dy);var max=36;if(len>max){dx=dx/len*max;dy=dy/len*max}knob.style.left=(33+dx)+'px';knob.style.top=(33+dy)+'px';joyVec.x=dx/max;joyVec.y=dy/max}
+joy.addEventListener('pointerdown',function(e){active=true;joy.setPointerCapture(e.pointerId);handle(e)});
+joy.addEventListener('pointermove',function(e){if(active)handle(e)});
+function end(){active=false;joyVec.x=0;joyVec.y=0;knob.style.left='33px';knob.style.top='33px'}
+joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
+$('btn-beam').addEventListener('pointerdown',function(e){e.preventDefault();if(isActive)fireBeam(false)});
+$('btn-dash').addEventListener('pointerdown',function(){dashingBtn=true});$('btn-dash').addEventListener('pointerup',function(){dashingBtn=false});$('btn-dash').addEventListener('pointerleave',function(){dashingBtn=false});
+// mouse click beam on canvas area (PC)
+document.addEventListener('mousedown',function(e){if(!isActive||isPaused)return;if(e.target.closest('.panel')||e.target.closest('button')||e.target.closest('#mobile-controls'))return;if(e.target.tagName==='CANVAS'){/* drag is camera; single click fires via dbl? keep space main */}});
+})();
+function togglePause(){if(!isActive)return;isPaused=!isPaused;$('pause-panel').classList.toggle('hidden',!isPaused);if(isPaused)$('pause-info').textContent='ステージ'+(currentStage+1)+' ・ スコア '+score+' ・ コンボ '+combo}
+$('pause-btn').onclick=togglePause;$('resume-btn').onclick=togglePause;
+$('quit-btn').onclick=function(){isPaused=false;isActive=false;$('pause-panel').classList.add('hidden');$('hud').classList.add('hidden');$('title-panel').classList.remove('hidden')};
+$('sound-btn').onclick=function(){soundOn=!soundOn;$('sound-btn').textContent=soundOn?'🔊':'🔇';ensureAudio()};
+$('cam-btn').onclick=function(){camYaw+=Math.PI/4;toast('📷 カメラを回転した')};
+$('start-btn').onclick=function(){ensureAudio();startStage(0)};
+$('howto-btn').onclick=function(){var sec=$('howto-section');var open=sec.classList.toggle('hidden')===false;$('howto-btn').setAttribute('aria-expanded',open?'true':'false');$('howto-btn').textContent=open?'📖 ゲームの説明を閉じる':'📖 ゲームの説明'};
+$('howto-sound-btn').onclick=function(){soundOn=true;ensureAudio();beep(660,0.15,'sine',0.1);toast('🔊 サウンドON！このままスタートできます')};
+$('next-btn').onclick=function(){startStage(Math.min(2,currentStage+1))};
+$('clear-replay-btn').onclick=function(){$('clear-panel').classList.add('hidden');$('title-panel').classList.remove('hidden')};
+$('retry-btn').onclick=function(){startStage(0)};
+// SNS share
+function doShare(kind,from){
+var ta=from==='clear'?$('share-text-clear'):$('share-text-result');var text=ta?ta.value:shareTextFor('clear');
+if(kind==='x'){window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text),'_blank','width=600,height=460')}
+else if(kind==='line'){window.open('https://social-plugins.line.me/lineit/share?text='+encodeURIComponent(text),'_blank','width=600,height=540')}
+else if(kind==='copy'){if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){toast('📋 コピーした！SNSに貼ってね')});else{ta.select();document.execCommand('copy');toast('📋 コピーした！')}}
+}
+document.querySelectorAll('[data-share]').forEach(function(b){b.addEventListener('click',function(){doShare(b.getAttribute('data-share'),b.getAttribute('data-from'))})});
+$('share-native-btn').onclick=function(){var text=$('share-text-result').value;if(navigator.share){navigator.share({title:'かわちいぶつかりおじさん',text:text}).catch(function(){})}else{doShare('copy','result')}};
+setControlMode('follow');
+initThree();
 </script>
 </body>
 </html>
