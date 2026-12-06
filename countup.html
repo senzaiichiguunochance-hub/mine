@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>カウントアップゲーム</title>
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+    </style>
+    <style>
+      :root {
+        --bg-gradient: linear-gradient(135deg, #fff7ed, #ffedd5, #fef08a);
+        --card-bg: rgba(255, 255, 255, 0.96);
+        --card-border: #fed7aa;
+        --primary: #f97316;
+        --primary-dark: #c2410c;
+        --primary-border: #ea580c;
+        --sub-bg: rgba(255, 247, 237, 0.75);
+        --sub-border: #ffedd5;
+        --text: #44403c;
+        --text-muted: #78716c;
+        --line: #e7e5e4;
+        --cell-bg: #ffffff;
+        --cell-head: #fff7ed;
+        --gold: #b45309;
+        --gold-bg: #fef3c7;
+        --good: #15803d;
+        --bad: #dc2626;
+        --chip-bg: #ffffff;
+        --input-bg: #ffffff;
+        --shadow: 0 10px 25px rgba(180, 150, 120, 0.15);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg-gradient: linear-gradient(135deg, #1c1210, #2a1a10, #33270f);
+          --card-bg: rgba(38, 28, 20, 0.97);
+          --card-border: #7c4a21;
+          --primary: #fb923c;
+          --primary-dark: #c2410c;
+          --primary-border: #ea580c;
+          --sub-bg: rgba(60, 42, 24, 0.65);
+          --sub-border: #57391d;
+          --text: #f3ece5;
+          --text-muted: #c9b8a6;
+          --line: #57453a;
+          --cell-bg: #2e2119;
+          --cell-head: #3a2a1c;
+          --gold: #fbbf24;
+          --gold-bg: #4a3512;
+          --good: #4ade80;
+          --bad: #f87171;
+          --chip-bg: #2e2119;
+          --input-bg: #241a13;
+          --shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+        }
+      }
+
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", sans-serif;
+        background: var(--bg-gradient);
+        background-attachment: fixed;
+        color: var(--text);
+        min-height: 100vh;
+        padding: 14px 12px 40px;
+      }
+
+      .menu-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 11px;
+        color: var(--text-muted);
+        text-decoration: none;
+        background: var(--chip-bg);
+        padding: 8px 12px;
+        border-radius: 999px;
+        border: 1.5px solid var(--line);
+        font-weight: bold;
+        z-index: 1000;
+      }
+
+      .container {
+        background: var(--card-bg);
+        border-radius: 24px;
+        border: 2px solid var(--card-border);
+        box-shadow: var(--shadow);
+        padding: 20px 18px 22px;
+        width: 100%;
+        max-width: 880px;
+        margin: 26px auto 0;
+      }
+
+      h1 {
+        text-align: center;
+        font-size: 1.45rem;
+        font-weight: 900;
+        color: var(--primary);
+        margin-bottom: 6px;
+        letter-spacing: 0.02em;
+      }
+      .intro {
+        text-align: center;
+        font-size: 0.83rem;
+        line-height: 1.7;
+        color: var(--text-muted);
+        max-width: 620px;
+        margin: 0 auto 18px;
+      }
+      .intro strong { color: var(--text); }
+
+      .phase {
+        border: 1px solid var(--sub-border);
+        background: var(--sub-bg);
+        border-radius: 16px;
+        padding: 14px;
+        margin-bottom: 16px;
+      }
+      .phase-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .phase-num {
+        flex: 0 0 auto;
+        width: 34px; height: 34px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 900;
+        font-size: 1rem;
+        display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 2px 0 var(--primary-dark);
+      }
+      .phase-head h2 { font-size: 1.05rem; font-weight: 900; }
+      .phase-head .phase-sub { font-size: 0.72rem; color: var(--text-muted); margin-left: auto; text-align: right; }
+
+      .field-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+      .field { flex: 1 1 150px; margin-bottom: 12px; }
+      .field-row .field { margin-bottom: 0; }
+      .field label {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: bold;
+        color: var(--primary);
+        margin-bottom: 5px;
+      }
+      .field input[type="number"] {
+        width: 100%;
+        font-size: 1.05rem;
+        font-weight: bold;
+        padding: 8px 10px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        background: var(--input-bg);
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+      }
+      .field .unit-note { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; line-height: 1.6; }
+      .error-note { font-size: 0.78rem; font-weight: bold; color: var(--bad); min-height: 1.2em; margin-top: 6px; }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      .chip {
+        background: var(--chip-bg);
+        border: 1.5px solid var(--line);
+        color: var(--text);
+        font-size: 0.8rem;
+        font-weight: bold;
+        padding: 6px 14px;
+        border-radius: 999px;
+        cursor: pointer;
+        min-height: 2.25rem;
+      }
+      .chip:active { transform: translateY(1px); }
+      .chip.selected { background: var(--primary); border-color: var(--primary-border); color: #fff; }
+
+      .seg { display: flex; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+      .seg button {
+        flex: 1 1 140px;
+        background: var(--chip-bg);
+        border: 1.5px solid var(--line);
+        color: var(--text);
+        font-size: 0.85rem;
+        font-weight: bold;
+        padding: 8px 10px;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .seg button.selected {
+        background: var(--primary);
+        border-color: var(--primary-border);
+        color: #fff;
+        box-shadow: 0 2px 0 var(--primary-dark);
+      }
+      .seg .seg-desc { display: block; font-size: 0.68rem; font-weight: normal; opacity: 0.85; margin-top: 2px; }
+      .seg button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+      .btn-primary {
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        padding: 12px;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 3px 0 var(--primary-dark);
+        width: 100%;
+        min-height: 3rem;
+      }
+      .btn-primary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--primary-dark); }
+      .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+      .btn-secondary {
+        background: var(--chip-bg);
+        border: 1px solid var(--line);
+        color: var(--text);
+        font-size: 0.8rem;
+        font-weight: bold;
+        padding: 8px 14px;
+        border-radius: 10px;
+        cursor: pointer;
+        box-shadow: 0 2px 0 var(--line);
+        min-height: 2.5rem;
+      }
+      .btn-secondary:active { transform: translateY(2px); box-shadow: none; }
+      .actions-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+
+      .status-panel {
+        background: var(--cell-bg);
+        border: 2px solid var(--card-border);
+        border-radius: 14px;
+        padding: 14px 12px;
+        margin-bottom: 12px;
+        text-align: center;
+      }
+      .status-panel .turn-banner {
+        font-size: 1.15rem;
+        font-weight: 900;
+        color: var(--primary-dark);
+        margin-bottom: 4px;
+      }
+      @media (prefers-color-scheme: dark) { .status-panel .turn-banner { color: var(--primary); } }
+      .status-panel .turn-banner.is-over { color: var(--gold); font-size: 1.35rem; }
+      .status-panel .status-sub { font-size: 0.8rem; color: var(--text-muted); line-height: 1.7; font-variant-numeric: tabular-nums; }
+      .current-big {
+        font-size: 3rem;
+        font-weight: 900;
+        line-height: 1.15;
+        color: var(--primary);
+        font-variant-numeric: tabular-nums;
+      }
+      .current-big .of-x { font-size: 1.1rem; color: var(--text-muted); font-weight: bold; }
+
+      .highlights-bar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 8px;
+        margin-top: 10px;
+        text-align: left;
+      }
+      .highlight-box {
+        background: var(--sub-bg);
+        border: 1px solid var(--sub-border);
+        border-radius: 10px;
+        padding: 8px 10px;
+        font-size: 0.78rem;
+        line-height: 1.5;
+        font-variant-numeric: tabular-nums;
+      }
+      .highlight-box .h-label {
+        display: block;
+        font-size: 0.68rem;
+        font-weight: bold;
+        color: var(--text-muted);
+        margin-bottom: 2px;
+      }
+      .highlight-box .h-val {
+        font-weight: 900;
+        color: var(--text);
+      }
+      .highlight-box.is-danger {
+        border-color: var(--bad);
+        background: rgba(220, 38, 38, 0.08);
+      }
+      .highlight-box.is-danger .h-val {
+        color: var(--bad);
+      }
+
+      .num-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+        gap: 5px;
+        margin-bottom: 12px;
+      }
+      .num-cell {
+        background: var(--cell-bg);
+        border: 1.5px solid var(--line);
+        border-radius: 8px;
+        text-align: center;
+        font-size: 0.82rem;
+        font-weight: bold;
+        padding: 6px 2px;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted);
+      }
+      .num-cell.said { background: var(--cell-head); border-color: var(--card-border); color: var(--text-muted); text-decoration: line-through; opacity: 0.75; }
+      .num-cell.prev-move {
+        border-color: var(--primary);
+        background: var(--sub-bg);
+        color: var(--text);
+        text-decoration: none;
+        opacity: 1;
+      }
+      .num-cell.last { background: var(--primary); border-color: var(--primary-border); color: #fff; text-decoration: none; opacity: 1; box-shadow: 0 2px 0 var(--primary-dark); }
+      .num-cell.is-x { border-color: var(--gold); border-width: 2px; color: var(--gold); font-weight: 900; }
+      .num-cell.last.is-x { background: var(--gold); color: #fff; }
+
+      .choice-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+      .choice-btn {
+        flex: 1 1 150px;
+        background: var(--chip-bg);
+        border: 2px solid var(--primary-border);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 8px;
+        cursor: pointer;
+        font-variant-numeric: tabular-nums;
+      }
+      .choice-btn .c-count { display: block; font-size: 0.68rem; font-weight: bold; color: var(--primary); margin-bottom: 2px; }
+      .choice-btn .c-key { font-weight: normal; color: var(--text-muted); margin-left: 4px; }
+      .choice-btn .c-nums { display: block; font-size: 1.02rem; font-weight: 900; word-break: break-all; }
+      .choice-btn .c-nums .danger { color: var(--bad); }
+      .choice-btn:active { transform: translateY(2px); }
+      .choice-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+      .choice-btn:not(:disabled):hover { background: var(--cell-head); }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .stat-cell {
+        background: var(--cell-bg);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+      .stat-cell .s-label { font-size: 0.68rem; font-weight: bold; color: var(--text-muted); margin-bottom: 3px; }
+      .stat-cell .s-value { font-size: 1.08rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+      h3.section-title {
+        font-size: 0.95rem; font-weight: 900;
+        margin: 18px 0 10px;
+        padding-left: 9px;
+        border-left: 5px solid var(--primary);
+      }
+
+      .log-list { display: flex; flex-direction: column; gap: 6px; }
+      .log-row {
+        display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+        background: var(--cell-bg);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 11px;
+        font-size: 0.8rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .log-row .l-who { font-weight: 900; color: var(--primary-dark); }
+      @media (prefers-color-scheme: dark) { .log-row .l-who { color: var(--primary); } }
+      .log-row .l-nums { margin-left: auto; font-weight: 900; }
+      .log-row.is-final { border-color: var(--gold); background: var(--gold-bg); }
+      .empty-note {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        text-align: center;
+        padding: 18px 8px;
+        border: 1.5px dashed var(--line);
+        border-radius: 12px;
+        line-height: 1.7;
+      }
+
+      .share-box {
+        background: var(--cell-bg);
+        border: 1.5px solid var(--card-border);
+        border-radius: 14px;
+        padding: 14px;
+      }
+      .share-box .share-lead { font-size: 0.8rem; line-height: 1.7; color: var(--text-muted); margin-bottom: 10px; }
+      .share-textarea {
+        width: 100%;
+        min-height: 104px;
+        font-size: 0.86rem;
+        line-height: 1.75;
+        padding: 11px 12px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        background: var(--input-bg);
+        color: var(--text);
+        resize: vertical;
+        font-family: inherit;
+        white-space: pre-wrap;
+      }
+      .share-meta {
+        display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        margin-top: 6px; font-size: 0.7rem; color: var(--text-muted);
+      }
+      .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .btn-share {
+        flex: 1 1 140px;
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        font-size: 0.88rem; font-weight: 900;
+        padding: 11px 12px; border-radius: 11px; cursor: pointer; border: none;
+        min-height: 2.9rem; text-decoration: none;
+      }
+      .btn-share:active { transform: translateY(1px); }
+      .btn-share:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+      .btn-x { background: #000; color: #fff; box-shadow: 0 3px 0 #333; }
+      @media (prefers-color-scheme: dark) { .btn-x { background: #fff; color: #000; box-shadow: 0 3px 0 #999; } }
+      .btn-line { background: #06c755; color: #fff; box-shadow: 0 3px 0 #059641; }
+      .btn-copy-share { background: var(--chip-bg); color: var(--text); border: 1.5px solid var(--line); box-shadow: 0 2px 0 var(--line); }
+      .share-feedback { font-size: 0.78rem; font-weight: bold; color: var(--good); min-height: 1.2em; margin-top: 8px; }
+      .share-options { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 0.78rem; }
+      .share-options label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold; }
+
+      .spec-note { font-size: 0.78rem; color: var(--text-muted); line-height: 1.9; }
+      .spec-note strong { color: var(--text); }
+      .hidden { display: none !important; }
+    </style>
+    <!-- GoatCounter アクセス解析 -->
+    <script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  </head>
+  <body>
+    <a href="menu.html" class="menu-btn">メニューに戻る</a>
+
+    <main class="container">
+      <h1>カウントアップゲーム</h1>
+      <p class="intro">
+        1から順に数字を言い合う、2人の対戦ゲームです。
+        1ターンに言えるのは<strong>最大N個まで</strong>。最後の数字<strong>X</strong>をめぐって駆け引きします。
+        Xを言ったら勝ち／負けは、始める前に選べます。
+      </p>
+
+      <!-- ===== フェーズ1：設定 ===== -->
+      <section class="phase" id="settingsPhase" aria-label="設定フェーズ">
+        <div class="phase-head">
+          <div class="phase-num">1</div>
+          <h2>設定</h2>
+          <div class="phase-sub">設定は自動で保存され<br />次回起動時に復元されます</div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="xInput">最後の数字 X（5〜200）</label>
+            <input type="number" id="xInput" value="31" min="5" max="200" step="1" inputmode="numeric" />
+            <div class="unit-note">この数字を言ったときの勝敗は下で選びます。</div>
+          </div>
+          <div class="field">
+            <label for="nInput">1ターンに言える最大個数 N（1〜10）</label>
+            <input type="number" id="nInput" value="3" min="1" max="10" step="1" inputmode="numeric" />
+            <div class="unit-note">1個だけでも、N個まとめてもOK。NはXより小さくしてください。</div>
+          </div>
+        </div>
+
+        <div class="chips" id="xChips" role="group" aria-label="Xのショートカット">
+          <button type="button" class="chip" data-x="20">X=20</button>
+          <button type="button" class="chip" data-x="30">X=30</button>
+          <button type="button" class="chip" data-x="31">X=31</button>
+          <button type="button" class="chip" data-x="50">X=50</button>
+          <button type="button" class="chip" data-x="100">X=100</button>
+        </div>
+
+        <div class="field">
+          <label>勝敗</label>
+          <div class="seg" id="endSeg">
+            <button type="button" data-end="win">Xを言ったら勝ち<span class="seg-desc">最後の数字を取り合う、ふつうのルール</span></button>
+            <button type="button" data-end="lose" class="selected">Xを言ったら負け<span class="seg-desc">Xを言わされたら負け（31ゲーム式）</span></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>対戦相手</label>
+          <div class="seg" id="oppSeg">
+            <button type="button" data-opp="cpu" class="selected">ユーザー vs CPU<span class="seg-desc">コンピューターと対戦します</span></button>
+            <button type="button" data-opp="human">ユーザー vs ユーザー<span class="seg-desc">2人で交互に操作します</span></button>
+          </div>
+        </div>
+
+        <div class="field" id="orderField">
+          <label>手番（CPU戦のとき）</label>
+          <div class="seg" id="orderSeg">
+            <button type="button" data-order="first" class="selected">先手<span class="seg-desc">あなたから言い始めます</span></button>
+            <button type="button" data-order="second">後手<span class="seg-desc">CPUから言い始めます</span></button>
+            <button type="button" data-order="random">ランダム<span class="seg-desc">対戦ごとにコイントスで決めます</span></button>
+          </div>
+        </div>
+
+        <div class="field" id="difficultyField">
+          <label>CPUの難易度</label>
+          <div class="seg" id="difficultySeg" role="group" aria-label="CPUの難易度">
+            <button type="button" data-difficulty="beginner">初級<span class="seg-desc">基本的にランダム</span></button>
+            <button type="button" data-difficulty="intermediate">中級<span class="seg-desc">必勝手を約50%使用</span></button>
+            <button type="button" data-difficulty="advanced" class="selected">上級<span class="seg-desc">必勝手を約85%使用</span></button>
+            <button type="button" data-difficulty="expert">最強<span class="seg-desc">必勝手を常に選択</span></button>
+          </div>
+          <div class="unit-note" id="difficultyNote">上級は従来のCPUと同じく、必勝手を狙いつつ15%の確率で外します。</div>
+        </div>
+
+        <div class="error-note" id="settingsError" aria-live="polite"></div>
+        <button type="button" class="btn-primary" id="startBtn">この設定で対戦開始</button>
+      </section>
+
+      <!-- ===== フェーズ2：対戦 ===== -->
+      <section class="phase hidden" id="gamePhase" aria-label="対戦フェーズ">
+        <div class="phase-head">
+          <div class="phase-num">2</div>
+          <h2>対戦</h2>
+          <div class="phase-sub" id="gameSettingsSummary">―</div>
+        </div>
+
+        <div class="status-panel">
+          <div class="turn-banner" id="turnBanner" aria-live="polite" aria-atomic="true">―</div>
+          <div class="current-big"><span id="currentNum">0</span><span class="of-x"> / <span id="targetNum">31</span></span></div>
+          <div class="status-sub" id="statusSub" aria-live="polite">―</div>
+          <div class="highlights-bar">
+            <div class="highlight-box" id="lastMoveBox">
+              <span class="h-label">直前の手</span>
+              <span class="h-val" id="lastMoveText">まだありません</span>
+            </div>
+            <div class="highlight-box" id="remainingBox">
+              <span class="h-label">残り数字</span>
+              <span class="h-val" id="remainingText">―</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="num-grid" id="numGrid" aria-label="数字ボード"></div>
+
+        <div class="field">
+          <label id="choiceLabel">言う数字を選んでください</label>
+          <div class="choice-row" id="choiceRow"></div>
+          <div class="unit-note" id="choiceNote">ボタンを押すか、数字キー（1〜9）で選べます。</div>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" class="btn-secondary hidden" id="rematchBtn">同じ設定でもう一度</button>
+          <button type="button" class="btn-secondary" id="backBtn">設定に戻る</button>
+        </div>
+
+        <h3 class="section-title">ターンの履歴</h3>
+        <div class="log-list" id="logList">
+          <div class="empty-note">まだ誰も言っていません。</div>
+        </div>
+      </section>
+
+      <!-- ===== 通算・SNS ===== -->
+      <section aria-label="通算とSNS投稿">
+        <h3 class="section-title">通算成績</h3>
+        <div class="stats-grid">
+          <div class="stat-cell"><div class="s-label" id="stGamesLabel">CPU戦の対戦数</div><div class="s-value" id="stGames">0</div></div>
+          <div class="stat-cell"><div class="s-label" id="stWin1Label">あなたの勝ち</div><div class="s-value" id="stWin1">0</div></div>
+          <div class="stat-cell"><div class="s-label" id="stWin2Label">CPUの勝ち</div><div class="s-value" id="stWin2">0</div></div>
+        </div>
+        <p class="unit-note" id="statsLegacyNote" aria-live="polite"></p>
+
+        <h3 class="section-title">SNSに投稿する</h3>
+        <div class="share-box" id="shareBox">
+          <p class="share-lead">設定と結果を短くまとめた投稿文です。投稿時にURLが付きます。文面は書き換えられます。</p>
+          <textarea class="share-textarea" id="shareText" aria-label="SNS投稿文"></textarea>
+          <div class="share-meta">
+            <span>X・LINEは別タブで開きます</span>
+            <span id="shareCharCount">0文字</span>
+          </div>
+          <div class="share-options" role="group" aria-label="投稿文に含める内容">
+            <label><input type="checkbox" id="shareOptHashtag" checked /> ハッシュタグを含める</label>
+          </div>
+          <div class="share-actions">
+            <button type="button" class="btn-share btn-x" id="shareXBtn">
+              <span aria-hidden="true" style="font-size:1.05rem;line-height:1;">𝕏</span> Xでポストする
+            </button>
+            <button type="button" class="btn-share btn-line" id="shareLineBtn">
+              LINEで送る
+            </button>
+            <button type="button" class="btn-share btn-copy-share" id="shareCopyBtn">投稿文をコピー</button>
+          </div>
+          <div class="share-feedback" id="shareFeedback" aria-live="polite"></div>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" class="btn-secondary" id="resetStatsBtn">通算成績をリセット</button>
+        </div>
+      </section>
+
+      <!-- ===== ルール ===== -->
+      <section aria-label="ルール">
+        <h3 class="section-title">ルールと必勝法</h3>
+        <p class="spec-note">
+          先手が「1」から始めて、連続した数字を1〜N個言います。相手はその次の数字から続けて1〜N個言い、これを交互に繰り返します。
+          数字を飛ばしたり、戻ったり、N個を超えて言うことはできません。<br />
+          <strong>勝ち版</strong>：Xを言った人の勝ちです。
+          <strong>負け版</strong>：Xを言った人の負けです（相手にXを言わせれば勝ち）。<br />
+          必勝法：勝ち版では X、X-(N+1)、X-2(N+1)… という数字で自分のターンを終え続けると有利です。
+          負け版では、狙う数字が X の代わりに X-1 になります。CPUはこの考え方を使ってきますが、いつも完璧とは限りません。
+        </p>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var SETTINGS_KEY = "countupGameSettingsV1";
+        var STATS_KEY = "countupGameStatsV2";
+        var LEGACY_STATS_KEY = "countupGameStatsV1";
+
+        var settings = {
+          x: 31,
+          n: 3,
+          endMode: "lose",   // "win" | "lose"
+          opponent: "cpu",   // "cpu" | "human"
+          order: "first",    // "first" | "second" | "random" (CPU戦のみ)
+          difficulty: "advanced" // "beginner" | "intermediate" | "advanced" | "expert"
+        };
+
+        var stats = {
+          cpu: { games: 0, you: 0, cpu: 0 },
+          human: { games: 0, p1: 0, p2: 0 },
+          legacyGames: 0
+        };
+
+        var game = null; // {current, turn:0|1, over, winner, log:[{who, from, to}], firstTurn}
+        var cpuTimer = null;
+        var shareEdited = false;
+        var lastResultText = ""; // 現在の設定で行った直近の対戦結果。設定画面へ戻ると破棄する
+
+        function $(id) { return document.getElementById(id); }
+        function fmt(n) { return n.toLocaleString("ja-JP"); }
+
+        // ---------- 設定の保存・復元 ----------
+        function loadSettings() {
+          try {
+            var raw = window.localStorage.getItem(SETTINGS_KEY);
+            if (raw) {
+              var s = JSON.parse(raw);
+              if (s && typeof s === "object") {
+                if (isFinite(s.x)) settings.x = Math.floor(s.x);
+                if (isFinite(s.n)) settings.n = Math.floor(s.n);
+                if (s.endMode === "win" || s.endMode === "lose") settings.endMode = s.endMode;
+                if (s.opponent === "cpu" || s.opponent === "human") settings.opponent = s.opponent;
+                if (s.order === "first" || s.order === "second" || s.order === "random") settings.order = s.order;
+                if (s.difficulty === "beginner" || s.difficulty === "intermediate" || s.difficulty === "advanced" || s.difficulty === "expert") settings.difficulty = s.difficulty;
+              }
+            }
+            // 範囲外の保存値は、安全な範囲に収めてから使う
+            settings.x = Math.min(200, Math.max(5, settings.x));
+            settings.n = Math.min(10, Math.max(1, settings.n));
+            if (settings.n >= settings.x) settings.n = Math.max(1, Math.min(3, settings.x - 1));
+          } catch (e) {}
+          var loadedV2 = false;
+          try {
+            var rawStats = window.localStorage.getItem(STATS_KEY);
+            if (rawStats) {
+              var st = JSON.parse(rawStats);
+              if (st && typeof st === "object") {
+                loadedV2 = true;
+                stats.cpu.games = safeCount(st.cpu && st.cpu.games);
+                stats.cpu.you = safeCount(st.cpu && st.cpu.you);
+                stats.cpu.cpu = safeCount(st.cpu && st.cpu.cpu);
+                stats.human.games = safeCount(st.human && st.human.games);
+                stats.human.p1 = safeCount(st.human && st.human.p1);
+                stats.human.p2 = safeCount(st.human && st.human.p2);
+                stats.legacyGames = safeCount(st.legacyGames);
+              }
+            }
+          } catch (e) {
+            // V2が壊れていても旧記録の移行は試みる
+            loadedV2 = false;
+            stats = {
+              cpu: { games: 0, you: 0, cpu: 0 },
+              human: { games: 0, p1: 0, p2: 0 },
+              legacyGames: 0
+            };
+          }
+          if (!loadedV2) {
+            try {
+              // 旧版はCPU戦と2人対戦の成績が混在していたため、勝敗数を振り分けず参考記録として残す
+              var oldRawStats = window.localStorage.getItem(LEGACY_STATS_KEY);
+              if (oldRawStats) {
+                var oldStats = JSON.parse(oldRawStats);
+                if (oldStats && typeof oldStats === "object") {
+                  stats.legacyGames = safeCount(oldStats.games);
+                }
+              }
+            } catch (e) {}
+          }
+        }
+        function saveSettings() {
+          try {
+            var data = {
+              x: settings.x,
+              n: settings.n,
+              endMode: settings.endMode,
+              opponent: settings.opponent,
+              order: settings.order,
+              difficulty: settings.difficulty
+            };
+            // 入力途中の無効なX/Nの組み合わせは保存せず、前回の有効値を保持する
+            var pairValid = isFinite(settings.x) && Math.floor(settings.x) === settings.x && settings.x >= 5 && settings.x <= 200 &&
+              isFinite(settings.n) && Math.floor(settings.n) === settings.n && settings.n >= 1 && settings.n <= 10 && settings.n < settings.x &&
+              isIntegerText($("xInput").value) && isIntegerText($("nInput").value);
+            if (!pairValid) {
+              var prev = null;
+              try { prev = JSON.parse(window.localStorage.getItem(SETTINGS_KEY) || "null"); } catch (e) {}
+              if (prev && isFinite(prev.x) && isFinite(prev.n)) {
+                data.x = Math.floor(prev.x);
+                data.n = Math.floor(prev.n);
+              } else {
+                data.x = 31;
+                data.n = 3;
+              }
+            }
+            window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
+          } catch (e) {}
+        }
+        function saveStats() {
+          try { window.localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
+        }
+        function safeCount(value) {
+          var n = Number(value);
+          return isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+        }
+
+        // ---------- 設定UI ----------
+        function markSeg(containerId, attr, value) {
+          $(containerId).querySelectorAll("button").forEach(function (b) {
+            var selected = b.getAttribute("data-" + attr) === value;
+            b.classList.toggle("selected", selected);
+            b.setAttribute("aria-pressed", selected ? "true" : "false");
+          });
+        }
+        function markXChips() {
+          $("xChips").querySelectorAll(".chip").forEach(function (ch) {
+            var selected = Number(ch.getAttribute("data-x")) === settings.x;
+            ch.classList.toggle("selected", selected);
+            ch.setAttribute("aria-pressed", selected ? "true" : "false");
+          });
+        }
+        function syncSettingsUI() {
+          $("xInput").value = settings.x;
+          $("nInput").value = settings.n;
+          markSeg("endSeg", "end", settings.endMode);
+          markSeg("oppSeg", "opp", settings.opponent);
+          markSeg("orderSeg", "order", settings.order);
+          markSeg("difficultySeg", "difficulty", settings.difficulty);
+          $("orderField").classList.toggle("hidden", settings.opponent !== "cpu");
+          $("difficultyField").classList.toggle("hidden", settings.opponent !== "cpu");
+          updateDifficultyNote();
+          markXChips();
+          validateSettings();
+          renderStats();
+          updateShareText(false);
+        }
+        function readInputs() {
+          // 小数を切り捨てて扱わないよう、入力値はそのまま保持して検証側で弾く
+          settings.x = Number($("xInput").value) || 0;
+          settings.n = Number($("nInput").value) || 0;
+        }
+        function isIntegerText(v) {
+          // 半角数字（と符号）だけの文字列か。1e2 のような e 表記や小数点を弾く
+          return /^-?\d+$/.test(String(v).trim());
+        }
+        function validateSettings() {
+          readInputs();
+          var err = "";
+          if (!settings.x || settings.x < 5 || settings.x > 200) err = "Xは5〜200の数字にしてください。";
+          else if (Math.floor(settings.x) !== settings.x || !isIntegerText($("xInput").value)) err = "Xは半角数字の整数で入力してください。";
+          else if (!settings.n || settings.n < 1 || settings.n > 10) err = "Nは1〜10の数字にしてください。";
+          else if (Math.floor(settings.n) !== settings.n || !isIntegerText($("nInput").value)) err = "Nは半角数字の整数で入力してください。";
+          else if (settings.n >= settings.x) err = "NはXより小さくしてください（NがX以上だと先手が一瞬で終わってしまいます）。";
+          $("settingsError").textContent = err;
+          $("startBtn").disabled = !!err;
+          markXChips();
+          return !err;
+        }
+
+        $("xInput").addEventListener("input", function () { validateSettings(); saveSettings(); updateShareText(false); });
+        $("nInput").addEventListener("input", function () { validateSettings(); saveSettings(); updateShareText(false); });
+        $("xChips").addEventListener("click", function (e) {
+          var btn = e.target.closest(".chip");
+          if (!btn) return;
+          $("xInput").value = btn.getAttribute("data-x");
+          validateSettings(); saveSettings(); updateShareText(false);
+        });
+        $("endSeg").addEventListener("click", function (e) {
+          var btn = e.target.closest("button[data-end]");
+          if (!btn) return;
+          settings.endMode = btn.getAttribute("data-end");
+          markSeg("endSeg", "end", settings.endMode);
+          saveSettings(); updateShareText(false);
+        });
+        $("oppSeg").addEventListener("click", function (e) {
+          var btn = e.target.closest("button[data-opp]");
+          if (!btn) return;
+          settings.opponent = btn.getAttribute("data-opp");
+          markSeg("oppSeg", "opp", settings.opponent);
+          $("orderField").classList.toggle("hidden", settings.opponent !== "cpu");
+          $("difficultyField").classList.toggle("hidden", settings.opponent !== "cpu");
+          saveSettings(); renderStats(); updateShareText(false);
+        });
+        $("orderSeg").addEventListener("click", function (e) {
+          var btn = e.target.closest("button[data-order]");
+          if (!btn) return;
+          settings.order = btn.getAttribute("data-order");
+          markSeg("orderSeg", "order", settings.order);
+          saveSettings();
+          updateShareText(false);
+        });
+        $("difficultySeg").addEventListener("click", function (e) {
+          var btn = e.target.closest("button[data-difficulty]");
+          if (!btn) return;
+          settings.difficulty = btn.getAttribute("data-difficulty");
+          markSeg("difficultySeg", "difficulty", settings.difficulty);
+          updateDifficultyNote();
+          saveSettings();
+          updateShareText(false);
+        });
+
+        function updateDifficultyNote() {
+          var notes = {
+            beginner: "CPUは必勝法を使わず、毎回ランダムに数字を選びます。",
+            intermediate: "必勝手がある場合、約50%の確率でその手を選びます。",
+            advanced: "必勝手がある場合、約85%の確率でその手を選びます。従来のCPUと同じ強さです。",
+            expert: "必勝手がある場合、必ずその手を選びます。必勝手がない局面でも、負け版ではすぐに負ける手をできるだけ避けます。"
+          };
+          var note = $("difficultyNote");
+          if (note) note.textContent = notes[settings.difficulty] || notes.advanced;
+        }
+
+        // ---------- プレイヤー名 ----------
+        // turn 0 = 1側, 1 = 2側。CPU戦では order でどちらがCPUか決まる
+        function playerName(turnIdx) {
+          if (settings.opponent === "human") return turnIdx === 0 ? "プレイヤー1" : "プレイヤー2";
+          return isCpuTurn(turnIdx) ? "CPU" : "あなた";
+        }
+        function isCpuTurn(turnIdx) {
+          if (settings.opponent !== "cpu" || !game) return false;
+          // game.cpuTurn: CPUが担当するturn index
+          return turnIdx === game.cpuTurn;
+        }
+        function canHumanAct() {
+          return !!(game && !game.over && !isCpuTurn(game.turn));
+        }
+
+        // ---------- 対戦 ----------
+        $("startBtn").addEventListener("click", function () {
+          if (!validateSettings()) return;
+          saveSettings();
+          startGame();
+        });
+        $("rematchBtn").addEventListener("click", function () { startGame(); });
+        $("backBtn").addEventListener("click", function () {
+          stopCpu();
+          game = null;
+          lastResultText = "";
+          shareEdited = false;
+          $("gamePhase").classList.add("hidden");
+          $("settingsPhase").classList.remove("hidden");
+          updateShareText(true);
+        });
+
+        function startGame() {
+          stopCpu();
+          var firstTurn = 0;
+          var cpuTurn = -1;
+          if (settings.opponent === "cpu") {
+            var userFirst;
+            if (settings.order === "first") userFirst = true;
+            else if (settings.order === "second") userFirst = false;
+            else userFirst = Math.random() < 0.5;
+            cpuTurn = userFirst ? 1 : 0;
+          }
+          game = {
+            current: 0,
+            turn: firstTurn,
+            cpuTurn: cpuTurn,
+            over: false,
+            winner: -1,
+            saidXBy: -1,
+            log: []
+          };
+          lastResultText = "";
+          shareEdited = false;
+          $("settingsPhase").classList.add("hidden");
+          $("gamePhase").classList.remove("hidden");
+          $("rematchBtn").classList.add("hidden");
+          $("targetNum").textContent = settings.x;
+          $("gameSettingsSummary").innerHTML =
+            "X=" + settings.x + "／N=" + settings.n + "<br />" +
+            (settings.endMode === "win" ? "Xを言ったら勝ち" : "Xを言ったら負け") + "／" +
+            (settings.opponent === "cpu" ? "CPU戦・" + difficultyName() : "2人対戦");
+          buildGrid();
+          renderGame();
+          maybeCpuMove();
+        }
+
+        function buildGrid() {
+          var grid = $("numGrid");
+          grid.innerHTML = "";
+          var frag = document.createDocumentFragment();
+          for (var i = 1; i <= settings.x; i++) {
+            var d = document.createElement("div");
+            d.className = "num-cell" + (i === settings.x ? " is-x" : "");
+            d.id = "cell-" + i;
+            d.textContent = i === settings.x && settings.endMode === "lose" ? i + "💀" : (i === settings.x ? i + "🏆" : String(i));
+            frag.appendChild(d);
+          }
+          grid.appendChild(frag);
+        }
+
+        function stopCpu() {
+          if (cpuTimer) { clearTimeout(cpuTimer); cpuTimer = null; }
+        }
+
+        function renderHighlights() {
+          var lastEntry = game && game.log.length ? game.log[game.log.length - 1] : null;
+          var lastMoveText = $("lastMoveText");
+          var remainingText = $("remainingText");
+          var remainingBox = $("remainingBox");
+
+          if (lastEntry) {
+            var rangeText = lastEntry.from === lastEntry.to
+              ? String(lastEntry.from)
+              : (lastEntry.from + "〜" + lastEntry.to);
+            lastMoveText.textContent = lastEntry.who + "：" + rangeText + "（" + (lastEntry.to - lastEntry.from + 1) + "個）";
+          } else {
+            lastMoveText.textContent = "まだありません";
+          }
+
+          var rem = settings.x - game.current;
+          // 負け版で本当に危険なのは「残り1」（Xを言わされる局面）だけ。
+          // 残り2〜Nは X-1 に止めれば勝てるチャンス局面なので赤くしない
+          var isDanger = !game.over && settings.endMode === "lose" && rem === 1;
+          if (remainingBox) remainingBox.classList.toggle("is-danger", isDanger);
+
+          if (game.over) {
+            remainingText.textContent = "終了（" + settings.x + " 到達）";
+          } else if (settings.endMode === "lose") {
+            remainingText.textContent = settings.x + " まであと " + rem + "（" + (rem === 1 ? "次は負け！" : "1〜" + Math.min(rem, settings.n) + "個可）") + "";
+          } else {
+            remainingText.textContent = settings.x + " まであと " + rem + "（1〜" + Math.min(rem, settings.n) + "個可）";
+          }
+        }
+
+        function renderGame() {
+          if (!game) return;
+          $("currentNum").textContent = game.current;
+          var lastEntry = game.log.length ? game.log[game.log.length - 1] : null;
+          for (var i = 1; i <= settings.x; i++) {
+            var cell = $("cell-" + i);
+            if (!cell) continue;
+            var isPrevMove = !!(lastEntry && i >= lastEntry.from && i <= lastEntry.to);
+            var isLast = i === game.current && game.current > 0;
+            cell.classList.toggle("said", i < game.current && !isPrevMove);
+            cell.classList.toggle("prev-move", isPrevMove && !isLast);
+            cell.classList.toggle("last", isLast);
+          }
+          var banner = $("turnBanner");
+          var sub = $("statusSub");
+          banner.classList.toggle("is-over", game.over);
+          if (game.over) {
+            var winnerName = playerName(game.winner);
+            var xName = playerName(game.saidXBy);
+            banner.textContent = "🏆 " + winnerName + " の勝ち！";
+            sub.textContent = settings.endMode === "win"
+              ? xName + " が最後の数字 " + settings.x + " を言いました。"
+              : xName + " が " + settings.x + " を言わされたので負けです。";
+          } else {
+            banner.textContent = playerName(game.turn) + " の番です";
+            sub.textContent = "次に言えるのは " + (game.current + 1) + " から最大 " +
+              Math.min(game.current + settings.n, settings.x) + " まで" +
+              (settings.endMode === "lose" ? "（" + settings.x + " を言うと負け）" : "（" + settings.x + " を言えば勝ち）");
+          }
+          renderHighlights();
+          renderChoices();
+          renderLog();
+          if (game.current > 0 && window.matchMedia && window.matchMedia("(max-width: 600px)").matches) {
+            var currentCell = $("cell-" + game.current);
+            if (currentCell) currentCell.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+          }
+        }
+
+        function hotkeyLabelForK(k) {
+          if (k >= 1 && k <= 9) return "[" + k + "キー]";
+          if (k === 10) return "[0キー]";
+          return "";
+        }
+
+        function renderChoices() {
+          var row = $("choiceRow");
+          row.innerHTML = "";
+          var label = $("choiceLabel");
+          if (!game || game.over) {
+            label.textContent = "対戦は終了しました";
+            $("choiceNote").textContent = "「同じ設定でもう一度」か「設定に戻る」を押してください。";
+            return;
+          }
+          if (isCpuTurn(game.turn)) {
+            label.textContent = "CPUが考え中です…";
+            $("choiceNote").textContent = "少し待つとCPUが数字を言います。";
+            return;
+          }
+          label.textContent = playerName(game.turn) + "：言う数字を選んでください";
+          $("choiceNote").textContent = "ボタンを押すか、数字キー（1〜9）で選べます。";
+          var maxK = Math.min(settings.n, settings.x - game.current);
+          for (var k = 1; k <= maxK; k++) {
+            (function (kk) {
+              var to = game.current + kk;
+              var nums = [];
+              for (var v = game.current + 1; v <= to; v++) {
+                nums.push(v === settings.x && settings.endMode === "lose" ? '<span class="danger">' + v + "💀</span>" : String(v));
+              }
+              var hk = hotkeyLabelForK(kk);
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "choice-btn";
+              btn.setAttribute("data-k", String(kk));
+              btn.innerHTML =
+                '<span class="c-count">' + kk + '個言う' + (hk ? '<span class="c-key">' + hk + "</span>" : "") + '</span>' +
+                '<span class="c-nums">' + nums.join("、") + "</span>";
+              btn.addEventListener("click", function () { doMove(kk); });
+              row.appendChild(btn);
+            })(k);
+          }
+        }
+
+        function renderLog() {
+          var list = $("logList");
+          if (!game || !game.log.length) {
+            list.innerHTML = '<div class="empty-note">まだ誰も言っていません。</div>';
+            return;
+          }
+          list.innerHTML = game.log.slice().reverse().map(function (entry, idx) {
+            var nums = [];
+            for (var v = entry.from; v <= entry.to; v++) nums.push(v);
+            var isFinal = game.over && idx === 0;
+            return '<div class="log-row' + (isFinal ? " is-final" : "") + '">' +
+              '<span class="l-who">' + entry.who + '</span>' +
+              '<span class="l-nums">' + nums.join("、") + "</span></div>";
+          }).join("");
+        }
+
+        function doMove(k) {
+          if (!game || game.over) return;
+          var maxK = Math.min(settings.n, settings.x - game.current);
+          if (k < 1 || k > maxK) return;
+          var from = game.current + 1;
+          var to = game.current + k;
+          if (to > settings.x) return;
+          game.log.push({ who: playerName(game.turn), from: from, to: to });
+          game.current = to;
+          if (to === settings.x) {
+            game.over = true;
+            game.saidXBy = game.turn;
+            game.winner = settings.endMode === "win" ? game.turn : 1 - game.turn;
+            if (settings.opponent === "cpu") {
+              stats.cpu.games++;
+              if (game.winner === game.cpuTurn) stats.cpu.cpu++;
+              else stats.cpu.you++;
+            } else {
+              stats.human.games++;
+              if (game.winner === 0) stats.human.p1++;
+              else stats.human.p2++;
+            }
+            saveStats();
+            renderStats();
+            lastResultText = buildResultText();
+            shareEdited = false;
+            $("rematchBtn").classList.remove("hidden");
+          } else {
+            game.turn = 1 - game.turn;
+          }
+          renderGame();
+          updateShareText(false);
+          if (!game.over) maybeCpuMove();
+        }
+
+        // ---------- キーボード操作 ----------
+        document.addEventListener("keydown", function (e) {
+          if (e.ctrlKey || e.altKey || e.metaKey) return;
+          if (e.repeat) return; // キー長押しの自動リピートでは手を打たない
+          var target = e.target;
+          if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
+            return;
+          }
+          if (!canHumanAct()) return;
+
+          var k = 0;
+          if (e.key >= "1" && e.key <= "9") {
+            k = Number(e.key);
+          } else if (e.key === "0") {
+            k = 10;
+          } else if (e.code && /^Digit([1-9])$/.test(e.code)) {
+            k = Number(e.code.replace("Digit", ""));
+          } else if (e.code && /^Numpad([1-9])$/.test(e.code)) {
+            k = Number(e.code.replace("Numpad", ""));
+          } else if (e.code === "Digit0" || e.code === "Numpad0") {
+            k = 10;
+          }
+
+          var maxK = Math.min(settings.n, settings.x - game.current);
+          if (k >= 1 && k <= maxK) {
+            e.preventDefault();
+            var btn = $("choiceRow").querySelector('button[data-k="' + k + '"]');
+            if (btn) {
+              btn.focus();
+              btn.click();
+            } else {
+              doMove(k);
+            }
+          }
+        });
+
+        // ---------- CPU ----------
+        function difficultyName() {
+          var names = { beginner: "初級", intermediate: "中級", advanced: "上級", expert: "最強" };
+          return names[settings.difficulty] || names.advanced;
+        }
+
+        function getStrategicMove() {
+          // 勝ち版はX、負け版はX-1を目標にし、N+1刻みで自分の手番を終える
+          var target = settings.endMode === "win" ? settings.x : settings.x - 1;
+          var step = settings.n + 1;
+          var cur = game.current;
+          var landing = target;
+          while (landing > cur + settings.n) landing -= step;
+          if (landing > cur && landing <= cur + settings.n && landing <= settings.x) {
+            return landing - cur;
+          }
+          return 0; // この局面から必勝手はない
+        }
+
+        function cpuChoose() {
+          var maxK = Math.min(settings.n, settings.x - game.current);
+          var strategicMove = getStrategicMove();
+          var strategicRate = {
+            beginner: 0,
+            intermediate: 0.5,
+            advanced: 0.85,
+            expert: 1
+          }[settings.difficulty];
+          if (strategicRate === undefined) strategicRate = 0.85;
+
+          // 必勝手が存在するときだけ、難易度に応じた確率で採用する
+          if (strategicMove > 0 && Math.random() < strategicRate) {
+            return strategicMove;
+          }
+
+          var options = [];
+          for (var k = 1; k <= maxK; k++) options.push(k);
+
+          // 初級は本当にランダム。中級・上級・最強は、負け版で即負けになる手を
+          // 選ばずに済む場合、少しでも対戦を続けられる手を選ぶ。
+          if (settings.difficulty !== "beginner" && settings.endMode === "lose" && maxK > 1) {
+            var saferOptions = options.filter(function (k) { return game.current + k !== settings.x; });
+            if (saferOptions.length > 0) options = saferOptions;
+          }
+
+          // 既に必勝手がない局面では、最強でも勝利は保証できない。
+          // その場合は上記の安全な選択肢からランダムに選ぶ。
+          return options[Math.floor(Math.random() * options.length)];
+        }
+
+        function maybeCpuMove() {
+          if (!game || game.over || !isCpuTurn(game.turn)) return;
+          renderChoices();
+          stopCpu();
+          cpuTimer = setTimeout(function () {
+            cpuTimer = null;
+            if (!game || game.over) return;
+            doMove(cpuChoose());
+          }, 750);
+        }
+
+        // ---------- 通算 ----------
+        function renderStats() {
+          var currentStats = settings.opponent === "human" ? stats.human : stats.cpu;
+          $("stGamesLabel").textContent = settings.opponent === "human" ? "2人対戦の対戦数" : "CPU戦の対戦数";
+          $("stGames").textContent = fmt(currentStats.games);
+          if (settings.opponent === "human") {
+            $("stWin1Label").textContent = "プレイヤー1の勝ち";
+            $("stWin2Label").textContent = "プレイヤー2の勝ち";
+            $("stWin1").textContent = fmt(stats.human.p1);
+            $("stWin2").textContent = fmt(stats.human.p2);
+          } else {
+            $("stWin1Label").textContent = "あなたの勝ち";
+            $("stWin2Label").textContent = "CPUの勝ち";
+            $("stWin1").textContent = fmt(stats.cpu.you);
+            $("stWin2").textContent = fmt(stats.cpu.cpu);
+          }
+          $("statsLegacyNote").textContent = stats.legacyGames > 0
+            ? "旧バージョンの通算 " + fmt(stats.legacyGames) + " 戦は、対戦モードを区別できないため参考記録として別に保存しています。"
+            : "";
+        }
+        $("resetStatsBtn").addEventListener("click", function () {
+          if (!window.confirm("CPU戦・2人対戦の通算成績と旧バージョンの参考記録をすべてリセットします。よろしいですか？")) return;
+          stats = {
+            cpu: { games: 0, you: 0, cpu: 0 },
+            human: { games: 0, p1: 0, p2: 0 },
+            legacyGames: 0
+          };
+          saveStats();
+          renderStats();
+          shareEdited = false;
+          updateShareText(true);
+        });
+
+        // ---------- SNS投稿 ----------
+        function siteUrl() { return window.location.href; }
+        function settingsText() {
+          return "X=" + settings.x + "／1ターン最大" + settings.n + "個／" +
+            (settings.endMode === "win" ? "Xを言ったら勝ち" : "Xを言ったら負け") + "／" +
+            (settings.opponent === "cpu"
+              ? "CPU戦・" + difficultyName() + "（" + (settings.order === "first" ? "先手" : settings.order === "second" ? "後手" : "先手・後手ランダム") + "）"
+              : "2人対戦");
+        }
+        function buildResultText() {
+          if (!game || !game.over) return "";
+          var winnerName = playerName(game.winner);
+          var displayWinner = settings.opponent === "cpu"
+            ? (game.winner === game.cpuTurn ? "CPU" : "私")
+            : winnerName;
+          return displayWinner + "の勝ち（全" + game.log.length + "ターン）";
+        }
+        function buildShareText() {
+          var includeHash = $("shareOptHashtag") ? $("shareOptHashtag").checked : true;
+          var lines = [];
+          lines.push("カウントアップゲーム");
+          lines.push(settingsText());
+          if (lastResultText) {
+            lines.push("結果：" + lastResultText);
+          } else if (game && !game.over) {
+            lines.push("対戦中：いま " + game.current + " まで進んでいます");
+          } else {
+            lines.push("まだ対戦していません");
+          }
+          var currentStats = settings.opponent === "human" ? stats.human : stats.cpu;
+          if (currentStats.games > 0) {
+            lines.push((settings.opponent === "human" ? "2人対戦" : "CPU戦") + "の通算：" + fmt(currentStats.games) + "戦");
+          }
+          if (includeHash) lines.push("#カウントアップゲーム #数字ゲーム");
+          return lines.join("\n");
+        }
+        function updateShareText(force) {
+          var ta = $("shareText");
+          if (!ta) return;
+          if (shareEdited && !force) { updateShareCharCount(); return; }
+          if (!force && document.activeElement === ta) { updateShareCharCount(); return; }
+          ta.value = buildShareText();
+          updateShareCharCount();
+        }
+        function updateShareCharCount() {
+          var ta = $("shareText");
+          var cc = $("shareCharCount");
+          if (ta && cc) cc.textContent = fmt(ta.value.length) + "文字";
+        }
+        function currentShareText() {
+          var ta = $("shareText");
+          return ta ? ta.value.trim() : buildShareText();
+        }
+        if ($("shareText")) {
+          $("shareText").addEventListener("input", function () {
+            shareEdited = true;
+            updateShareCharCount();
+            if ($("shareFeedback")) $("shareFeedback").textContent = "";
+          });
+        }
+        ["shareOptHashtag"].forEach(function (id) {
+          var el = $(id);
+          if (el) el.addEventListener("change", function () { shareEdited = false; updateShareText(true); });
+        });
+        if ($("shareXBtn")) {
+          $("shareXBtn").addEventListener("click", function () {
+            var text = currentShareText();
+            if (!text) return;
+            window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(siteUrl()), "_blank", "noopener,noreferrer");
+            if ($("shareFeedback")) $("shareFeedback").textContent = "Xの投稿画面を開きました。内容を確認してポストしてください。";
+          });
+        }
+        if ($("shareLineBtn")) {
+          $("shareLineBtn").addEventListener("click", function () {
+            var text = currentShareText();
+            if (!text) return;
+            window.open("https://line.me/R/msg/text/?" + encodeURIComponent(text + "\n" + siteUrl()), "_blank", "noopener,noreferrer");
+            if ($("shareFeedback")) $("shareFeedback").textContent = "LINEの送信画面を開きました。送り先を選んで送信してください。";
+          });
+        }
+        if ($("shareCopyBtn")) {
+          $("shareCopyBtn").addEventListener("click", function () {
+            var baseText = currentShareText();
+            if (!baseText) return;
+            var text = baseText + "\n" + siteUrl();
+            var done = function () {
+              if ($("shareFeedback")) $("shareFeedback").textContent = "投稿文とURLをコピーしました。SNSに貼り付けて投稿できます。";
+            };
+            var failed = function () {
+              if ($("shareFeedback")) $("shareFeedback").textContent = "自動コピーに失敗しました。投稿文を選択して手動でコピーしてください。";
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(done).catch(function () {
+                if (fallbackCopy(text)) done(); else failed();
+              });
+            } else {
+              if (fallbackCopy(text)) done(); else failed();
+            }
+          });
+        }
+        function fallbackCopy(text) {
+          var temp = document.createElement("textarea");
+          temp.value = text;
+          temp.setAttribute("readonly", "");
+          temp.style.position = "fixed";
+          temp.style.opacity = "0";
+          temp.style.pointerEvents = "none";
+          document.body.appendChild(temp);
+          temp.select();
+          var copied = false;
+          try { copied = document.execCommand("copy") === true; } catch (e) { copied = false; }
+          document.body.removeChild(temp);
+          return copied;
+        }
+
+        // ---------- 初期化（保存済み設定を復元） ----------
+        loadSettings();
+        syncSettingsUI();
+      })();
+    </script>
+  </body>
+</html>
