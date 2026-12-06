@@ -55,7 +55,7 @@ canvas{display:block}
 #joy{pointer-events:auto;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35);position:relative;touch-action:none}
 #joy-knob{width:52px;height:52px;border-radius:50%;background:#fff;position:absolute;left:33px;top:33px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 .mbtns{pointer-events:auto;display:flex;gap:10px;align-items:flex-end}
-.mbtn{width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.4);font-weight:900;color:#fff}
+.mbtn{width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.4);font-weight:900;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
 .mbtn.beam{background:#ff4fa8;width:84px;height:84px;font-size:15px}
 .mbtn.dash{background:#6c5ce7;font-size:13px}
 .mbtn:active{transform:scale(.94)}
@@ -590,8 +590,11 @@ window.addEventListener('keyup',function(e){keys[e.code]=false;if(e.code==='Spac
 var dragging=false,lastX=0;
 function isUIEvent(e){return e.target.closest('.panel')||e.target.closest('button')||e.target.closest('#joy')||e.target.closest('#mobile-controls')||e.target.closest('textarea')}
 window.addEventListener('pointerdown',function(e){
-updateMouseGround(e.clientX,e.clientY);
+// スマホは左スティック＋右ボタン専用。タッチはPC用マウス操作（カーソル追従／クリック移動／ビーム／ダッシュ）にしない。
+// 以前はここでタッチでも mouseGround を更新していたため、右下のダッシュ／ビームをタップした位置へプレイヤーが走ってしまっていた。
+if(e.pointerType&&e.pointerType!=='mouse')return;
 if(isUIEvent(e))return;
+updateMouseGround(e.clientX,e.clientY);
 if(!isActive||isPaused)return;
 if(controlMode==='wasd'){dragging=true;lastX=e.clientX;return}
 if(controlMode==='follow'){
@@ -603,15 +606,19 @@ else if(e.button===2&&!isCharging){isCharging=true;chargeTime=0;mouseCharging=tr
 }
 });
 window.addEventListener('pointermove',function(e){
+if(e.pointerType&&e.pointerType!=='mouse')return;
 updateMouseGround(e.clientX,e.clientY);
 if(dragging&&controlMode==='wasd'){camYaw-=(e.clientX-lastX)*0.006;lastX=e.clientX}
 });
 window.addEventListener('pointerup',function(e){
+if(e.pointerType&&e.pointerType!=='mouse')return;
 if(e.button===2)mouseDashing=false;
 if(mouseCharging&&e.button===mouseChargeBtn){if(isActive&&!isPaused&&isCharging)fireBeam(chargeTime>0.55);isCharging=false;chargeTime=0;mouseCharging=false}
 dragging=false;
 });
-window.addEventListener('pointercancel',function(){dragging=false;mouseDashing=false;mouseCharging=false;isCharging=false});
+window.addEventListener('pointercancel',function(e){
+if(e.pointerType&&e.pointerType!=='mouse')return;
+dragging=false;mouseDashing=false;mouseCharging=false;isCharging=false});
 window.addEventListener('dblclick',function(e){if(!isActive||isPaused||isUIEvent(e))return;if(controlMode==='click'&&mouseGround){clickTarget=mouseGround.clone();dashBurst=0.45}});
 window.addEventListener('contextmenu',function(e){if(isActive)e.preventDefault()});
 window.addEventListener('wheel',function(e){if(!isActive)return;camZoom=Math.max(0.7,Math.min(1.5,camZoom+(e.deltaY>0?0.08:-0.08)))},{passive:true});
@@ -620,12 +627,13 @@ window.addEventListener('resize',function(){camera.aspect=innerWidth/innerHeight
 // joystick
 (function(){var joy=$('joy'),knob=$('joy-knob'),active=false;
 function handle(e){var r=joy.getBoundingClientRect();var cx=r.left+r.width/2,cy=r.top+r.height/2;var dx=e.clientX-cx,dy=e.clientY-cy;var len=Math.hypot(dx,dy);var max=36;if(len>max){dx=dx/len*max;dy=dy/len*max}knob.style.left=(33+dx)+'px';knob.style.top=(33+dy)+'px';joyVec.x=dx/max;joyVec.y=dy/max}
-joy.addEventListener('pointerdown',function(e){active=true;joy.setPointerCapture(e.pointerId);handle(e)});
+joy.addEventListener('pointerdown',function(e){e.stopPropagation();active=true;joy.setPointerCapture(e.pointerId);handle(e)});
 joy.addEventListener('pointermove',function(e){if(active)handle(e)});
 function end(){active=false;joyVec.x=0;joyVec.y=0;knob.style.left='33px';knob.style.top='33px'}
 joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);
-$('btn-beam').addEventListener('pointerdown',function(e){e.preventDefault();if(isActive)fireBeam(false)});
-$('btn-dash').addEventListener('pointerdown',function(){dashingBtn=true});$('btn-dash').addEventListener('pointerup',function(){dashingBtn=false});$('btn-dash').addEventListener('pointerleave',function(){dashingBtn=false});
+// ダッシュ／ビームのタップが window のマウス操作に伝わらないよう止める。タップだけで移動しない。
+$('btn-beam').addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();if(isActive)fireBeam(false)});
+$('btn-dash').addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();dashingBtn=true});$('btn-dash').addEventListener('pointerup',function(){dashingBtn=false});$('btn-dash').addEventListener('pointercancel',function(){dashingBtn=false});$('btn-dash').addEventListener('pointerleave',function(){dashingBtn=false});
 // mouse click beam on canvas area (PC)
 document.addEventListener('mousedown',function(e){if(!isActive||isPaused)return;if(e.target.closest('.panel')||e.target.closest('button')||e.target.closest('#mobile-controls'))return;if(e.target.tagName==='CANVAS'){/* drag is camera; single click fires via dbl? keep space main */}});
 })();
