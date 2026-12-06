@@ -239,7 +239,11 @@ var STAGES=[
 {name:"夜の繁華街",short:"繁華街",goal:2.00,time:200,npc:18,sky:0x0f0c29,fog:0x302b63,ground:0x1e1b3a,accent:0x00f5ff,building:[0x240046,0x3c096c,0x5a189a,0x10002b]}
 ];
 function $(id){return document.getElementById(id)}
-function toast(msg,ms){var t=$('toast');t.textContent=msg;t.classList.remove('hidden');setTimeout(function(){t.classList.add('hidden')},ms||1800)}
+var bossClearTimer=null,endShown=false,toastTimer=null;
+function distXZ(a,b){var dx=a.x-b.x,dz=a.z-b.z;return Math.sqrt(dx*dx+dz*dz)}
+function clearBossTimer(){if(bossClearTimer){clearTimeout(bossClearTimer);bossClearTimer=null}}
+function clearTransient(){beams.forEach(function(b){scene.remove(b.mesh);if(b.mesh.geometry)b.mesh.geometry.dispose();if(b.mesh.material)b.mesh.material.dispose()});beams.length=0;items.forEach(function(it){scene.remove(it.mesh);if(it.mesh.geometry)it.mesh.geometry.dispose();if(it.mesh.material)it.mesh.material.dispose()});items.length=0;particles.forEach(function(pt){scene.remove(pt.mesh);if(pt.mesh.geometry)pt.mesh.geometry.dispose();if(pt.mesh.material)pt.mesh.material.dispose()});particles.length=0}
+function toast(msg,ms){var t=$('toast');t.textContent=msg;t.classList.remove('hidden');if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.add('hidden');toastTimer=null},ms||1800)}
 // Audio
 function ensureAudio(){if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}} if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}
 function beep(freq,dur,type,vol){if(!soundOn||!audioCtx)return;var o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type||'sine';o.frequency.value=freq;g.gain.setValueAtTime(vol||0.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}
@@ -370,7 +374,8 @@ var scaleF=isBoss?2.9:(type==='runner'?0.55+Math.random()*0.25:type==='chaser'?1
 if(currentStage===0&&!isBoss)scaleF=Math.min(scaleF,1.9);
 var obj={mesh:built.root,anims:built,main:built.main,type:type,scaleF:scaleF,radius:0.5*scaleF*0.95,vel:new THREE.Vector3((Math.random()-0.5)*3,0,(Math.random()-0.5)*3),flying:false,flyVel:new THREE.Vector3(),hitCount:0,stun:0,inv:0,flee:0,squash:0,isBoss:!!isBoss};
 function place(o){o.mesh.position.set((Math.random()-0.5)*90,1.1*o.scaleF,(Math.random()-0.5)*90);if(player&&o.mesh.position.distanceTo(player.position)<10)o.mesh.position.z-=18;o.mesh.position.x=Math.max(-WORLD+3,Math.min(WORLD-3,o.mesh.position.x));o.mesh.position.z=Math.max(-WORLD+3,Math.min(WORLD-3,o.mesh.position.z))}
-place(obj);obj.reset=function(){place(obj);obj.flying=false;obj.hitCount=0;obj.stun=0;obj.inv=0;obj.flee=0;obj.mesh.visible=true;obj.mesh.rotation.set(0,0,0);obj.anims.anim.scale.set(1,1,1);var ns=isBoss?2.9:obj.scaleF;obj.updateScale(ns)};
+obj.baseScale=scaleF;
+place(obj);obj.reset=function(){obj.scaleF=obj.baseScale;place(obj);obj.flying=false;obj.hitCount=0;obj.stun=0;obj.inv=0;obj.flee=0;obj.vel.set((Math.random()-0.5)*3,0,(Math.random()-0.5)*3);obj.mesh.visible=true;obj.mesh.rotation.set(0,0,0);obj.anims.anim.scale.set(1,1,1);var ns=isBoss?2.9:obj.baseScale;obj.updateScale(ns)};
 obj.updateScale=function(ns){obj.scaleF=ns;var s=0.45*ns;obj.mesh.scale.set(s,s,s);obj.radius=0.5*ns*0.95;obj.mesh.position.y=1.1*ns};
 obj.updateScale(scaleF);scene.add(obj.mesh);return obj;
 }
@@ -404,6 +409,7 @@ if(type==='speed'){speedTimer=8;activeItem='👟 スピード 8秒';activeItemTi
 if(type==='rapid'){rapidTimer=8;activeItem='⚡ ビーム連射 8秒';activeItemTimer=8;toast('⚡ ビーム連射！')}
 if(type==='shield'){shield=true;activeItem='🛡️ シールド';activeItemTimer=999;toast('🛡️ シールド装備！次の被弾を防ぐ')}
 updatePlayerScale();
+if(type==='drink'&&currentStage<2&&playerScale>=STAGES[currentStage].goal)showClear();
 }
 function updatePlayerScale(){var s=0.45*playerScale;player.scale.set(s,s,s);$('size-num').textContent=playerScale.toFixed(2)+'倍';var st=STAGES[currentStage];var pct=Math.max(0,Math.min(100,(playerScale-0.2)/(st.goal-0.2)*100));$('gauge-fill').style.width=pct+'%'}
 function addCombo(){combo++;comboTimer=4;maxCombo=Math.max(maxCombo,combo);if(combo===10&&!fever){fever=true;feverTimer=8;toast('🔥 フィーバー！無敵＆高速＆連射！',2200);beep(523,0.15,'square',0.12);setTimeout(function(){beep(784,0.2,'square',0.12)},120)}}
@@ -412,7 +418,7 @@ $('score').textContent=score;$('ko-count').textContent=koCount;$('hearts').textC
 $('combo-num').textContent=combo;$('combo-state').textContent=fever?'🔥 FEVER '+feverTimer.toFixed(0)+'s':(combo>0?'あと '+(10-combo)+' でフィーバー':'—');
 $('fever-fill').style.width=(fever?100:Math.min(100,combo*10))+'%';
 var m=Math.max(0,Math.floor(timeLeft/60)),s=Math.max(0,Math.floor(timeLeft%60));$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
-$('item-label').textContent=activeItemTimer>0?activeItem:'なし';
+var _labels=[];if(shield)_labels.push('🛡️ シールド');if(activeItemTimer>0&&activeItem&&activeItem!=='🛡️ シールド')_labels.push(activeItem);$('item-label').textContent=_labels.length?_labels.join('・'):'なし';
 if(boss)$('boss-fill').style.width=Math.max(0,bossHP/3*100)+'%';
 }
 function shareTextFor(kind){
@@ -422,14 +428,16 @@ if(kind==='gameover')return '💦 かわちいぶつかりおじさん 結果\n�
 return '🎉 かわちいぶつかりおじさん ステージ'+(currentStage+1)+'「'+st.name+'」クリア！\nスコア '+score+'点 / 最大'+maxCombo+'コンボ / 倒した数 '+koCount+'人 / 残りハート '+hearts+'\n次のステージもがんばる！ #かわちいぶつかりおじさん';
 }
 function showClear(){
-isActive=false;totalScore+=score;totalKO+=koCount;
+if(endShown)return;endShown=true;clearBossTimer();
+isActive=false;isPaused=false;$('pause-panel').classList.add('hidden');totalScore+=score;totalKO+=koCount;
 $('clear-title').textContent='ステージ'+(currentStage+1)+'「'+STAGES[currentStage].name+'」クリア！🎉';
 $('clear-stats').innerHTML='<div><small>SCORE</small><strong>'+score+'</strong></div><div><small>倒した数</small><strong>'+koCount+'人</strong></div><div><small>最大コンボ</small><strong>'+maxCombo+'</strong></div><div><small>残り時間</small><strong>'+Math.ceil(timeLeft)+'秒</strong></div>';
 $('share-text-clear').value=shareTextFor('clear');
 $('clear-panel').classList.remove('hidden');$('hud').classList.add('hidden');beep(784,0.2,'sine',0.12);setTimeout(function(){beep(1046,0.3,'sine',0.12)},150);
 }
 function showResult(allClear){
-isActive=false;if(allClear){totalScore+=score;totalKO+=koCount}
+if(endShown)return;endShown=true;clearBossTimer();
+isActive=false;isPaused=false;$('pause-panel').classList.add('hidden');totalScore+=score;totalKO+=koCount;
 var best=0;try{best=parseInt(localStorage.getItem('kawachii_best')||'0');if(totalScore>best){best=totalScore;localStorage.setItem('kawachii_best',String(best))}}catch(e){best=totalScore}
 $('result-badge').textContent=allClear?'👑 ALL CLEAR':'GAME OVER';$('result-badge').style.background=allClear?'#ffd166':'#ff4757';$('result-badge').style.color=allClear?'#3a2400':'#fff';
 $('result-title').textContent=allClear?'完全クリア！👑':'ゲームオーバー…💦';
@@ -440,10 +448,11 @@ $('share-text-result').value=shareTextFor(allClear?'allclear':'gameover');
 $('result-panel').classList.remove('hidden');$('hud').classList.add('hidden');$('clear-panel').classList.add('hidden');
 }
 function startStage(idx){
-currentStage=idx;playerScale=1;hearts=3;combo=0;maxCombo=Math.max(0,maxCombo);comboTimer=0;fever=false;score=0;koCount=0;timeLeft=STAGES[idx].time;elapsedStage=0;beamCooldown=0;rapidTimer=0;speedTimer=0;shield=false;activeItem=null;activeItemTimer=0;dashStamina=100;clickTarget=null;mouseDashing=false;isCharging=false;mouseCharging=false;dashBurst=0;if(targetMarker)targetMarker.visible=false;
+clearBossTimer();endShown=false;clearTransient();
+currentStage=idx;playerScale=1;hearts=3;combo=0;maxCombo=Math.max(0,maxCombo);comboTimer=0;fever=false;score=0;koCount=0;timeLeft=STAGES[idx].time;elapsedStage=0;beamCooldown=0;rapidTimer=0;speedTimer=0;shield=false;activeItem=null;activeItemTimer=0;dashStamina=100;clickTarget=null;mouseDashing=false;isCharging=false;mouseCharging=false;dashBurst=0;knockTimer=0;invTimer=0;squashT=0;chargeTime=0;mouseSeen=false;mouseGround=null;joyVec.x=0;joyVec.y=0;dashingBtn=false;keys={};if(targetMarker)targetMarker.visible=false;var _knob=$('joy-knob');if(_knob){_knob.style.left='33px';_knob.style.top='33px'}
 if(idx===0){totalScore=0;totalKO=0;maxCombo=0}
 buildStage(idx);spawnAllNPCs();
-if(!player)createPlayer();player.position.set(0,1.1,18);player.rotation.y=Math.PI;updatePlayerScale();
+if(!player)createPlayer();playerVel.set(0,0,0);player.position.set(0,1.1,18);player.rotation.y=Math.PI;updatePlayerScale();
 $('stage-label').textContent='STAGE '+(idx+1)+' '+STAGES[idx].short;$('goal-label').textContent=idx===2?'/ ボスを倒せ！':'/ 目標 '+STAGES[idx].goal.toFixed(2)+'倍';
 $('title-panel').classList.add('hidden');$('clear-panel').classList.add('hidden');$('result-panel').classList.add('hidden');$('pause-panel').classList.add('hidden');$('hud').classList.remove('hidden');
 isActive=true;isPaused=false;ensureAudio();startBGM();updateHUD();
@@ -468,7 +477,7 @@ pos.x=Math.max(-WORLD+r,Math.min(WORLD-r,pos.x));pos.z=Math.max(-WORLD+r,Math.mi
 function animate(){
 requestAnimationFrame(animate);var dt=Math.min(clock.getDelta(),0.05);var t=Date.now()*0.012;
 if(isActive&&!isPaused){
-timeLeft-=dt;elapsedStage+=dt;if(timeLeft<=0){showResult(false)}
+if(!bossDefeated){timeLeft-=dt}elapsedStage+=dt;if(timeLeft<=0){showResult(false)}
 if(beamCooldown>0)beamCooldown-=dt;if(knockTimer>0)knockTimer-=dt;if(invTimer>0)invTimer-=dt;
 if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0&&!fever)combo=0}
 if(fever){feverTimer-=dt;if(feverTimer<=0){fever=false;combo=0}}
@@ -501,14 +510,16 @@ if(controlMode!=='wasd'&&!kbActive&&!(joyVec.x||joyVec.y)){var desiredYaw=Math.a
 }
 // knockback physics
 if(playerVel.lengthSq()>0.01){player.position.addScaledVector(playerVel,dt);playerVel.multiplyScalar(0.88);playerVel.y-=25*dt;if(player.position.y<1.1*playerScale){player.position.y=1.1*playerScale;playerVel.y=0}}
-player.position.y=1.1*playerScale;checkColliders(player.position,0.5*playerScale);
+// 浮いている間はYを維持する（以前はここで毎フレーム地面に揃えていて、ふっとびのジャンプが見えなかった）
+if(player.position.y<1.1*playerScale||playerVel.y===0)player.position.y=1.1*playerScale;
+checkColliders(player.position,0.5*playerScale);
 // anim
 if(moving){playerAnims.anim.position.y=Math.abs(Math.sin(t))*0.22;playerAnims.armL.position.z=0.2+Math.sin(t)*0.6;playerAnims.armR.position.z=0.2-Math.sin(t)*0.6;playerAnims.legL.position.z=0.1-Math.sin(t)*0.6;playerAnims.legR.position.z=0.1+Math.sin(t)*0.6}else{playerAnims.anim.position.y*=0.85;playerAnims.armL.position.z*=0.85;playerAnims.armR.position.z*=0.85;playerAnims.legL.position.z*=0.85;playerAnims.legR.position.z*=0.85}
 if(squashT>0){squashT-=dt;var q=Math.max(0,squashT/0.22);playerAnims.anim.scale.set(1+0.35*q,1-0.3*q,1+0.35*q)}else playerAnims.anim.scale.set(1,1,1);
 if(isCharging){chargeTime+=dt}
 // beams
 for(var bi=beams.length-1;bi>=0;bi--){var b=beams[bi];b.life-=dt;b.mesh.position.addScaledVector(b.dir,b.speed*dt);var hit=false;
-for(var ni=0;ni<npcs.length;ni++){var p=npcs[ni];if(!p.mesh.visible||p.flying)continue;if(b.mesh.position.distanceTo(p.mesh.position)<p.radius+0.45){
+for(var ni=0;ni<npcs.length;ni++){var p=npcs[ni];if(!p.mesh.visible||p.flying)continue;if(distXZ(b.mesh.position,p.mesh.position)<p.radius+0.45){
 if(p.inv>0){spawnParticles(b.mesh.position,0xffffff,4);hit=true;break}
 if(p.type==='guard'){var toP=new THREE.Vector3().subVectors(b.mesh.position,p.mesh.position);var facing=new THREE.Vector3(Math.sin(p.mesh.rotation.y),0,Math.cos(p.mesh.rotation.y));if(toP.normalize().dot(facing)>0.2){spawnParticles(b.mesh.position,0x74c0fc,8);toast('🛡️ ガード！背後から狙え！',900);hit=true;break}}
 var dmg=b.charged?0.38:0.22;p.updateScale(Math.max(0.25,p.scaleF-dmg));p.squash=0.22;p.hitCount++;spawnParticles(b.mesh.position,0xff77bb,9);sHit(1);
@@ -518,7 +529,7 @@ if(b.life<=0||hit||Math.abs(b.mesh.position.x)>WORLD||Math.abs(b.mesh.position.z
 // particles
 for(var pi=particles.length-1;pi>=0;pi--){var pt=particles[pi];pt.life-=dt;pt.vel.y-=10*dt;pt.mesh.position.addScaledVector(pt.vel,dt);pt.mesh.scale.setScalar(Math.max(0.01,pt.life/pt.max));if(pt.life<=0){scene.remove(pt.mesh);particles.splice(pi,1)}}
 // items
-for(var ii=items.length-1;ii>=0;ii--){var it=items[ii];it.timer-=dt;it.mesh.position.y=1+Math.sin(t*0.3+it.bob)*0.25;it.mesh.rotation.y+=dt*2;if(it.mesh.position.distanceTo(player.position)<1.2){applyItem(it.type);scene.remove(it.mesh);items.splice(ii,1);continue}if(it.timer<=0){scene.remove(it.mesh);items.splice(ii,1)}}
+for(var ii=items.length-1;ii>=0;ii--){var it=items[ii];it.timer-=dt;it.mesh.position.y=1+Math.sin(t*0.3+it.bob)*0.25;it.mesh.rotation.y+=dt*2;if(distXZ(it.mesh.position,player.position)<1.2){applyItem(it.type);scene.remove(it.mesh);items.splice(ii,1);continue}if(it.timer<=0){scene.remove(it.mesh);items.splice(ii,1)}}
 if(Math.random()<dt*0.08&&items.length<3)dropItem(new THREE.Vector3((Math.random()-0.5)*80,1,(Math.random()-0.5)*80));
 // npcs
 var curR=0.5*playerScale;
@@ -528,7 +539,7 @@ if(p.flying){p.flyVel.y-=25*dt;p.mesh.position.addScaledVector(p.flyVel,dt);p.me
 if(p.inv>0)p.inv-=dt;if(p.flee>0)p.flee-=dt;
 if(p.stun>0){p.stun-=dt;p.vel.set(0,0,0)}else if(p.flee>0){var away=new THREE.Vector3().subVectors(p.mesh.position,player.position);away.y=0;if(away.lengthSq()>0.01)p.vel.lerp(away.normalize().multiplyScalar(6.5),0.15)}
 else if(p.type==='chaser'||p.isBoss||p.scaleF>=1.4){var to=new THREE.Vector3().subVectors(player.position,p.mesh.position);to.y=0;if(to.lengthSq()>0.01)p.vel.lerp(to.normalize().multiplyScalar(p.isBoss?2.4:2.0),0.04)}
-else if(p.type==='runner'){var aw2=new THREE.Vector3().subVectors(p.mesh.position,player.position);aw2.y=0;var d2=p.mesh.position.distanceTo(player.position);if(d2<14&&aw2.lengthSq()>0.01)p.vel.lerp(aw2.normalize().multiplyScalar(5.2),0.08)}
+else if(p.type==='runner'){var aw2=new THREE.Vector3().subVectors(p.mesh.position,player.position);aw2.y=0;var d2=distXZ(p.mesh.position,player.position);if(d2<14&&aw2.lengthSq()>0.01)p.vel.lerp(aw2.normalize().multiplyScalar(5.2),0.08)}
 if(p.main){if(p.inv>0){var fl=(Math.sin(t*4)+1)*0.35;p.main.emissive.setRGB(fl,fl,fl)}else p.main.emissive.setRGB(0,0,0)}
 p.mesh.position.addScaledVector(p.vel,dt);p.mesh.position.y=1.1*p.scaleF;
 if(p.vel.lengthSq()>0.02)p.mesh.rotation.y=Math.atan2(p.vel.x,p.vel.z);
@@ -539,26 +550,26 @@ if(p.mesh.position.z<-WORLD+p.radius){p.mesh.position.z=-WORLD+p.radius;p.vel.z*
 checkColliders(p.mesh.position,p.radius);p.mesh.position.y=1.1*p.scaleF;
 // contact
 if(knockTimer<=0&&invTimer<=0){
-var dist=player.position.distanceTo(p.mesh.position);var minD=curR+p.radius;
+var dist=distXZ(player.position,p.mesh.position);var minD=curR+p.radius;
 if(dist<minD){
 var dir=new THREE.Vector3().subVectors(p.mesh.position,player.position);dir.y=0;dir.normalize();
 if(fever||curR>=p.radius){
 // win bump
 if(p.isBoss){
 bossHP--;koCount++;score+=1500;addCombo();sHit(combo);spawnParticles(p.mesh.position,0xffd166,22);squashT=0.22;toast('💥 ボスにヒット！残り'+bossHP+'回！',1400);updateHUD();
-if(bossHP<=0){bossDefeated=true;p.flying=true;p.flyVel.copy(dir).multiplyScalar(28);p.flyVel.y=12;setTimeout(function(){showResult(true)},900);isActive=true}
+if(bossHP<=0){bossDefeated=true;invTimer=999;p.flying=true;p.flyVel.copy(dir).multiplyScalar(28);p.flyVel.y=12;clearBossTimer();bossClearTimer=setTimeout(function(){bossClearTimer=null;if(bossDefeated&&currentStage===2&&!endShown)showResult(true)},900);isActive=true}
 else{p.updateScale(Math.max(1.2,p.scaleF-0.35));p.mesh.position.addScaledVector(dir,6);p.stun=0.8}
 }else{
 var gain=p.type==='runner'?0.13:0.10;playerScale=Math.min(2.35,playerScale+gain);var pts=p.type==='runner'?300:p.type==='item'?250:150;score+=Math.round(pts*(1+combo*0.1)*(fever?2:1));koCount++;addCombo();sHit(combo);
 var droppedType=null;if(p.type==='item')droppedType=['drink','speed','rapid','shield'][Math.floor(Math.random()*4)];
 var dropPos=p.mesh.position.clone();p.flying=true;p.flyVel.copy(dir).multiplyScalar(26);p.flyVel.y=10;squashT=0.22;spawnParticles(p.mesh.position,0xffe08a,14);
-if(droppedType)setTimeout(function(){dropItem(dropPos,droppedType)},350);
-if(Math.random()<0.06)setTimeout(function(){dropItem(dropPos)},400);
+if(droppedType){var _st=currentStage;setTimeout(function(){if(isActive&&currentStage===_st)dropItem(dropPos,droppedType)},350)}
+if(Math.random()<0.06){var _st2=currentStage;setTimeout(function(){if(isActive&&currentStage===_st2)dropItem(dropPos)},400)}
 updatePlayerScale();
 if(currentStage<2&&playerScale>=STAGES[currentStage].goal){showClear();return}
 }
 }else{
-if(shield&&!p.isBoss){shield=false;activeItem=null;activeItemTimer=0;toast('🛡️ シールドで防いだ！');p.vel.copy(dir).multiplyScalar(4);invTimer=1;knockTimer=0.3;sItem()}
+if(shield&&!p.isBoss){shield=false;if(activeItem==='🛡️ シールド'){activeItem=null;activeItemTimer=0}toast('🛡️ シールドで防いだ！');p.vel.copy(dir).multiplyScalar(4);invTimer=1;knockTimer=0.3;sItem()}
 else if(fever){/* fever already handled as win */}
 else{
 hearts--;playerScale=Math.max(0.35,playerScale-0.13);combo=0;var kb=dir.clone().negate();playerVel.set(kb.x*20,8,kb.z*20);knockTimer=0.55;invTimer=1.2;squashT=0.22;spawnParticles(player.position,0x88bbff,14);beep(160,0.25,'sawtooth',0.12);toast(hearts>0?'💥 大きい人に当たった！ハート-1':'💥 ハートが尽きた…',1300);updatePlayerScale();
@@ -585,8 +596,12 @@ renderer.render(scene,camera);
 }
 // Input
 var dashingBtn=false;
-window.addEventListener('keydown',function(e){keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(isActive&&!isPaused&&!isCharging){isCharging=true;chargeTime=0}}if(e.code==='KeyP'||e.code==='Escape'){togglePause()}});
-window.addEventListener('keyup',function(e){keys[e.code]=false;if(e.code==='Space'){if(isActive&&isCharging){fireBeam(chargeTime>0.55);isCharging=false;chargeTime=0}}});
+function isTypingTarget(e){var t=e.target;if(!t)return false;var tag=t.tagName;return tag==='TEXTAREA'||tag==='INPUT'||tag==='SELECT'||!!t.isContentEditable}
+function clearInputState(){keys={};dragging=false;mouseDashing=false;mouseCharging=false;isCharging=false;dashingBtn=false;joyVec.x=0;joyVec.y=0;var _k=$('joy-knob');if(_k){_k.style.left='33px';_k.style.top='33px'}}
+window.addEventListener('blur',clearInputState);
+document.addEventListener('visibilitychange',function(){if(document.hidden)clearInputState()});
+window.addEventListener('keydown',function(e){if(isTypingTarget(e))return;keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(isActive&&!isPaused&&!isCharging){isCharging=true;chargeTime=0}}if(e.code==='KeyP'||e.code==='Escape'){togglePause()}});
+window.addEventListener('keyup',function(e){if(isTypingTarget(e))return;keys[e.code]=false;if(e.code==='Space'){if(isActive&&isCharging){fireBeam(chargeTime>0.55);isCharging=false;chargeTime=0}}});
 var dragging=false,lastX=0;
 function isUIEvent(e){return e.target.closest('.panel')||e.target.closest('button')||e.target.closest('#joy')||e.target.closest('#mobile-controls')||e.target.closest('textarea')}
 window.addEventListener('pointerdown',function(e){
@@ -639,14 +654,14 @@ document.addEventListener('mousedown',function(e){if(!isActive||isPaused)return;
 })();
 function togglePause(){if(!isActive)return;isPaused=!isPaused;$('pause-panel').classList.toggle('hidden',!isPaused);if(isPaused)$('pause-info').textContent='ステージ'+(currentStage+1)+' ・ スコア '+score+' ・ コンボ '+combo}
 $('pause-btn').onclick=togglePause;$('resume-btn').onclick=togglePause;
-$('quit-btn').onclick=function(){isPaused=false;isActive=false;$('pause-panel').classList.add('hidden');$('hud').classList.add('hidden');$('title-panel').classList.remove('hidden')};
+$('quit-btn').onclick=function(){clearBossTimer();clearTransient();clearInputState();playerVel.set(0,0,0);knockTimer=0;invTimer=0;isPaused=false;isActive=false;$('pause-panel').classList.add('hidden');$('hud').classList.add('hidden');$('title-panel').classList.remove('hidden')};
 $('sound-btn').onclick=function(){soundOn=!soundOn;$('sound-btn').textContent=soundOn?'🔊':'🔇';ensureAudio()};
 $('cam-btn').onclick=function(){camYaw+=Math.PI/4;toast('📷 カメラを回転した')};
 $('start-btn').onclick=function(){ensureAudio();startStage(0)};
 $('howto-btn').onclick=function(){var sec=$('howto-section');var open=sec.classList.toggle('hidden')===false;$('howto-btn').setAttribute('aria-expanded',open?'true':'false');$('howto-btn').textContent=open?'📖 ゲームの説明を閉じる':'📖 ゲームの説明'};
 $('howto-sound-btn').onclick=function(){soundOn=true;ensureAudio();beep(660,0.15,'sine',0.1);toast('🔊 サウンドON！このままスタートできます')};
 $('next-btn').onclick=function(){startStage(Math.min(2,currentStage+1))};
-$('clear-replay-btn').onclick=function(){$('clear-panel').classList.add('hidden');$('title-panel').classList.remove('hidden')};
+$('clear-replay-btn').onclick=function(){clearBossTimer();clearTransient();$('clear-panel').classList.add('hidden');$('title-panel').classList.remove('hidden')};
 $('retry-btn').onclick=function(){startStage(0)};
 // SNS share
 function doShare(kind,from){
