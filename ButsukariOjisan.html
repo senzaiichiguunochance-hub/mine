@@ -144,14 +144,24 @@ canvas{display:block}
 <button type="button" class="ctl-btn" data-mode="wasd">WASD／矢印<small>従来のキーボード</small></button>
 </div>
 <p id="ctl-desc">マウスを動かすと地面にピンクの輪が出て、その方向へ走ります。カーソルが遠いほど速く、近いとゆっくり。左クリック＝ビーム（長押しでチャージ）、右クリック長押し＝ダッシュ。カメラは自動で後ろからついてきて、ホイールでズームできます。</p>
-<button class="btn btn-primary" id="start-btn">▶ ゲームスタート（ステージ1から）</button>
+<div class="ctl-label">🎵 BGM（好きな音楽ファイル）</div>
+<div style="text-align:left;background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6">
+<div>選択中の曲：<b id="bgm-name">未選択（デフォルトのBGM）</b></div>
+<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+<label for="bgm-file" class="btn btn-secondary" style="width:auto;padding:10px 14px;display:inline-block">🎵 音楽ファイルを選ぶ</label>
+<input type="file" id="bgm-file" accept="audio/*" style="display:none">
+<button type="button" class="btn btn-ghost" id="bgm-clear-btn" style="width:auto;padding:10px 14px">デフォルトに戻す</button>
+</div>
+<p class="sub" style="margin:6px 0 0">選んだ曲はこのブラウザ内に保存され、次回起動時も自動で同じ曲が流れます。ゲーム中は⏸ボタン／Pキー／Escで停止・再開できます（BGMも一緒に止まります）。</p>
+</div>
+<button class="btn btn-primary" id="start-btn" style="margin-top:10px">▶ ゲームスタート（ステージ1から）</button>
 <button class="btn btn-secondary" id="howto-btn" style="margin-top:8px" aria-expanded="false" aria-controls="howto-section">📖 ゲームの説明</button>
 <div id="howto-section" class="hidden">
 <div class="howto">
 <div><b>🎯 ルール</b><br>自分より小さい人＝ぶつかってOK＆成長。大きい人＝そのまま当たるとハート-1。ビーム3発で相手は1秒停止。</div>
 <div><b>🔥 コンボ＆フィーバー</b><br>4秒以内に連続ヒットでコンボ加算。10コンボで8秒フィーバー（無敵＋速い＋ビーム連射）。</div>
-<div><b>🎁 アイテム</b><br>🥤巨大化 / 👟スピード / ⚡連射 / 🛡️シールド / ❤️ハート回復 / 🌟無敵5秒 / 🎯貫通8秒 / 🔱3方向8秒 / 🌩️感電3秒 / 🧲マグネット10秒 / ⭐スコア2倍10秒 / 🐌スロー8秒 / 💪成長アップ10秒 / 💥衝撃波。アイテム持ちを倒すと確定ドロップ。</div>
-<div><b>👥 敵の種類</b><br>一般人・逃げ足さん（速い・高得点）・追跡おじさん・ガードマン（正面ビーム無効）・アイテム持ち。</div>
+<div><b>🎁 アイテム</b><br>🥤巨大化 / 👟スピード（羽が生えて1.5倍速） / ⚡連射 / 🛡️シールド / ❤️ハート回復 / 🌟無敵5秒 / 🎯貫通8秒 / 🔱3方向8秒 / 🌩️感電3秒 / 💫デカいビーム8秒 / ⭐スコア2倍10秒 / 🐌スロー8秒 / 💪成長アップ10秒 / 💥衝撃波。アイテム持ちを倒すと確定ドロップ。</div>
+<div><b>👥 敵の種類</b><br>一般人・逃げ足さん（速い・高得点）・追跡おじさん・ガードマン（正面ビーム無効）・アイテム持ち。タイプごとにハチマキ・眉毛・ヒゲ・リボン・帽子などの見た目が付きます。</div>
 </div>
 </div>
 <button class="btn btn-ghost" id="howto-sound-btn" style="margin-top:8px">🔊 サウンド ONで開始</button>
@@ -206,6 +216,7 @@ canvas{display:block}
 <button type="button" class="ctl-btn" data-mode="wasd">WASD／矢印<small>従来</small></button>
 </div>
 <p id="ctl-desc-pause"></p>
+<p class="sub">Pキー／Escでも停止・再開できます。BGMも一緒に止まります。</p>
 <button class="btn btn-primary" id="resume-btn">つづける</button>
 <button class="btn btn-ghost" id="quit-btn" style="margin-top:8px">タイトルに戻る</button>
 </div>
@@ -226,8 +237,10 @@ var hearts=3,elapsedStage=0;
 var currentStage=0,koTarget=10;
 var activeItem=null,activeItemTimer=0,rapidTimer=0,speedTimer=0,shield=false;
 var starTimer=0,pierceTimer=0,triTimer=0; // 🌟無敵5秒 / 🎯貫通8秒 / 🔱3方向8秒
-var magnetTimer=0,scoreTimer=0,slowTimer=0,growthTimer=0; // 🧲マグネット10秒 / ⭐スコア2倍10秒 / 🐌スロー8秒 / 💪成長アップ10秒
+var scoreTimer=0,slowTimer=0,growthTimer=0,bigBeamTimer=0; // ⭐スコア2倍10秒 / 🐌スロー8秒 / 💪成長アップ10秒 / 💫デカいビーム8秒
 var soundOn=true,audioCtx=null,bgmTimer=null;
+var customAudio=null,customBGMUrl=null,customBGMName='',customBGMReady=false;
+var playerWings=null,wingL=null,wingR=null;
 var joyVec={x:0,y:0};
 var controlMode='follow'; // 'follow' | 'click' | 'wasd'
 var mouseGround=null,mouseSeen=false,mouseDashing=false,mouseCharging=false,mouseChargeBtn=0;
@@ -246,7 +259,7 @@ function getStageConfig(idx){var th=STAGE_THEMES[idx%STAGE_THEMES.length];return
 function $(id){return document.getElementById(id)}
 var endShown=false,toastTimer=null;
 function distXZ(a,b){var dx=a.x-b.x,dz=a.z-b.z;return Math.sqrt(dx*dx+dz*dz)}
-function clearTransient(){beams.forEach(function(b){scene.remove(b.mesh);if(b.mesh.geometry)b.mesh.geometry.dispose();if(b.mesh.material)b.mesh.material.dispose()});beams.length=0;items.forEach(function(it){scene.remove(it.mesh);if(it.mesh.geometry)it.mesh.geometry.dispose();if(it.mesh.material)it.mesh.material.dispose()});items.length=0;particles.forEach(function(pt){scene.remove(pt.mesh);if(pt.mesh.geometry)pt.mesh.geometry.dispose();if(pt.mesh.material)pt.mesh.material.dispose()});particles.length=0}
+function clearTransient(){beams.forEach(function(b){scene.remove(b.mesh);if(b.mesh.geometry)b.mesh.geometry.dispose();if(b.mesh.material)b.mesh.material.dispose()});beams.length=0;items.forEach(function(it){scene.remove(it.mesh);it.mesh.traverse(function(o){if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}})});items.length=0;particles.forEach(function(pt){scene.remove(pt.mesh);if(pt.mesh.geometry)pt.mesh.geometry.dispose();if(pt.mesh.material)pt.mesh.material.dispose()});particles.length=0}
 function toast(msg,ms){var t=$('toast');t.textContent=msg;t.classList.remove('hidden');if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.add('hidden');toastTimer=null},ms||1800)}
 // Audio
 function ensureAudio(){if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}} if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}
@@ -254,7 +267,13 @@ function beep(freq,dur,type,vol){if(!soundOn||!audioCtx)return;var o=audioCtx.cr
 function sHit(c){beep(300+c*30,0.12,'square',0.1);setTimeout(function(){beep(520+c*20,0.1,'sine',0.08)},40)}
 function sBeam(){beep(880,0.12,'sawtooth',0.06);beep(1320,0.08,'sine',0.05)}
 function sItem(){beep(660,0.1,'sine',0.1);setTimeout(function(){beep(990,0.12,'sine',0.1)},80)}
-function startBGM(){if(bgmTimer)clearInterval(bgmTimer);var notes=[262,330,392,523,392,330,262,330];var i=0;bgmTimer=setInterval(function(){if(!isActive||isPaused||!soundOn)return;beep(notes[i%notes.length],0.22,'triangle',0.035);if(fever)beep(notes[i%notes.length]*2,0.15,'sine',0.02);i++},260)}
+function startBGM(){if(bgmTimer)clearInterval(bgmTimer);if(customBGMReady&&customAudio){if(soundOn&&isActive&&!isPaused){customAudio.play().catch(function(){})}return}var notes=[262,330,392,523,392,330,262,330];var i=0;bgmTimer=setInterval(function(){if(!isActive||isPaused||!soundOn)return;beep(notes[i%notes.length],0.22,'triangle',0.035);if(fever)beep(notes[i%notes.length]*2,0.15,'sine',0.02);i++},260)}
+function updateBGMLabel(){var el=$('bgm-name');if(!el)return;el.textContent=customBGMReady?customBGMName+' （次回も自動で再生）':'未選択（デフォルトのBGM）'}
+function setupCustomAudio(blob,name){try{if(customBGMUrl)URL.revokeObjectURL(customBGMUrl)}catch(e){}customBGMUrl=URL.createObjectURL(blob);if(customAudio){try{customAudio.pause()}catch(e){}}customAudio=new Audio(customBGMUrl);customAudio.loop=true;customAudio.volume=0.45;customBGMName=name||'選択した音楽';customBGMReady=true;updateBGMLabel()}
+function pauseCustomBGM(){if(customAudio){try{customAudio.pause()}catch(e){}}}
+function saveBGMFile(file){try{localStorage.setItem('kawachii_bgm_name',file.name)}catch(e){}if(!window.indexedDB)return;try{var req=indexedDB.open('kawachii_bgm',1);req.onupgradeneeded=function(){try{req.result.createObjectStore('files')}catch(e){}};req.onsuccess=function(){try{var tx=req.result.transaction('files','readwrite');tx.objectStore('files').put(file,'bgm')}catch(e){}};req.onerror=function(){}}catch(e){}}
+function loadSavedBGM(){var savedName='';try{savedName=localStorage.getItem('kawachii_bgm_name')||''}catch(e){}if(!savedName)return;var el=$('bgm-name');if(el)el.textContent=savedName+' （読込中…）';if(!window.indexedDB){if(el)el.textContent=savedName+' （再選択が必要です）';return}try{var req=indexedDB.open('kawachii_bgm',1);req.onupgradeneeded=function(){try{req.result.createObjectStore('files')}catch(e){}};req.onsuccess=function(){try{var tx=req.result.transaction('files','readonly');var g=tx.objectStore('files').get('bgm');g.onsuccess=function(){var blob=g.result;if(blob){setupCustomAudio(blob,savedName)}else if(el){el.textContent=savedName+' （再選択が必要です）'}};g.onerror=function(){if(el)el.textContent=savedName+' （再選択が必要です）'}}catch(e){if(el)el.textContent=savedName+' （再選択が必要です）'}};req.onerror=function(){if(el)el.textContent=savedName+' （再選択が必要です）'}}catch(e){if(el)el.textContent=savedName+' （再選択が必要です）'}}
+function clearCustomBGM(){pauseCustomBGM();customAudio=null;customBGMReady=false;customBGMName='';try{if(customBGMUrl)URL.revokeObjectURL(customBGMUrl)}catch(e){}customBGMUrl=null;try{localStorage.removeItem('kawachii_bgm_name')}catch(e){}if(window.indexedDB){try{var req=indexedDB.open('kawachii_bgm',1);req.onsuccess=function(){try{var tx=req.result.transaction('files','readwrite');tx.objectStore('files').delete('bgm')}catch(e){}}}catch(e){}}updateBGMLabel();if(isActive)startBGM()}
 // Character builder — つやのある物理マテリアルで現代風に
 var MAT_WHITE=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.45});
 var MAT_LIMB=new THREE.MeshStandardMaterial({color:0xf3f4f6,roughness:0.7});
@@ -271,6 +290,11 @@ var nose=new THREE.Mesh(new THREE.SphereGeometry(0.11,12,12),MAT_PINK);nose.posi
 [-1,1].forEach(function(s){var ear=new THREE.Mesh(new THREE.ConeGeometry(0.32,0.9,12),main);ear.position.set(s*0.95,0.85,0);ear.rotation.z=-s*0.5;head.add(ear)});
 if(opts.hat){var hat=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.62,0.35,16),new THREE.MeshStandardMaterial({color:opts.hat}));hat.position.y=1.05;head.add(hat);var brim=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.85,0.08,16),new THREE.MeshStandardMaterial({color:opts.hat}));brim.position.y=0.9;head.add(brim)}
 if(opts.glasses){var g=new THREE.Mesh(new THREE.TorusGeometry(0.32,0.04,8,20),new THREE.MeshBasicMaterial({color:0x111111}));g.position.set(-0.5,-0.05,1.22);head.add(g);var g2=g.clone();g2.position.x=0.5;head.add(g2)}
+if(opts.eyebrows){[-0.5,0.5].forEach(function(x){var b=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.09,0.08),new THREE.MeshBasicMaterial({color:0x222222}));b.position.set(x,0.28,1.18);b.rotation.z=x<0?0.35:-0.35;head.add(b)})}
+if(opts.headband){var hb=new THREE.Mesh(new THREE.TorusGeometry(1.02,0.09,8,24),new THREE.MeshStandardMaterial({color:opts.headband,roughness:0.5}));hb.rotation.x=Math.PI/2;hb.position.y=0.45;head.add(hb)}
+if(opts.mustache){var mu=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.13,0.1),new THREE.MeshStandardMaterial({color:0x333333,roughness:0.8}));mu.position.set(0,-0.52,1.18);head.add(mu)}
+if(opts.ribbon){[-1,1].forEach(function(sx){var rb=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.5,4),new THREE.MeshStandardMaterial({color:opts.ribbon,roughness:0.4}));rb.position.set(sx*1.35,0.55,0.2);rb.rotation.z=-sx*0.9;head.add(rb)})}
+if(opts.hair){var hr=new THREE.Mesh(new THREE.SphereGeometry(1.05,20,16),new THREE.MeshStandardMaterial({color:opts.hair,roughness:0.6}));hr.scale.set(1.45,0.75,1.05);hr.position.set(0,0.75,-0.15);head.add(hr)}
 var body=new THREE.Group();body.position.y=-1.2;anim.add(body);
 var torso=new THREE.Mesh(new THREE.SphereGeometry(0.8,32,32),MAT_WHITE);torso.scale.set(1,1.2,0.8);body.add(torso);
 var armL=new THREE.Mesh(new THREE.SphereGeometry(0.22,12,12),MAT_LIMB);armL.position.set(-0.85,0,0.2);body.add(armL);
@@ -358,13 +382,21 @@ click:{desc:'地面を左クリックした場所（黄色のマーカー）ま�
 wasd:{desc:'従来の操作です。WASD／矢印キーで移動、Space＝ビーム（長押しでチャージ）、Shift＝ダッシュ。マウスのドラッグでカメラを回せます。',guide:'⌨️ WASD／矢印 移動　Space ビーム（長押しチャージ）　Shift ダッシュ　ドラッグ カメラ回転'}
 };
 function setControlMode(m){
-controlMode=m;clickTarget=null;mouseDashing=false;dashBurst=0;isCharging=false;mouseCharging=false;
+if(m!=='follow'&&m!=='click'&&m!=='wasd')m='follow';
+controlMode=m;try{localStorage.setItem('kawachii_control_mode',m)}catch(e){}
+clickTarget=null;mouseDashing=false;dashBurst=0;isCharging=false;mouseCharging=false;
 document.querySelectorAll('.ctl-btn').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-mode')===m)});
 var info=CTL_INFO[m];var d1=$('ctl-desc');if(d1)d1.textContent=info.desc;var d2=$('ctl-desc-pause');if(d2)d2.textContent=info.desc;var g=$('guide-pc-text');if(g)g.textContent=info.guide;
 if(targetMarker)targetMarker.visible=false;
 }
 function createPlayer(){
 var built=buildChara(0x555555,{hat:0xff4fa8});player=built.root;playerAnims=built;player.position.set(0,1.1,18);scene.add(player);
+playerWings=new THREE.Group();
+var wingMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.4,emissive:0xff77bb,emissiveIntensity:0.25});
+var tipMat=new THREE.MeshStandardMaterial({color:0xff77bb,roughness:0.4});
+wingL=new THREE.Group();wingR=new THREE.Group();
+[[-1,wingL],[1,wingR]].forEach(function(pair){var sx=pair[0],wg=pair[1];var w1=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.1,0.55),wingMat);w1.position.set(sx*0.7,0.25,0);wg.add(w1);var w2=new THREE.Mesh(new THREE.BoxGeometry(0.85,0.09,0.42),tipMat);w2.position.set(sx*1.25,0.42,0);wg.add(w2);wg.rotation.z=sx*0.25;playerWings.add(wg)});
+playerWings.position.set(0,-0.55,-0.75);playerWings.visible=false;built.anim.add(playerWings);
 }
 var NPC_TYPES=[
 {key:'normal',label:'一般人',weight:45},
@@ -378,7 +410,7 @@ function spawnNPC(){
 var type=pickType();
 var colors=[0xff6b6b,0x4ecdc4,0xffe66d,0x95e1d3,0xf38181,0xaa96da,0x74b9ff,0x55efc4];
 var col=colors[Math.floor(Math.random()*colors.length)];
-var opts={};if(type==='guard')opts.shield=true;if(type==='runner')opts.hat=0xffd166;if(type==='chaser')opts.glasses=true;if(type==='item')opts.hat=0xffd166;
+var opts={};if(type==='guard'){opts.shield=true;opts.hat=0x1e3a5f;opts.eyebrows=true}if(type==='runner'){opts.hat=0xffd166;opts.headband=0xffd166}if(type==='chaser'){opts.glasses=true;opts.eyebrows=true;opts.mustache=true}if(type==='item'){opts.hat=0xffd166;opts.ribbon=0xff4fa8}if(type==='normal'){var _a=Math.random();if(_a<0.22)opts.ribbon=0xff4fa8;else if(_a<0.42)opts.mustache=true;else if(_a<0.62)opts.headband=0x74b9ff;else if(_a<0.8)opts.glasses=true;else if(_a<0.9)opts.hair=0x8d6e63;else opts.hat=0x55efc4}
 var built=buildChara(col,opts);
 var scaleF=(type==='runner'?0.55+Math.random()*0.25:type==='chaser'?1.55+Math.random()*0.5:type==='guard'?1.25+Math.random()*0.3:type==='item'?0.8+Math.random()*0.4:0.55+Math.random()*1.5);
 if(currentStage===0)scaleF=Math.min(scaleF,1.9);
@@ -398,10 +430,11 @@ function spawnParticles(pos,color,count){
 for(var i=0;i<(count||10);i++){var m=new THREE.Mesh(new THREE.SphereGeometry(0.09+Math.random()*0.07,8,8),new THREE.MeshBasicMaterial({color:color}));m.position.copy(pos);scene.add(m);particles.push({mesh:m,vel:new THREE.Vector3((Math.random()-0.5)*7,Math.random()*6+2,(Math.random()-0.5)*7),life:0.6,max:0.6})}
 }
 function spawnBeam(dir,charged,pierceBudget){
-var geo=new THREE.CapsuleGeometry(charged?0.28:0.16,charged?1.4:0.9,4,8);
-var mat=new THREE.MeshStandardMaterial({color:0xffd6ec,emissive:0xff4fa8,emissiveIntensity:2.4});mat.toneMapped=false;
+var big=bigBeamTimer>0;var sc=big?5:1;
+var geo=new THREE.CapsuleGeometry((charged?0.28:0.16)*sc,(charged?1.4:0.9)*sc,4,8);
+var mat=new THREE.MeshStandardMaterial({color:0xffd6ec,emissive:0xff4fa8,emissiveIntensity:big?3:2.4});mat.toneMapped=false;
 var mesh=new THREE.Mesh(geo,mat);mesh.position.copy(player.position);mesh.position.y+=0.2;mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);scene.add(mesh);
-beams.push({mesh:mesh,dir:dir,speed:36,life:1.6,charged:!!charged,hit:new Set(),pierceBudget:pierceBudget||null});
+beams.push({mesh:mesh,dir:dir,speed:36,life:1.6,charged:!!charged,big:big,hit:new Set(),pierceBudget:pierceBudget||null});
 }
 function fireBeam(charged){
 if(beamCooldown>0)return;beamCooldown=fever?0.12:(rapidTimer>0?0.16:0.32);
@@ -425,17 +458,41 @@ var ITEM_TYPES=[
 {k:'pierce',e:'🎯',c:0xaa96da,w:6},
 {k:'tri',e:'🔱',c:0x00e5ff,w:6},
 {k:'stun',e:'🌩️',c:0xccff00,w:6},
-{k:'magnet',e:'🧲',c:0x9775fa,w:6},
+{k:'bigbeam',e:'💫',c:0xff4fa8,w:7},
 {k:'score',e:'⭐',c:0xffe066,w:6},
 {k:'slow',e:'🐌',c:0x63e6be,w:6},
 {k:'growth',e:'💪',c:0xfd7e14,w:6},
 {k:'shock',e:'💥',c:0xe8590c,w:6}
 ];
 function pickItemKey(){var r=Math.random()*100,acc=0;for(var i=0;i<ITEM_TYPES.length;i++){acc+=ITEM_TYPES[i].w;if(r<acc)return ITEM_TYPES[i].k}return 'drink'}
+function starGeometry(r1,r2){var sh=new THREE.Shape();for(var i=0;i<10;i++){var r=i%2===0?r1:r2;var a=i/10*Math.PI*2-Math.PI/2;var x=Math.cos(a)*r,y=Math.sin(a)*r;if(i===0)sh.moveTo(x,y);else sh.lineTo(x,y)}sh.closePath();var g=new THREE.ExtrudeGeometry(sh,{depth:0.18,bevelEnabled:false});g.center();return g}
+function heartGeometry(s){var sh=new THREE.Shape();sh.moveTo(0,0.5*s);sh.bezierCurveTo(0,0.85*s,-0.55*s,0.85*s,-0.55*s,0.35*s);sh.bezierCurveTo(-0.55*s,-0.15*s,0,-0.35*s,0,-0.65*s);sh.bezierCurveTo(0,-0.35*s,0.55*s,-0.15*s,0.55*s,0.35*s);sh.bezierCurveTo(0.55*s,0.85*s,0,0.85*s,0,0.5*s);var g=new THREE.ExtrudeGeometry(sh,{depth:0.18,bevelEnabled:false});g.center();return g}
+function emojiSprite(emoji){var c=document.createElement('canvas');c.width=128;c.height=128;var x=c.getContext('2d');x.font='96px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(emoji,64,70);var tex=new THREE.CanvasTexture(c);var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sp.scale.set(1.15,1.15,1);sp.position.y=1.05;return sp}
+function buildItemMesh(t){
+var g=new THREE.Group();
+var mat=new THREE.MeshStandardMaterial({color:t.c,emissive:t.c,emissiveIntensity:0.55,roughness:0.35});
+var main=null;
+if(t.k==='drink'){main=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.32,0.95,16),mat)}
+else if(t.k==='speed'){var w1=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.09,0.5),mat);w1.rotation.z=0.35;var w2=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.09,0.5),mat);w2.rotation.z=-0.35;g.add(w1);g.add(w2);main=new THREE.Mesh(new THREE.SphereGeometry(0.3,12,12),mat);main.position.set(0,0,0)}
+else if(t.k==='rapid'){main=new THREE.Mesh(new THREE.OctahedronGeometry(0.62),mat)}
+else if(t.k==='shield'){main=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.2,12,24),mat)}
+else if(t.k==='heart'){main=new THREE.Mesh(heartGeometry(0.7),mat)}
+else if(t.k==='star'||t.k==='score'){main=new THREE.Mesh(starGeometry(0.62,0.26),mat)}
+else if(t.k==='pierce'){main=new THREE.Mesh(new THREE.ConeGeometry(0.5,1.2,16),mat);main.rotation.x=Math.PI/2}
+else if(t.k==='tri'){[-0.6,0,0.6].forEach(function(a){var cn=new THREE.Mesh(new THREE.ConeGeometry(0.32,0.9,12),mat);cn.position.set(Math.sin(a)*0.55,0,Math.cos(a)*0.3);cn.rotation.x=Math.PI/2+a*0.5;g.add(cn)});main=new THREE.Mesh(new THREE.SphereGeometry(0.22,10,10),mat)}
+else if(t.k==='stun'){main=new THREE.Mesh(new THREE.OctahedronGeometry(0.6),mat);main.scale.set(0.7,1.5,0.7)}
+else if(t.k==='slow'){main=new THREE.Mesh(new THREE.TorusGeometry(0.48,0.22,12,20),mat);var sn=new THREE.Mesh(new THREE.SphereGeometry(0.3,12,12),mat);sn.position.set(0,0.35,0);g.add(sn)}
+else if(t.k==='growth'){var d1=new THREE.Mesh(new THREE.SphereGeometry(0.38,12,12),mat);d1.position.x=-0.55;var d2=d1.clone();d2.position.x=0.55;var bar=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,1.1,10),mat);bar.rotation.z=Math.PI/2;g.add(d1);g.add(d2);g.add(bar);main=new THREE.Mesh(new THREE.SphereGeometry(0.15,8,8),mat)}
+else if(t.k==='shock'){main=new THREE.Mesh(new THREE.IcosahedronGeometry(0.62,0),mat)}
+else if(t.k==='bigbeam'){main=new THREE.Mesh(new THREE.CapsuleGeometry(0.55,1.5,4,12),mat);var ring=new THREE.Mesh(new THREE.TorusGeometry(0.7,0.1,10,24),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xff4fa8,emissiveIntensity:1.5}));ring.rotation.x=Math.PI/2;g.add(ring)}
+else{main=new THREE.Mesh(new THREE.SphereGeometry(0.55,16,16),mat)}
+if(main)g.add(main);
+g.add(emojiSprite(t.e));
+return g}
 function dropItem(pos,forceType){
 var types=ITEM_TYPES;
 var t=forceType?types.find(function(x){return x.k===forceType}):types.find(function(x){return x.k===pickItemKey()});
-var mesh=new THREE.Mesh(new THREE.SphereGeometry(0.55,16,16),new THREE.MeshStandardMaterial({color:t.c,emissive:t.c,emissiveIntensity:0.7,roughness:0.3}));
+var mesh=buildItemMesh(t);
 mesh.position.copy(pos);mesh.position.y=1;scene.add(mesh);items.push({mesh:mesh,type:t.k,emoji:t.e,timer:12,bob:Math.random()*6});
 }
 function applyItem(type){
@@ -449,7 +506,7 @@ if(type==='star'){starTimer=5;activeItem='🌟 無敵 5秒';activeItemTimer=5;to
 if(type==='pierce'){pierceTimer=8;activeItem='🎯 貫通ビーム 8秒';activeItemTimer=8;toast('🎯 貫通ビーム！ 8秒間')}
 if(type==='tri'){triTimer=8;activeItem='🔱 3方向ビーム 8秒';activeItemTimer=8;toast('🔱 3方向ビーム！ 8秒間')}
 if(type==='stun'){npcs.forEach(function(p){if(p.mesh.visible&&!p.flying){p.stun=3;spawnParticles(p.mesh.position,0xfff200,6)}});toast('🌩️ 感電！ 敵が3秒止まった！')}
-if(type==='magnet'){magnetTimer=10;activeItem='🧲 マグネット 10秒';activeItemTimer=10;toast('🧲 マグネット！ 10秒間アイテムが吸い寄せられる！')}
+if(type==='bigbeam'){bigBeamTimer=8;activeItem='💫 デカいビーム 8秒';activeItemTimer=8;toast('💫 デカいビーム！ 8秒間ビームが5倍！')}
 if(type==='score'){scoreTimer=10;activeItem='⭐ スコア2倍 10秒';activeItemTimer=10;toast('⭐ スコア2倍！ 10秒間')}
 if(type==='slow'){slowTimer=8;activeItem='🐌 スロー 8秒';activeItemTimer=8;toast('🐌 スロー！ 敵が8秒間ゆっくりになる！')}
 if(type==='growth'){growthTimer=10;activeItem='💪 成長アップ 10秒';activeItemTimer=10;toast('💪 成長アップ！ 10秒間成長が2倍！')}
@@ -464,7 +521,7 @@ $('combo-num').textContent=combo;$('combo-state').textContent=fever?'🔥 FEVER 
 $('fever-fill').style.width=(fever?100:Math.min(100,combo*10))+'%';
 var m=Math.max(0,Math.floor(elapsedStage/60)),s=Math.max(0,Math.floor(elapsedStage%60));$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
 var _df=$('dash-fill');if(_df)_df.style.width=Math.max(0,Math.min(100,dashStamina))+'%';var _ds=$('dash-state');if(_ds)_ds.textContent=dashingNow?'💨 ダッシュ中！':(dashStamina<=5?'スタミナ切れ…':'—');
-var _labels=[];if(shield)_labels.push('🛡️ シールド');if(starTimer>0)_labels.push('🌟 無敵 '+Math.ceil(starTimer)+'秒');if(speedTimer>0)_labels.push('👟 スピード '+Math.ceil(speedTimer)+'秒');if(rapidTimer>0)_labels.push('⚡ 連射 '+Math.ceil(rapidTimer)+'秒');if(pierceTimer>0)_labels.push('🎯 貫通 '+Math.ceil(pierceTimer)+'秒');if(triTimer>0)_labels.push('🔱 3方向 '+Math.ceil(triTimer)+'秒');if(magnetTimer>0)_labels.push('🧲 マグネット '+Math.ceil(magnetTimer)+'秒');if(scoreTimer>0)_labels.push('⭐ スコア2倍 '+Math.ceil(scoreTimer)+'秒');if(slowTimer>0)_labels.push('🐌 スロー '+Math.ceil(slowTimer)+'秒');if(growthTimer>0)_labels.push('💪 成長アップ '+Math.ceil(growthTimer)+'秒');$('item-label').textContent=_labels.length?_labels.join('・'):'なし';
+var _labels=[];if(shield)_labels.push('🛡️ シールド');if(starTimer>0)_labels.push('🌟 無敵 '+Math.ceil(starTimer)+'秒');if(speedTimer>0)_labels.push('👟 スピード '+Math.ceil(speedTimer)+'秒');if(bigBeamTimer>0)_labels.push('💫 デカいビーム '+Math.ceil(bigBeamTimer)+'秒');if(rapidTimer>0)_labels.push('⚡ 連射 '+Math.ceil(rapidTimer)+'秒');if(pierceTimer>0)_labels.push('🎯 貫通 '+Math.ceil(pierceTimer)+'秒');if(triTimer>0)_labels.push('🔱 3方向 '+Math.ceil(triTimer)+'秒');if(scoreTimer>0)_labels.push('⭐ スコア2倍 '+Math.ceil(scoreTimer)+'秒');if(slowTimer>0)_labels.push('🐌 スロー '+Math.ceil(slowTimer)+'秒');if(growthTimer>0)_labels.push('💪 成長アップ '+Math.ceil(growthTimer)+'秒');$('item-label').textContent=_labels.length?_labels.join('・'):'なし';
 }
 function shareTextFor(kind){
 var st=getStageConfig(currentStage);
@@ -473,7 +530,7 @@ return '🎉 かわちいぶつかりおじさん ステージ'+(currentStage+1)
 }
 function showClear(){
 if(endShown)return;endShown=true;
-isActive=false;isPaused=false;$('pause-panel').classList.add('hidden');totalScore+=score;totalKO+=koCount;
+isActive=false;isPaused=false;pauseCustomBGM();$('pause-panel').classList.add('hidden');totalScore+=score;totalKO+=koCount;
 $('clear-title').textContent='ステージ'+(currentStage+1)+'「'+getStageConfig(currentStage).name+'」クリア！🎉';
 $('clear-stats').innerHTML='<div><small>SCORE</small><strong>'+score+'</strong></div><div><small>倒した数</small><strong>'+koCount+'人</strong></div><div><small>最大コンボ</small><strong>'+maxCombo+'</strong></div><div><small>かかった時間</small><strong>'+Math.ceil(elapsedStage)+'秒</strong></div>';
 $('share-text-clear').value=shareTextFor('clear');
@@ -481,7 +538,7 @@ $('clear-panel').classList.remove('hidden');$('hud').classList.add('hidden');bee
 }
 function showResult(){
 if(endShown)return;endShown=true;
-isActive=false;isPaused=false;$('pause-panel').classList.add('hidden');totalScore+=score;totalKO+=koCount;
+isActive=false;isPaused=false;pauseCustomBGM();$('pause-panel').classList.add('hidden');totalScore+=score;totalKO+=koCount;
 var best=0;try{best=parseInt(localStorage.getItem('kawachii_best')||'0');if(totalScore>best){best=totalScore;localStorage.setItem('kawachii_best',String(best))}}catch(e){best=totalScore}
 $('result-badge').textContent='GAME OVER';$('result-badge').style.background='#ff4757';$('result-badge').style.color='#fff';
 $('result-title').textContent='ゲームオーバー…💦';
@@ -493,7 +550,7 @@ $('result-panel').classList.remove('hidden');$('hud').classList.add('hidden');$(
 }
 function startStage(idx){
 endShown=false;clearTransient();
-currentStage=idx;koTarget=getStageConfig(idx).npc;playerScale=1;hearts=3;combo=0;maxCombo=Math.max(0,maxCombo);comboTimer=0;fever=false;score=0;koCount=0;elapsedStage=0;beamCooldown=0;rapidTimer=0;speedTimer=0;starTimer=0;pierceTimer=0;triTimer=0;magnetTimer=0;scoreTimer=0;slowTimer=0;growthTimer=0;shield=false;activeItem=null;activeItemTimer=0;dashStamina=100;clickTarget=null;mouseDashing=false;isCharging=false;mouseCharging=false;dashBurst=0;knockTimer=0;invTimer=0;squashT=0;chargeTime=0;mouseSeen=false;mouseGround=null;joyVec.x=0;joyVec.y=0;dashingBtn=false;keys={};if(targetMarker)targetMarker.visible=false;var _knob=$('joy-knob');if(_knob){_knob.style.left='33px';_knob.style.top='33px'}
+currentStage=idx;koTarget=getStageConfig(idx).npc;playerScale=1;hearts=3;combo=0;maxCombo=Math.max(0,maxCombo);comboTimer=0;fever=false;score=0;koCount=0;elapsedStage=0;beamCooldown=0;rapidTimer=0;speedTimer=0;starTimer=0;pierceTimer=0;triTimer=0;bigBeamTimer=0;scoreTimer=0;slowTimer=0;growthTimer=0;shield=false;activeItem=null;activeItemTimer=0;dashStamina=100;clickTarget=null;mouseDashing=false;isCharging=false;mouseCharging=false;dashBurst=0;knockTimer=0;invTimer=0;squashT=0;chargeTime=0;mouseSeen=false;mouseGround=null;joyVec.x=0;joyVec.y=0;dashingBtn=false;keys={};if(targetMarker)targetMarker.visible=false;var _knob=$('joy-knob');if(_knob){_knob.style.left='33px';_knob.style.top='33px'}
 if(idx===0){totalScore=0;totalKO=0;maxCombo=0}
 buildStage(idx);spawnAllNPCs();
 if(!player)createPlayer();playerVel.set(0,0,0);player.position.set(0,1.1,18);player.rotation.y=Math.PI;updatePlayerScale();
@@ -526,7 +583,7 @@ elapsedStage+=dt;
 if(beamCooldown>0)beamCooldown-=dt;if(knockTimer>0)knockTimer-=dt;if(invTimer>0)invTimer-=dt;
 if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0&&!fever)combo=0}
 if(fever){feverTimer-=dt;if(feverTimer<=0){fever=false;combo=0}}
-if(rapidTimer>0)rapidTimer-=dt;if(speedTimer>0)speedTimer-=dt;if(starTimer>0)starTimer-=dt;if(pierceTimer>0)pierceTimer-=dt;if(triTimer>0)triTimer-=dt;if(magnetTimer>0)magnetTimer-=dt;if(scoreTimer>0)scoreTimer-=dt;if(slowTimer>0)slowTimer-=dt;if(growthTimer>0)growthTimer-=dt;if(activeItemTimer>0&&activeItemTimer<900){activeItemTimer-=dt;if(activeItemTimer<=0)activeItem=null}
+if(rapidTimer>0)rapidTimer-=dt;if(speedTimer>0)speedTimer-=dt;if(starTimer>0)starTimer-=dt;if(pierceTimer>0)pierceTimer-=dt;if(triTimer>0)triTimer-=dt;if(bigBeamTimer>0)bigBeamTimer-=dt;if(scoreTimer>0)scoreTimer-=dt;if(slowTimer>0)slowTimer-=dt;if(growthTimer>0)growthTimer-=dt;if(activeItemTimer>0&&activeItemTimer<900){activeItemTimer-=dt;if(activeItemTimer<=0)activeItem=null}
 dashStamina=Math.min(100,dashStamina+dt*22);
 // movement
 var move=new THREE.Vector3();
@@ -549,7 +606,7 @@ else{move.copy(toT.normalize());speedFactor=distT<1.6?0.55:1}
 if(dashBurst>0)dashBurst-=dt;
 var wantDash=(keys['ShiftLeft']||keys['ShiftRight']||dashingBtn||mouseDashing||dashBurst>0)&&dashStamina>5;
 dashingNow=wantDash&&move.lengthSq()>0;
-var speed=(fever?13:(speedTimer>0?12:9))*(wantDash?1.55:1)*speedFactor;if(dashingNow)dashStamina=Math.max(0,dashStamina-dt*38);
+var speed=(speedTimer>0?13.5:(fever?13:9))*(wantDash?1.55:1)*speedFactor;if(dashingNow)dashStamina=Math.max(0,dashStamina-dt*38);
 var moving=false;
 if(knockTimer<=0&&move.lengthSq()>0){move.normalize();player.position.addScaledVector(move,speed*dt);player.rotation.y=Math.atan2(move.x,move.z);moving=true;
 if(controlMode!=='wasd'&&!kbActive&&!(joyVec.x||joyVec.y)){var desiredYaw=Math.atan2(-move.x,-move.z);camYaw=lerpAngle(camYaw,desiredYaw,dt*2.2)}
@@ -559,6 +616,7 @@ if(playerVel.lengthSq()>0.01){player.position.addScaledVector(playerVel,dt);play
 // 浮いている間はYを維持する（以前はここで毎フレーム地面に揃えていて、ふっとびのジャンプが見えなかった）
 if(player.position.y<1.1*playerScale||playerVel.y===0)player.position.y=1.1*playerScale;
 checkColliders(player.position,0.5*playerScale);
+if(playerWings){var _wings=speedTimer>0;playerWings.visible=_wings;if(_wings){var _fl=Math.sin(t*0.9)*0.45;if(wingL)wingL.rotation.z=0.3+_fl;if(wingR)wingR.rotation.z=-0.3-_fl}}
 // anim
 if(moving){playerAnims.anim.position.y=Math.abs(Math.sin(t))*0.22;playerAnims.armL.position.z=0.2+Math.sin(t)*0.6;playerAnims.armR.position.z=0.2-Math.sin(t)*0.6;playerAnims.legL.position.z=0.1-Math.sin(t)*0.6;playerAnims.legR.position.z=0.1+Math.sin(t)*0.6}else{playerAnims.anim.position.y*=0.85;playerAnims.armL.position.z*=0.85;playerAnims.armR.position.z*=0.85;playerAnims.legL.position.z*=0.85;playerAnims.legR.position.z*=0.85}
 if(squashT>0){squashT-=dt;var q=Math.max(0,squashT/0.22);playerAnims.anim.scale.set(1+0.35*q,1-0.3*q,1+0.35*q)}else playerAnims.anim.scale.set(1,1,1);
@@ -566,7 +624,7 @@ if(playerAnims.main){if(starTimer>0){var _fl=0.5+Math.sin(t*4)*0.3;playerAnims.m
 if(isCharging){chargeTime+=dt}
 // beams
 for(var bi=beams.length-1;bi>=0;bi--){var b=beams[bi];b.life-=dt;b.mesh.position.addScaledVector(b.dir,b.speed*dt);var hit=false;
-for(var ni=0;ni<npcs.length;ni++){var p=npcs[ni];if(!p.mesh.visible||p.flying)continue;if(b.hit.has(p))continue;if(distXZ(b.mesh.position,p.mesh.position)<p.radius+0.45){
+for(var ni=0;ni<npcs.length;ni++){var p=npcs[ni];if(!p.mesh.visible||p.flying)continue;if(b.hit.has(p))continue;if(distXZ(b.mesh.position,p.mesh.position)<p.radius+(b.big?1.6:0.45)){
 if(p.inv>0){spawnParticles(b.mesh.position,0xffffff,4);if(b.pierceBudget){continue}else{hit=true;break}}
 if(p.type==='guard'){var toP=new THREE.Vector3().subVectors(b.mesh.position,p.mesh.position);var facing=new THREE.Vector3(Math.sin(p.mesh.rotation.y),0,Math.cos(p.mesh.rotation.y));if(toP.normalize().dot(facing)>0.2){spawnParticles(b.mesh.position,0x74c0fc,8);toast('🛡️ ガード！背後から狙え！',900);hit=true;break}}
 var dmg=b.charged?0.38:0.22;p.updateScale(Math.max(0.25,p.scaleF-dmg));p.squash=0.22;p.hitCount++;spawnParticles(b.mesh.position,0xff77bb,9);sHit(1);
@@ -578,7 +636,7 @@ if(b.life<=0||hit||Math.abs(b.mesh.position.x)>WORLD||Math.abs(b.mesh.position.z
 // particles
 for(var pi=particles.length-1;pi>=0;pi--){var pt=particles[pi];pt.life-=dt;pt.vel.y-=10*dt;pt.mesh.position.addScaledVector(pt.vel,dt);pt.mesh.scale.setScalar(Math.max(0.01,pt.life/pt.max));if(pt.life<=0){scene.remove(pt.mesh);particles.splice(pi,1)}}
 // items
-for(var ii=items.length-1;ii>=0;ii--){var it=items[ii];it.timer-=dt;it.mesh.position.y=1+Math.sin(t*0.3+it.bob)*0.25;it.mesh.rotation.y+=dt*2;if(magnetTimer>0){var _toP=new THREE.Vector3().subVectors(player.position,it.mesh.position);_toP.y=0;var _dP=_toP.length();if(_dP>0.1&&_dP<18){_toP.normalize();it.mesh.position.addScaledVector(_toP,Math.min(_dP,12*dt))}}if(distXZ(it.mesh.position,player.position)<1.2){applyItem(it.type);scene.remove(it.mesh);items.splice(ii,1);continue}if(it.timer<=0){scene.remove(it.mesh);items.splice(ii,1)}}
+for(var ii=items.length-1;ii>=0;ii--){var it=items[ii];it.timer-=dt;it.mesh.position.y=1+Math.sin(t*0.3+it.bob)*0.25;it.mesh.rotation.y+=dt*2;if(distXZ(it.mesh.position,player.position)<1.2){applyItem(it.type);scene.remove(it.mesh);items.splice(ii,1);continue}if(it.timer<=0){scene.remove(it.mesh);items.splice(ii,1)}}
 if(Math.random()<dt*0.08&&items.length<3)dropItem(new THREE.Vector3((Math.random()-0.5)*80,1,(Math.random()-0.5)*80));
 // npcs
 var curR=0.5*playerScale;
@@ -695,10 +753,10 @@ $('btn-dash').addEventListener('pointerdown',function(e){e.preventDefault();e.st
 // mouse click beam on canvas area (PC)
 document.addEventListener('mousedown',function(e){if(!isActive||isPaused)return;if(e.target.closest('.panel')||e.target.closest('button')||e.target.closest('#mobile-controls'))return;if(e.target.tagName==='CANVAS'){/* drag is camera; single click fires via dbl? keep space main */}});
 })();
-function togglePause(){if(!isActive)return;isPaused=!isPaused;$('pause-panel').classList.toggle('hidden',!isPaused);if(isPaused)$('pause-info').textContent='ステージ'+(currentStage+1)+' ・ スコア '+score+' ・ コンボ '+combo}
+function togglePause(){if(!isActive)return;isPaused=!isPaused;$('pause-panel').classList.toggle('hidden',!isPaused);if(isPaused){isCharging=false;mouseCharging=false;$('pause-info').textContent='ステージ'+(currentStage+1)+' ・ スコア '+score+' ・ コンボ '+combo;pauseCustomBGM()}else{if(customBGMReady&&customAudio&&soundOn)customAudio.play().catch(function(){})}}
 $('pause-btn').onclick=togglePause;$('resume-btn').onclick=togglePause;
-$('quit-btn').onclick=function(){clearTransient();clearInputState();playerVel.set(0,0,0);knockTimer=0;invTimer=0;isPaused=false;isActive=false;$('pause-panel').classList.add('hidden');$('hud').classList.add('hidden');$('title-panel').classList.remove('hidden')};
-$('sound-btn').onclick=function(){soundOn=!soundOn;$('sound-btn').textContent=soundOn?'🔊':'🔇';ensureAudio()};
+$('quit-btn').onclick=function(){clearTransient();clearInputState();pauseCustomBGM();playerVel.set(0,0,0);knockTimer=0;invTimer=0;isPaused=false;isActive=false;$('pause-panel').classList.add('hidden');$('hud').classList.add('hidden');$('title-panel').classList.remove('hidden')};
+$('sound-btn').onclick=function(){soundOn=!soundOn;$('sound-btn').textContent=soundOn?'🔊':'🔇';ensureAudio();if(!soundOn)pauseCustomBGM();else if(customBGMReady&&customAudio&&isActive&&!isPaused)customAudio.play().catch(function(){})};
 $('cam-btn').onclick=function(){camYaw+=Math.PI/4;toast('📷 カメラを回転した')};
 $('start-btn').onclick=function(){ensureAudio();startStage(0)};
 $('howto-btn').onclick=function(){var sec=$('howto-section');var open=sec.classList.toggle('hidden')===false;$('howto-btn').setAttribute('aria-expanded',open?'true':'false');$('howto-btn').textContent=open?'📖 ゲームの説明を閉じる':'📖 ゲームの説明'};
@@ -715,7 +773,10 @@ else if(kind==='copy'){if(navigator.clipboard)navigator.clipboard.writeText(text
 }
 document.querySelectorAll('[data-share]').forEach(function(b){b.addEventListener('click',function(){doShare(b.getAttribute('data-share'),b.getAttribute('data-from'))})});
 $('share-native-btn').onclick=function(){var text=$('share-text-result').value;if(navigator.share){navigator.share({title:'かわちいぶつかりおじさん',text:text}).catch(function(){})}else{doShare('copy','result')}};
-setControlMode('follow');
+var _savedMode='follow';try{_savedMode=localStorage.getItem('kawachii_control_mode')||'follow'}catch(e){_savedMode='follow'}if(_savedMode!=='follow'&&_savedMode!=='click'&&_savedMode!=='wasd')_savedMode='follow';setControlMode(_savedMode);
+var _bgmInput=$('bgm-file');if(_bgmInput)_bgmInput.addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(!f)return;setupCustomAudio(f,f.name);saveBGMFile(f);toast('🎵 BGMを「'+f.name+'」にしました');if(isActive){if(bgmTimer)clearInterval(bgmTimer);if(soundOn)customAudio.play().catch(function(){})}});
+var _bgmClear=$('bgm-clear-btn');if(_bgmClear)_bgmClear.addEventListener('click',function(){clearCustomBGM();toast('🎵 デフォルトのBGMに戻しました')});
+loadSavedBGM();
 initThree();
 </script>
 </body>
