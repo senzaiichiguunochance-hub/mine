@@ -45,11 +45,10 @@ canvas{display:block}
 #combo-num{font-size:28px;font-weight:900;line-height:1;color:var(--hot)}
 #fever-bar{height:6px;background:rgba(255,255,255,.15);border-radius:999px;overflow:hidden;margin-top:6px}
 #fever-fill{height:100%;width:0%;background:#ffd166}
-.hearts{font-size:18px;letter-spacing:2px}
 #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:#fff;color:#2b123f;font-weight:900;padding:10px 16px;border-radius:999px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);white-space:nowrap}
 /* mobile controls */
 #mobile-controls{position:absolute;left:0;right:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:none;justify-content:space-between;align-items:flex-end;pointer-events:none}
-@media(pointer:coarse){#mobile-controls{display:flex} #guide-pc{display:none}}
+@media(pointer:coarse){#mobile-controls{display:flex} #guide-pc{display:none} #pc-controls-title{display:none!important} #pc-controls-pause{display:none!important}}
 #joy{pointer-events:auto;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35);position:relative;touch-action:none}
 #joy-knob{width:52px;height:52px;border-radius:50%;background:#fff;position:absolute;left:33px;top:33px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 .mbtns{pointer-events:auto;display:flex;gap:10px;align-items:flex-end}
@@ -102,7 +101,6 @@ canvas{display:block}
 <div style="display:flex;justify-content:space-between;font-size:11px;color:#cdb8e6"><span>ダッシュ <span id="dash-state" style="color:#fff;font-weight:800">—</span></span><span>Shift / 右クリック長押し</span></div>
 <div class="gauge" style="height:8px;margin-top:3px"><div id="dash-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#6c5ce7,#00e5ff);transition:width .15s"></div></div>
 <div style="display:flex;justify-content:space-between;align-items:center">
-<span class="hearts" id="hearts">❤️❤️❤️</span>
 <span style="font-size:12px;color:#cdb8e6">SCORE <b id="score" style="color:#fff">0</b></span>
 </div>
 <div style="font-size:11px;color:#cdb8e6;margin-top:4px">倒した数 <span id="ko-count">0</span> / <span id="ko-target">10</span>人 ・ アイテム: <span id="item-label">なし</span></div>
@@ -134,9 +132,21 @@ canvas{display:block}
 
 <!-- TITLE -->
 <div id="title-panel" class="panel">
-<span class="badge">✦ フルリニューアル ✦ 無限ステージ</span>
 <h1>かわちい<br><span>ぶつかりおじさん</span></h1>
 <p class="sub" style="font-size:14px;color:#fff;font-weight:700">小さい人にぶつかって大きくなれ！<br>大きい人はビームで小さくしてから勝負だ！</p>
+<button class="btn btn-primary" id="start-btn">▶ ゲームスタート</button>
+<button class="btn btn-secondary" id="howto-btn" style="margin-top:8px" aria-expanded="false" aria-controls="howto-section">📖 ゲームの説明</button>
+<div class="ctl-label">🎵 BGM（好きな音楽ファイル）</div>
+<div style="text-align:left;background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6">
+<div>選択中の曲：<b id="bgm-name">未選択（デフォルトのBGM）</b></div>
+<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+<label for="bgm-file" class="btn btn-secondary" style="width:auto;padding:10px 14px;display:inline-block">🎵 音楽ファイルを選ぶ</label>
+<input type="file" id="bgm-file" accept="audio/*" style="display:none">
+<button type="button" class="btn btn-ghost" id="bgm-clear-btn" style="width:auto;padding:10px 14px">音楽選択クリア</button>
+</div>
+<p class="sub" style="margin:6px 0 0">選んだ曲はこのブラウザ内に保存され、次回起動時も自動で同じ曲が流れます。ゲーム中は⏸ボタン／Pキー／Escで停止・再開できます（BGMも一緒に止まります）。</p>
+</div>
+<div id="pc-controls-title">
 <div class="ctl-label">🖱️ PCの操作（あとからポーズ画面でも切り替えられます）</div>
 <div class="ctl-seg" role="group" aria-label="PCの操作方式">
 <button type="button" class="ctl-btn on" data-mode="follow">カーソル追従<small>おすすめ・マウスだけ</small></button>
@@ -144,27 +154,15 @@ canvas{display:block}
 <button type="button" class="ctl-btn" data-mode="wasd">WASD／矢印<small>従来のキーボード</small></button>
 </div>
 <p id="ctl-desc">マウスを動かすと地面にピンクの輪が出て、その方向へ走ります。カーソルが遠いほど速く、近いとゆっくり。左クリック＝ビーム（長押しでチャージ）、右クリック長押し＝ダッシュ。カメラは自動で後ろからついてきて、ホイールでズームできます。</p>
-<div class="ctl-label">🎵 BGM（好きな音楽ファイル）</div>
-<div style="text-align:left;background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6">
-<div>選択中の曲：<b id="bgm-name">未選択（デフォルトのBGM）</b></div>
-<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-<label for="bgm-file" class="btn btn-secondary" style="width:auto;padding:10px 14px;display:inline-block">🎵 音楽ファイルを選ぶ</label>
-<input type="file" id="bgm-file" accept="audio/*" style="display:none">
-<button type="button" class="btn btn-ghost" id="bgm-clear-btn" style="width:auto;padding:10px 14px">デフォルトに戻す</button>
 </div>
-<p class="sub" style="margin:6px 0 0">選んだ曲はこのブラウザ内に保存され、次回起動時も自動で同じ曲が流れます。ゲーム中は⏸ボタン／Pキー／Escで停止・再開できます（BGMも一緒に止まります）。</p>
-</div>
-<button class="btn btn-primary" id="start-btn" style="margin-top:10px">▶ ゲームスタート（ステージ1から）</button>
-<button class="btn btn-secondary" id="howto-btn" style="margin-top:8px" aria-expanded="false" aria-controls="howto-section">📖 ゲームの説明</button>
 <div id="howto-section" class="hidden">
 <div class="howto">
-<div><b>🎯 ルール</b><br>自分より小さい人＝ぶつかってOK＆成長。大きい人＝そのまま当たるとハート-1。ビーム3発で相手は1秒停止。</div>
+<div><b>🎯 ルール</b><br>自分より小さい人＝ぶつかってOK＆成長。大きい人＝そのまま当たると0.13倍小さくなる。0.20倍まで小さくなると消滅。ビーム3発で相手は1秒停止。</div>
 <div><b>🔥 コンボ＆フィーバー</b><br>4秒以内に連続ヒットでコンボ加算。10コンボで8秒フィーバー（無敵＋速い＋ビーム連射）。</div>
-<div><b>🎁 アイテム</b><br>🥤巨大化 / 👟スピード（羽が生えて1.5倍速） / ⚡連射 / 🛡️シールド / ❤️ハート回復 / 🌟無敵5秒 / 🎯貫通8秒 / 🔱3方向8秒 / 🌩️感電3秒 / 💫デカいビーム8秒 / ⭐スコア2倍10秒 / 🐌スロー8秒 / 💪成長アップ10秒 / 💥衝撃波。アイテム持ちを倒すと確定ドロップ。</div>
-<div><b>👥 敵の種類</b><br>一般人・逃げ足さん（速い・高得点）・追跡おじさん・ガードマン（正面ビーム無効）・アイテム持ち。タイプごとにハチマキ・眉毛・ヒゲ・リボン・帽子などの見た目が付きます。</div>
+<div><b>🎁 アイテム</b><br>🥤巨大化 / 👟スピード（羽が生えて1.5倍速） / ⚡連射 / 🛡️シールド / ❤️サイズ全回復 / 🌟無敵5秒 / 🎯貫通8秒 / 🔱3方向8秒 / 🌩️感電3秒 / 💫デカいビーム8秒 / ⭐スコア2倍10秒 / 🐌スロー8秒 / 💪成長アップ10秒 / 💥衝撃波。アイテム持ちを倒すと確定ドロップ。</div>
+<div><b>👥 敵の種類</b><br>一般人・逃げ足さん（速い・高得点）・追跡おじさん・ガードマン（正面ビーム無効・5発で盾消滅）・アイテム持ち。タイプごとにハチマキ・眉毛・ヒゲ・リボン・帽子などの見た目が付きます。</div>
 </div>
 </div>
-<button class="btn btn-ghost" id="howto-sound-btn" style="margin-top:8px">🔊 サウンド ONで開始</button>
 <p class="sub" style="margin-top:10px">PC：マウス操作（上の3方式から切替可）／ スマホ：左スティック＋右ボタン対応。クリア・ゲームオーバー時に結果をSNSへ投稿できます。</p>
 </div>
 
@@ -209,6 +207,7 @@ canvas{display:block}
 <div id="pause-panel" class="panel hidden" style="width:min(92vw,380px)">
 <h2>⏸ ポーズ中</h2>
 <p class="sub" id="pause-info">ステージ1 ・ スコア 0</p>
+<div id="pc-controls-pause">
 <div class="ctl-label">🖱️ PCの操作</div>
 <div class="ctl-seg" role="group" aria-label="PCの操作方式（ポーズ中）">
 <button type="button" class="ctl-btn on" data-mode="follow">カーソル追従<small>おすすめ</small></button>
@@ -216,6 +215,7 @@ canvas{display:block}
 <button type="button" class="ctl-btn" data-mode="wasd">WASD／矢印<small>従来</small></button>
 </div>
 <p id="ctl-desc-pause"></p>
+</div>
 <p class="sub">Pキー／Escでも停止・再開できます。BGMも一緒に止まります。</p>
 <button class="btn btn-primary" id="resume-btn">つづける</button>
 <button class="btn btn-ghost" id="quit-btn" style="margin-top:8px">タイトルに戻る</button>
@@ -233,7 +233,7 @@ var camYaw=0,camPitch=0.32;
 var combo=0,comboTimer=0,maxCombo=0,score=0,koCount=0,totalKO=0,totalScore=0;
 var fever=false,feverTimer=0,beamCooldown=0,chargeTime=0,isCharging=false;
 var dashStamina=100,dashing=false,dashingNow=false;
-var hearts=3,elapsedStage=0;
+var elapsedStage=0;
 var currentStage=0,koTarget=10;
 var activeItem=null,activeItemTimer=0,rapidTimer=0,speedTimer=0,shield=false;
 var starTimer=0,pierceTimer=0,triTimer=0; // 🌟無敵5秒 / 🎯貫通8秒 / 🔱3方向8秒
@@ -249,7 +249,7 @@ var followRing=null,targetMarker=null,raycaster=null,groundPlane=null;
 var WORLD=56; // half size
 // 無限ステージ：3テーマを繰り返し、敵数はステージ1=10人から+1ずつ、上限30人（ステージ21で到達）
 var IS_MOBILE=(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)||('ontouchstart' in window);
-var MAX_PLAYER_SCALE=IS_MOBILE?2.80:2.50; // PC 2.50倍 / スマホ 2.80倍
+var MAX_PLAYER_SCALE=3.00; // PC・スマホとも最大 3.00倍
 var STAGE_THEMES=[
 {name:"駅前ロータリー",short:"駅前",sky:0x87b5d6,fog:0xf2a65a,ground:0x5a6b84,accent:0xff77bb,building:[0x8ecae6,0xffb703,0xfb8500,0x90be6d]},
 {name:"商店街アーケード",short:"商店街",sky:0x3a2150,fog:0xc96b9e,ground:0x4a3558,accent:0xffd166,building:[0xef476f,0xffd166,0x06d6a0,0x118ab2]},
@@ -301,10 +301,10 @@ var armL=new THREE.Mesh(new THREE.SphereGeometry(0.22,12,12),MAT_LIMB);armL.posi
 var armR=armL.clone();armR.position.x=0.85;body.add(armR);
 var legL=new THREE.Mesh(new THREE.SphereGeometry(0.25,12,12),MAT_LIMB);legL.position.set(-0.35,-0.9,0.1);body.add(legL);
 var legR=legL.clone();legR.position.x=0.35;body.add(legR);
-if(opts.shield){var sh=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.1,0.12),new THREE.MeshStandardMaterial({color:0x74c0fc,roughness:0.2,metalness:0.4,transparent:true,opacity:0.9}));sh.position.set(0,-0.1,0.95);body.add(sh)}
+var shieldMesh=null;if(opts.shield){shieldMesh=new THREE.Mesh(new THREE.BoxGeometry(0.9,1.1,0.12),new THREE.MeshStandardMaterial({color:0x74c0fc,roughness:0.2,metalness:0.4,transparent:true,opacity:0.9}));shieldMesh.position.set(0,-0.1,0.95);body.add(shieldMesh)}
 root.scale.set(0.45,0.45,0.45);
 root.traverse(function(o){if(o.isMesh){o.castShadow=true}});
-return {root:root,anim:anim,main:main,armL:armL,armR:armR,legL:legL,legR:legR};
+return {root:root,anim:anim,main:main,shieldMesh:shieldMesh,armL:armL,armR:armR,legL:legL,legR:legR};
 }
 function floorTexture(col){
 var c=document.createElement('canvas');c.width=256;c.height=256;var x=c.getContext('2d');x.fillStyle='#'+new THREE.Color(col).getHexString();x.fillRect(0,0,256,256);x.fillStyle='rgba(255,255,255,0.07)';for(var i=0;i<256;i+=32){x.fillRect(i,0,2,256);x.fillRect(0,i,256,2)}x.fillStyle='rgba(0,0,0,0.08)';for(var n=0;n<120;n++){x.fillRect(Math.random()*256,Math.random()*256,2,2)}x.fillStyle='rgba(255,255,255,0.05)';for(var m=0;m<80;m++){x.fillRect(Math.random()*256,Math.random()*256,2,2)}var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(18,18);return t;
@@ -486,10 +486,10 @@ var opts={};if(type==='guard'){opts.shield=true;opts.hat=0x1e3a5f;opts.eyebrows=
 var built=buildChara(col,opts);
 var scaleF=(type==='runner'?0.55+Math.random()*0.25:type==='chaser'?1.55+Math.random()*0.5:type==='guard'?1.25+Math.random()*0.3:type==='item'?0.8+Math.random()*0.4:0.55+Math.random()*1.5);
 if(currentStage===0)scaleF=Math.min(scaleF,1.9);
-var obj={mesh:built.root,anims:built,main:built.main,type:type,scaleF:scaleF,radius:0.5*scaleF*0.95,vel:new THREE.Vector3((Math.random()-0.5)*3,0,(Math.random()-0.5)*3),flying:false,flyVel:new THREE.Vector3(),hitCount:0,stun:0,inv:0,flee:0,squash:0};
+var obj={mesh:built.root,anims:built,main:built.main,shieldMesh:built.shieldMesh,guardHits:0,shieldBroken:false,type:type,scaleF:scaleF,radius:0.5*scaleF*0.95,vel:new THREE.Vector3((Math.random()-0.5)*3,0,(Math.random()-0.5)*3),flying:false,flyVel:new THREE.Vector3(),hitCount:0,stun:0,inv:0,flee:0,squash:0};
 function place(o){o.mesh.position.set((Math.random()-0.5)*90,1.1*o.scaleF,(Math.random()-0.5)*90);if(player&&o.mesh.position.distanceTo(player.position)<10)o.mesh.position.z-=18;o.mesh.position.x=Math.max(-WORLD+3,Math.min(WORLD-3,o.mesh.position.x));o.mesh.position.z=Math.max(-WORLD+3,Math.min(WORLD-3,o.mesh.position.z))}
 obj.baseScale=scaleF;
-place(obj);obj.reset=function(){obj.scaleF=obj.baseScale;place(obj);obj.flying=false;obj.hitCount=0;obj.stun=0;obj.inv=0;obj.flee=0;obj.vel.set((Math.random()-0.5)*3,0,(Math.random()-0.5)*3);obj.mesh.visible=true;obj.mesh.rotation.set(0,0,0);obj.anims.anim.scale.set(1,1,1);obj.updateScale(obj.baseScale)};
+place(obj);obj.reset=function(){obj.scaleF=obj.baseScale;place(obj);obj.flying=false;obj.hitCount=0;obj.guardHits=0;obj.shieldBroken=false;if(obj.shieldMesh)obj.shieldMesh.visible=true;obj.stun=0;obj.inv=0;obj.flee=0;obj.vel.set((Math.random()-0.5)*3,0,(Math.random()-0.5)*3);obj.mesh.visible=true;obj.mesh.rotation.set(0,0,0);obj.anims.anim.scale.set(1,1,1);obj.updateScale(obj.baseScale)};
 obj.updateScale=function(ns){obj.scaleF=ns;var s=0.45*ns;obj.mesh.scale.set(s,s,s);obj.radius=0.5*ns*0.95;obj.mesh.position.y=1.1*ns};
 obj.updateScale(scaleF);scene.add(obj.mesh);return obj;
 }
@@ -565,7 +565,7 @@ function dropItem(pos,forceType){
 var types=ITEM_TYPES;
 var t=forceType?types.find(function(x){return x.k===forceType}):types.find(function(x){return x.k===pickItemKey()});
 var mesh=buildItemMesh(t);
-mesh.position.copy(pos);mesh.position.y=1;scene.add(mesh);items.push({mesh:mesh,type:t.k,emoji:t.e,timer:12,bob:Math.random()*6});
+mesh.position.copy(pos);mesh.position.y=1;scene.add(mesh);items.push({mesh:mesh,type:t.k,emoji:t.e,timer:10,bob:Math.random()*6});
 }
 function applyItem(type){
 sItem();
@@ -573,7 +573,7 @@ if(type==='drink'){playerScale=Math.min(MAX_PLAYER_SCALE,playerScale+0.18);toast
 if(type==='speed'){speedTimer=8;activeItem='👟 スピード 8秒';activeItemTimer=8;toast('👟 スピードアップ！')}
 if(type==='rapid'){rapidTimer=8;activeItem='⚡ ビーム連射 8秒';activeItemTimer=8;toast('⚡ ビーム連射！')}
 if(type==='shield'){shield=true;activeItem='🛡️ シールド';activeItemTimer=999;toast('🛡️ シールド装備！次の被弾を防ぐ')}
-if(type==='heart'){if(hearts<3){hearts++;toast('❤️ ハート回復！ +1')}else{score+=200;toast('❤️ ハート満タン！ +200点')}}
+if(type==='heart'){if(playerScale<1){playerScale=1;toast('❤️ サイズ全回復！ 1.00倍に戻った！')}else{score+=200;toast('❤️ サイズは十分！ +200点')}}
 if(type==='star'){starTimer=5;activeItem='🌟 無敵 5秒';activeItemTimer=5;toast('🌟 無敵！ 5秒間なんでもぶつかれる！')}
 if(type==='pierce'){pierceTimer=8;activeItem='🎯 貫通ビーム 8秒';activeItemTimer=8;toast('🎯 貫通ビーム！ 8秒間')}
 if(type==='tri'){triTimer=8;activeItem='🔱 3方向ビーム 8秒';activeItemTimer=8;toast('🔱 3方向ビーム！ 8秒間')}
@@ -588,8 +588,7 @@ updatePlayerScale();updateHUD();
 function updatePlayerScale(){var s=0.45*playerScale;player.scale.set(s,s,s);$('size-num').textContent=playerScale.toFixed(2)+'倍';var pct=Math.max(0,Math.min(100,(playerScale-1)/(MAX_PLAYER_SCALE-1)*100));$('gauge-fill').style.width=pct+'%'}
 function addCombo(){combo++;comboTimer=4;maxCombo=Math.max(maxCombo,combo);if(combo===10&&!fever){fever=true;feverTimer=8;toast('🔥 フィーバー！無敵＆高速＆連射！',2200);beep(523,0.15,'square',0.12);setTimeout(function(){beep(784,0.2,'square',0.12)},120)}}
 function updateHUD(){
-$('score').textContent=score;$('ko-count').textContent=koCount;var _kt=$('ko-target');if(_kt)_kt.textContent=koTarget;$('hearts').textContent='❤️'.repeat(Math.max(0,hearts))+'🖤'.repeat(Math.max(0,3-hearts));
-$('combo-num').textContent=combo;$('combo-state').textContent=fever?'🔥 FEVER '+feverTimer.toFixed(0)+'s':(combo>0?'あと '+(10-combo)+' でフィーバー':'—');
+$('score').textContent=score;$('ko-count').textContent=koCount;var _kt=$('ko-target');if(_kt)_kt.textContent=koTarget;$('combo-num').textContent=combo;$('combo-state').textContent=fever?'🔥 FEVER '+feverTimer.toFixed(0)+'s':(combo>0?'あと '+(10-combo)+' でフィーバー':'—');
 $('fever-fill').style.width=(fever?100:Math.min(100,combo*10))+'%';
 var m=Math.max(0,Math.floor(elapsedStage/60)),s=Math.max(0,Math.floor(elapsedStage%60));$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
 var _df=$('dash-fill');if(_df)_df.style.width=Math.max(0,Math.min(100,dashStamina))+'%';var _ds=$('dash-state');if(_ds)_ds.textContent=dashingNow?'💨 ダッシュ中！':(dashStamina<=5?'スタミナ切れ…':'—');
@@ -597,8 +596,8 @@ var _labels=[];if(shield)_labels.push('🛡️ シールド');if(starTimer>0)_la
 }
 function shareTextFor(kind){
 var st=getStageConfig(currentStage);
-if(kind==='gameover')return '💦 かわちいぶつかりおじさん 結果\nステージ'+(currentStage+1)+'「'+st.name+'」で力尽きた… スコア '+score+'点 / 最大'+maxCombo+'コンボ / 倒した数 '+koCount+'人\n次はもっと先へ進む！ #かわちいぶつかりおじさん';
-return '🎉 かわちいぶつかりおじさん ステージ'+(currentStage+1)+'「'+st.name+'」クリア！\nスコア '+score+'点 / 最大'+maxCombo+'コンボ / 倒した数 '+koCount+'人 / 残りハート '+hearts+'\n次のステージもがんばる！ #かわちいぶつかりおじさん';
+if(kind==='gameover')return '💦 かわちいぶつかりおじさん 結果\nステージ'+(currentStage+1)+'「'+st.name+'」で消えちゃった… スコア '+score+'点 / 最大'+maxCombo+'コンボ / 倒した数 '+koCount+'人\n次はもっと先へ進む！ #かわちいぶつかりおじさん';
+return '🎉 かわちいぶつかりおじさん ステージ'+(currentStage+1)+'「'+st.name+'」クリア！\nスコア '+score+'点 / 最大'+maxCombo+'コンボ / 倒した数 '+koCount+'人 / サイズ '+playerScale.toFixed(2)+'倍'+'\n次のステージもがんばる！ #かわちいぶつかりおじさん';
 }
 function showClear(){
 if(endShown)return;endShown=true;
@@ -614,7 +613,7 @@ isActive=false;isPaused=false;pauseCustomBGM();$('pause-panel').classList.add('h
 var best=0;try{best=parseInt(localStorage.getItem('kawachii_best')||'0');if(totalScore>best){best=totalScore;localStorage.setItem('kawachii_best',String(best))}}catch(e){best=totalScore}
 $('result-badge').textContent='GAME OVER';$('result-badge').style.background='#ff4757';$('result-badge').style.color='#fff';
 $('result-title').textContent='ゲームオーバー…💦';
-$('result-desc').textContent='ステージ'+(currentStage+1)+'で力尽きた…。ビームで小さくしてからぶつかるのがコツだよ。';
+$('result-desc').textContent='ステージ'+(currentStage+1)+'で小さくなりすぎて消えちゃった…。ビームで小さくしてからぶつかるのがコツだよ。';
 $('result-stats').innerHTML='<div><small>合計スコア</small><strong>'+totalScore+'</strong></div><div><small>到達ステージ</small><strong>'+(currentStage+1)+'</strong></div><div><small>合計で倒した数</small><strong>'+totalKO+'人</strong></div><div><small>最大コンボ</small><strong>'+maxCombo+'</strong></div>';
 $('best-score').textContent='🏆 ハイスコア： '+best+'点';
 $('share-text-result').value=shareTextFor('gameover');
@@ -622,7 +621,7 @@ $('result-panel').classList.remove('hidden');$('hud').classList.add('hidden');$(
 }
 function startStage(idx){
 endShown=false;clearTransient();
-currentStage=idx;koTarget=getStageConfig(idx).npc;playerScale=1;hearts=3;combo=0;maxCombo=Math.max(0,maxCombo);comboTimer=0;fever=false;score=0;koCount=0;elapsedStage=0;beamCooldown=0;rapidTimer=0;speedTimer=0;starTimer=0;pierceTimer=0;triTimer=0;bigBeamTimer=0;scoreTimer=0;slowTimer=0;growthTimer=0;shield=false;activeItem=null;activeItemTimer=0;dashStamina=100;clickTarget=null;mouseDashing=false;isCharging=false;mouseCharging=false;dashBurst=0;knockTimer=0;invTimer=0;squashT=0;chargeTime=0;mouseSeen=false;mouseGround=null;joyVec.x=0;joyVec.y=0;dashingBtn=false;keys={};if(targetMarker)targetMarker.visible=false;var _knob=$('joy-knob');if(_knob){_knob.style.left='33px';_knob.style.top='33px'}
+currentStage=idx;koTarget=getStageConfig(idx).npc;playerScale=1;combo=0;maxCombo=Math.max(0,maxCombo);comboTimer=0;fever=false;score=0;koCount=0;elapsedStage=0;beamCooldown=0;rapidTimer=0;speedTimer=0;starTimer=0;pierceTimer=0;triTimer=0;bigBeamTimer=0;scoreTimer=0;slowTimer=0;growthTimer=0;shield=false;activeItem=null;activeItemTimer=0;dashStamina=100;clickTarget=null;mouseDashing=false;isCharging=false;mouseCharging=false;dashBurst=0;knockTimer=0;invTimer=0;squashT=0;chargeTime=0;mouseSeen=false;mouseGround=null;joyVec.x=0;joyVec.y=0;dashingBtn=false;keys={};if(targetMarker)targetMarker.visible=false;var _knob=$('joy-knob');if(_knob){_knob.style.left='33px';_knob.style.top='33px'}
 if(idx===0){totalScore=0;totalKO=0;maxCombo=0}
 buildStage(idx);spawnAllNPCs();
 if(!player)createPlayer();playerVel.set(0,0,0);player.position.set(0,1.1,18);player.rotation.y=Math.PI;updatePlayerScale();
@@ -698,7 +697,7 @@ if(isCharging){chargeTime+=dt}
 for(var bi=beams.length-1;bi>=0;bi--){var b=beams[bi];b.life-=dt;b.mesh.position.addScaledVector(b.dir,b.speed*dt);var hit=false;
 for(var ni=0;ni<npcs.length;ni++){var p=npcs[ni];if(!p.mesh.visible||p.flying)continue;if(b.hit.has(p))continue;if(distXZ(b.mesh.position,p.mesh.position)<p.radius+(b.big?1.6:0.45)){
 if(p.inv>0){spawnParticles(b.mesh.position,0xffffff,4);if(b.pierceBudget){continue}else{hit=true;break}}
-if(p.type==='guard'){var toP=new THREE.Vector3().subVectors(b.mesh.position,p.mesh.position);var facing=new THREE.Vector3(Math.sin(p.mesh.rotation.y),0,Math.cos(p.mesh.rotation.y));if(toP.normalize().dot(facing)>0.2){spawnParticles(b.mesh.position,0x74c0fc,8);toast('🛡️ ガード！背後から狙え！',900);hit=true;break}}
+if(p.type==='guard'&&!p.shieldBroken){var toP=new THREE.Vector3().subVectors(b.mesh.position,p.mesh.position);var facing=new THREE.Vector3(Math.sin(p.mesh.rotation.y),0,Math.cos(p.mesh.rotation.y));if(toP.normalize().dot(facing)>0.2){p.guardHits=(p.guardHits||0)+1;spawnParticles(b.mesh.position,0x74c0fc,8);if(p.guardHits>=5){p.shieldBroken=true;if(p.shieldMesh)p.shieldMesh.visible=false;toast('🛡️ ガード消滅！盾が壊れた！',1200)}else{toast('🛡️ ガード！あと'+(5-p.guardHits)+'発で壊れる',900)}hit=true;break}}
 var dmg=b.charged?0.38:0.22;p.updateScale(Math.max(0.25,p.scaleF-dmg));p.squash=0.22;p.hitCount++;spawnParticles(b.mesh.position,0xff77bb,9);sHit(1);
 if(p.hitCount>=3){p.hitCount=0;p.stun=1;p.inv=2;toast('💫 ひるんだ！今がチャンス！',1000)}
 if(p.scaleF<1.4)p.flee=1.5;
@@ -709,7 +708,7 @@ if(b.life<=0||hit||Math.abs(b.mesh.position.x)>WORLD||Math.abs(b.mesh.position.z
 for(var pi=particles.length-1;pi>=0;pi--){var pt=particles[pi];pt.life-=dt;pt.vel.y-=10*dt;pt.mesh.position.addScaledVector(pt.vel,dt);pt.mesh.scale.setScalar(Math.max(0.01,pt.life/pt.max));if(pt.life<=0){scene.remove(pt.mesh);particles.splice(pi,1)}}
 // items
 for(var ii=items.length-1;ii>=0;ii--){var it=items[ii];it.timer-=dt;it.mesh.position.y=1+Math.sin(t*0.3+it.bob)*0.25;it.mesh.rotation.y+=dt*2;if(distXZ(it.mesh.position,player.position)<1.2){applyItem(it.type);scene.remove(it.mesh);items.splice(ii,1);continue}if(it.timer<=0){scene.remove(it.mesh);items.splice(ii,1)}}
-if(Math.random()<dt*0.08&&items.length<3)dropItem(new THREE.Vector3((Math.random()-0.5)*80,1,(Math.random()-0.5)*80));
+if(Math.random()<dt*0.10&&items.length<5)dropItem(new THREE.Vector3((Math.random()-0.5)*80,1,(Math.random()-0.5)*80));
 // npcs
 var curR=0.5*playerScale;
 npcs.forEach(function(p){
@@ -745,8 +744,8 @@ if(koCount>=koTarget){showClear();return}
 if(shield){shield=false;if(activeItem==='🛡️ シールド'){activeItem=null;activeItemTimer=0}toast('🛡️ シールドで防いだ！');p.vel.copy(dir).multiplyScalar(4);invTimer=1;knockTimer=0.3;sItem()}
 else if(fever){/* fever already handled as win */}
 else{
-hearts--;playerScale=Math.max(0.35,playerScale-0.13);combo=0;var kb=dir.clone().negate();playerVel.set(kb.x*20,8,kb.z*20);knockTimer=0.55;invTimer=1.2;squashT=0.22;spawnParticles(player.position,0x88bbff,14);beep(160,0.25,'sawtooth',0.12);toast(hearts>0?'💥 大きい人に当たった！ハート-1':'💥 ハートが尽きた…',1300);updatePlayerScale();
-if(hearts<=0){showResult();return}
+playerScale=Math.max(0.20,playerScale-0.13);combo=0;var kb=dir.clone().negate();playerVel.set(kb.x*20,8,kb.z*20);knockTimer=0.55;invTimer=1.2;squashT=0.22;spawnParticles(player.position,0x88bbff,14);beep(160,0.25,'sawtooth',0.12);toast(playerScale<=0.20?'💥 小さくなりすぎて消えちゃった…':'💥 大きい人に当たった！小さくなった',1300);updatePlayerScale();
+if(playerScale<=0.20){showResult();return}
 }
 }
 updateHUD();
@@ -832,7 +831,6 @@ $('sound-btn').onclick=function(){soundOn=!soundOn;$('sound-btn').textContent=so
 $('cam-btn').onclick=function(){camYaw+=Math.PI/4;toast('📷 カメラを回転した')};
 $('start-btn').onclick=function(){ensureAudio();startStage(0)};
 $('howto-btn').onclick=function(){var sec=$('howto-section');var open=sec.classList.toggle('hidden')===false;$('howto-btn').setAttribute('aria-expanded',open?'true':'false');$('howto-btn').textContent=open?'📖 ゲームの説明を閉じる':'📖 ゲームの説明'};
-$('howto-sound-btn').onclick=function(){soundOn=true;ensureAudio();beep(660,0.15,'sine',0.1);toast('🔊 サウンドON！このままスタートできます')};
 $('next-btn').onclick=function(){startStage(currentStage+1)};
 $('clear-replay-btn').onclick=function(){clearTransient();$('clear-panel').classList.add('hidden');$('title-panel').classList.remove('hidden')};
 $('retry-btn').onclick=function(){startStage(0)};
@@ -847,7 +845,8 @@ document.querySelectorAll('[data-share]').forEach(function(b){b.addEventListener
 $('share-native-btn').onclick=function(){var text=$('share-text-result').value;if(navigator.share){navigator.share({title:'かわちいぶつかりおじさん',text:text}).catch(function(){})}else{doShare('copy','result')}};
 var _savedMode='follow';try{_savedMode=localStorage.getItem('kawachii_control_mode')||'follow'}catch(e){_savedMode='follow'}if(_savedMode!=='follow'&&_savedMode!=='click'&&_savedMode!=='wasd')_savedMode='follow';setControlMode(_savedMode);
 var _bgmInput=$('bgm-file');if(_bgmInput)_bgmInput.addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];if(!f)return;setupCustomAudio(f,f.name);saveBGMFile(f);toast('🎵 BGMを「'+f.name+'」にしました');if(isActive){if(bgmTimer)clearInterval(bgmTimer);if(soundOn)customAudio.play().catch(function(){})}});
-var _bgmClear=$('bgm-clear-btn');if(_bgmClear)_bgmClear.addEventListener('click',function(){clearCustomBGM();toast('🎵 デフォルトのBGMに戻しました')});
+var _bgmClear=$('bgm-clear-btn');if(_bgmClear)_bgmClear.addEventListener('click',function(){clearCustomBGM();toast('🎵 音楽選択をクリアしました')});
+if(IS_MOBILE){var _pct=$('pc-controls-title');if(_pct)_pct.style.display='none';var _pcp=$('pc-controls-pause');if(_pcp)_pcp.style.display='none'}
 loadSavedBGM();
 initThree();
 </script>
