@@ -1,355 +1,934 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>簡易ドラム演奏シミュレーター</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Noto+Serif+JP:wght@500;900&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <style>
-        .font-elegant { font-family: 'Cormorant Garamond', 'Noto Serif JP', serif; }
-    </style>
-<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>簡易ドラム演奏シミュレーター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Noto+Serif+JP:wght@500;900&display=swap" rel="stylesheet">
+<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+    background: linear-gradient(135deg, #fafafa 0%, #f5f5f4 50%, #f4f4f5 100%);
+    color: #44403c;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; user-select: none; -webkit-user-select: none;
+    padding: 16px;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  .menu-link {
+    position: absolute; top: 10px; right: 10px; font-size: 11px; color: #57534e;
+    text-decoration: none; background: rgba(255,255,255,0.92); padding: 8px 12px;
+    border-radius: 9999px; z-index: 1000; border: 1px solid #e4e4e7; font-weight: 500;
+    letter-spacing: 0.05em; box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    display: inline-flex; align-items: center; min-height: 32px;
+  }
+  .menu-link:hover { background: #fff; }
+  .card {
+    text-align: center; padding: 32px; background: rgba(255,255,255,0.92);
+    border-radius: 24px; box-shadow: 0 20px 40px rgba(165,165,150,0.15);
+    border: 1px solid rgba(231,229,228,0.7); max-width: 672px; width: 100%;
+  }
+  h1 {
+    font-family: 'Cormorant Garamond', 'Noto Serif JP', serif;
+    font-size: 30px; font-weight: 900; margin: 0 0 4px; letter-spacing: 0.1em;
+    background: linear-gradient(to right, #fb7185, #c084fc, #f59e0b);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .subtitle { font-size: 11px; color: #78716c; margin: 0 0 24px; letter-spacing: 0.03em; font-weight: 500; }
+  .panel { border-radius: 16px; padding: 16px; margin-bottom: 20px; text-align: left; }
+  .panel-bgm { background: rgba(255,241,242,0.45); border: 1px solid rgba(254,205,211,0.55); box-shadow: inset 0 2px 4px rgba(0,0,0,0.03); }
+  .panel-bgm.dragover { outline: 2px dashed #fb7185; outline-offset: -6px; background: rgba(255,228,230,0.7); }
+  .panel-main { background: rgba(250,250,249,0.75); border: 1px solid rgba(231,229,228,0.8); display: flex; flex-direction: column; gap: 12px; }
+  .panel-title { font-size: 11px; font-weight: 700; display: block; margin-bottom: 8px; letter-spacing: 0.06em; }
+  .rose { color: #e11d48; } .amber-t { color: #b45309; } .purple-t { color: rgba(126,34,206,0.85); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .row-wrap { flex-wrap: wrap; }
+  .desc { font-size: 10px; color: #78716c; display: block; margin-top: 2px; }
+  .desc b { color: #e11d48; }
+  button { font-family: inherit; cursor: pointer; min-height: 36px; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid rgba(192,132,252,0.55); outline-offset: 2px; }
+  .btn-file {
+    background: #fff; color: #e11d48; font-size: 12px; font-weight: 600; padding: 8px 16px;
+    border-radius: 12px; border: 1px solid #fecdd3; transition: background .2s; flex-shrink: 0;
+    letter-spacing: 0.03em; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+  .btn-file:hover { background: #fafaf9; }
+  .file-box {
+    flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(245,245,244,0.7); padding: 6px 12px; border-radius: 12px;
+    border: 1px solid #e7e5e4; min-width: 0;
+  }
+  #file-name { font-size: 12px; color: #78716c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, monospace; }
+  .btn-play {
+    background: #fb7185; color: #fff; font-size: 12px; font-weight: 700; padding: 4px 16px;
+    border: none; border-radius: 8px; transition: background .2s; flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+  }
+  .btn-play:hover { background: #f43f5e; }
+  .btn-play.playing { background: #a8a29e; }
+  .btn-play.playing:hover { background: #78716c; }
+  .hidden { display: none !important; }
+  .bgm-controls { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .bgm-controls input[type="range"] { flex: 1; min-width: 120px; }
+  .time-label { font-size: 11px; color: #78716c; font-family: ui-monospace, monospace; white-space: nowrap; }
+  .check-label { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #57534e; cursor: pointer; padding: 6px 2px; min-height: 36px; }
+  .check-label input { width: 16px; height: 16px; accent-color: #f43f5e; margin: 0; }
+  #bgm-status { font-size: 11px; color: #be123c; margin-top: 8px; display: none; }
+  #bgm-status.show { display: block; }
+  .btn-pill {
+    color: #fff; font-size: 12px; font-weight: 600; padding: 6px 16px; border-radius: 9999px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06); transition: background .2s; flex-shrink: 0; letter-spacing: 0.03em;
+  }
+  .btn-session { background: #f59e0b; border: 1px solid rgba(252,211,77,0.4); }
+  .btn-session:hover { background: #d97706; }
+  .btn-guide { background: #c084fc; border: 1px solid rgba(216,180,254,0.4); }
+  .btn-guide:hover { background: #a855f7; }
+  .btn-pill.on { background: #a8a29e; border-color: rgba(214,211,209,0.4); }
+  .btn-pill.on:hover { background: #78716c; }
+  .divider { height: 1px; background: rgba(231,229,228,0.8); }
+  .tempo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tempo-label { font-size: 11px; font-weight: 700; color: #57534e; letter-spacing: 0.05em; white-space: nowrap; }
+  .tempo-row input[type="range"] { flex: 1; min-width: 110px; }
+  #bpm-value { font-size: 13px; font-weight: 700; color: #b45309; font-family: ui-monospace, monospace; min-width: 64px; text-align: center; }
+  .btn-tap {
+    background: #fff; color: #b45309; font-size: 11px; font-weight: 700; padding: 6px 14px;
+    border-radius: 9999px; border: 1px solid #fde68a; letter-spacing: 0.08em;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05); touch-action: manipulation;
+  }
+  .btn-tap:active { background: #fffbeb; transform: scale(0.96); }
+  input[type="range"] { accent-color: #fb7185; height: 28px; cursor: pointer; }
+  .vol-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .vol-item { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 150px; }
+  .vol-item label { font-size: 10px; font-weight: 700; color: #78716c; letter-spacing: 0.05em; white-space: nowrap; }
+  .vol-item input[type="range"] { flex: 1; min-width: 70px; }
+  .metro-dots { display: inline-flex; gap: 6px; align-items: center; margin-left: 4px; vertical-align: middle; }
+  .metro-dot { width: 9px; height: 9px; border-radius: 50%; background: #e7e5e4; transition: background .06s, transform .06s; display: inline-block; }
+  .metro-dot.lit { background: #c084fc; transform: scale(1.35); }
+  .metro-dot.lit.accent { background: #e11d48; }
+  .guide-stats { font-size: 10px; color: #78716c; margin-top: 3px; display: none; }
+  .guide-stats.show { display: block; }
+  .guide-stats b { color: #7e22ce; }
+  .pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .pad {
+    background: #fff; height: 144px; border-radius: 12px; display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between; padding: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.03); border: 1px solid #e7e5e4;
+    transition: transform .12s, background .12s, border-color .12s;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .pad .pad-name { font-size: 9px; font-weight: 700; letter-spacing: 0.18em; }
+  .pad .pad-sub { font-size: 9px; color: #78716c; font-weight: 500; letter-spacing: 0.08em; }
+  .key-badge {
+    font-size: 20px; font-weight: 700; color: #fff; width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center; border-radius: 12px;
+    font-family: ui-monospace, monospace; transition: background .2s, box-shadow .2s, transform .2s;
+  }
+  .pad-0 { border-color: rgba(254,205,211,0.7); } .pad-0 .pad-name { color: #f43f5e; }
+  .pad-0 .key-badge { background: #fb7185; box-shadow: 0 4px 10px rgba(244,63,94,0.2); }
+  .pad-1 { border-color: rgba(233,213,255,0.7); } .pad-1 .pad-name { color: #a855f7; }
+  .pad-1 .key-badge { background: #c084fc; box-shadow: 0 4px 10px rgba(192,132,252,0.2); }
+  .pad-2 { border-color: #e7e5e4; } .pad-2 .pad-name { color: #78716c; }
+  .pad-2 .key-badge { background: #a8a29e; box-shadow: 0 4px 10px rgba(120,113,108,0.2); }
+  .pad-3 { border-color: #fde68a; } .pad-3 .pad-name { color: #d97706; }
+  .pad-3 .key-badge { background: #fbbf24; box-shadow: 0 4px 10px rgba(251,191,36,0.2); }
+  .pad.hit { transform: scale(0.95); }
+  .pad-0.hit { background: #fff1f2; border-color: #fb7185; }
+  .pad-1.hit { background: #faf5ff; border-color: #c084fc; }
+  .pad-2.hit { background: #fafaf9; border-color: #a8a29e; }
+  .pad-3.hit { background: #fffbeb; border-color: #fbbf24; }
+  .pad.wrong { background: #ffe4e6 !important; border-color: #e11d48 !important; animation: shake .3s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); }
+  }
+  @keyframes pulse-ruby {
+    0%, 100% { background-color: #be123c; box-shadow: 0 0 15px rgba(225,29,72,0.4); color: #fff; transform: scale(1); }
+    50% { background-color: #f43f5e; box-shadow: 0 0 25px rgba(244,63,94,0.6); color: #fff; transform: scale(1.08); }
+  }
+  .guide-active { animation: pulse-ruby 0.6s infinite; }
+  .history-panel { background: #fafaf9; padding: 12px; border-radius: 16px; border: 1px solid rgba(231,229,228,0.9); text-align: left; box-shadow: inset 0 2px 4px rgba(0,0,0,0.03); }
+  .history-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .history-title { font-size: 9px; font-weight: 700; color: #78716c; text-transform: uppercase; letter-spacing: 0.18em; }
+  .btn-clear {
+    background: transparent; border: 1px solid #e7e5e4; color: #78716c; font-size: 10px;
+    font-weight: 600; padding: 2px 10px; border-radius: 9999px; min-height: 28px;
+  }
+  .btn-clear:hover { background: #fff; color: #57534e; }
+  #history-container {
+    display: flex; gap: 8px; height: 36px; align-items: center; overflow: hidden;
+    padding: 0 4px; font-family: ui-monospace, monospace; justify-content: flex-end;
+  }
+  .history-placeholder { font-size: 12px; color: #78716c; font-style: italic; letter-spacing: 0.02em; font-family: inherit; margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @keyframes pop-in { 0% { transform: scale(0.6) translateY(5px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+  .history-badge {
+    animation: pop-in 0.25s cubic-bezier(0.16,1,0.3,1) forwards;
+    font-size: 10px; font-weight: 700; padding: 2px 10px; border-radius: 9999px; color: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.08); flex-shrink: 0; border: 1px solid rgba(255,255,255,0.2);
+  }
+  .badge-0 { background: #fb7185; } .badge-1 { background: #c084fc; }
+  .badge-2 { background: #a8a29e; } .badge-3 { background: #fbbf24; }
+  @media (max-width: 560px) {
+    body { padding: 10px; padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); justify-content: flex-start; padding-top: 44px; }
+    .card { padding: 20px 16px; border-radius: 20px; }
+    h1 { font-size: 19px; letter-spacing: 0.03em; white-space: nowrap; }
+    .subtitle { margin-bottom: 18px; }
+    .panel { padding: 12px; margin-bottom: 14px; }
+    .pads { gap: 8px; margin-bottom: 16px; }
+    .pad { height: 112px; padding: 8px 4px; }
+    .key-badge { width: 38px; height: 38px; font-size: 17px; }
+    .bgm-row { flex-direction: column; align-items: stretch !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .guide-active, .history-badge, .pad.wrong { animation: none; }
+    .pad, .key-badge { transition: none; }
+  }
+</style>
 </head>
-<body class="bg-gradient-to-br from-zinc-50 via-stone-100 to-zinc-100 text-stone-700 min-h-screen flex flex-col items-center justify-center relative select-none p-4">
+<body>
 
-    <a href="menu.html" style="position: absolute; top: 10px; right: 10px; font-size: 11px; color: #71716a; text-decoration: none; background: rgba(255,255,255,0.9); padding: 5px 12px; border-radius: 9999px; z-index: 1000; border: 1px solid #e4e4e7; font-weight: 500; letter-spacing: 0.05em; shadow: 0 2px 4px rgba(0,0,0,0.02);">メニューに戻る</a>
+<a href="menu.html" class="menu-link">メニューに戻る</a>
 
-    <div class="text-center p-8 bg-white/90 backdrop-blur-md rounded-3xl shadow-[0_20px_40px_rgba(165,165,150,0.15)] border border-stone-200/60 max-w-2xl w-full">
-        <h1 class="text-3xl font-elegant font-black mb-1 text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-purple-400 to-amber-500 tracking-widest">
-            簡易ドラム演奏シミュレーター
-        </h1>
-        <p class="text-[11px] text-stone-400 mb-6 tracking-wide font-medium">明るい光に満ちたテラスで、あなただけの美しいリズムを。</p>
+<div class="card">
+  <h1>簡易ドラム演奏シミュレーター</h1>
+  <p class="subtitle">明るい光に満ちたテラスで、あなただけの美しいリズムを。</p>
 
-        <div class="bg-rose-50/30 p-4 rounded-2xl border border-rose-200/40 mb-5 text-left shadow-inner">
-            <span class="text-[11px] font-bold text-rose-400/90 block mb-2 tracking-wider">💿 Background BGM</span>
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <input type="file" id="mp3-input" accept="audio/mp3" class="hidden" onchange="loadAudioFile(event)">
-                <button onclick="document.getElementById('mp3-input').click()" class="bg-white hover:bg-stone-50 text-rose-400 text-xs font-semibold py-2 px-4 rounded-xl border border-rose-200 cursor-pointer transition-all duration-300 text-center shrink-0 tracking-wide shadow-sm">
-                    音楽ファイルを選択
-                </button>
-                <div class="flex-1 flex items-center justify-between bg-stone-100/60 px-3 py-1.5 rounded-xl border border-stone-200 min-w-0">
-                    <span id="file-name" class="text-xs text-stone-400 truncate pr-2 font-mono">Select your favorite track...</span>
-                    <audio id="bgm-player" class="hidden" controls onended="onBgmEnded()"></audio>
-                    <button onclick="toggleBgm()" id="play-btn" class="bg-rose-400 hover:bg-rose-500 text-white text-xs font-bold py-1 px-4 rounded-lg cursor-pointer transition-colors duration-300 hidden shrink-0 shadow-sm">
-                        Play
-                    </button>
-                </div>
-            </div>
-        </div>
+  <div class="panel panel-bgm" id="bgm-panel">
+    <span class="panel-title rose">💿 Background BGM</span>
+    <div class="row bgm-row" style="align-items:center;">
+      <input type="file" id="mp3-input" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" class="hidden">
+      <button type="button" id="file-btn" class="btn-file">音楽ファイルを選択</button>
+      <div class="file-box">
+        <span id="file-name">Select your favorite track...</span>
+        <audio id="bgm-player" class="hidden" preload="metadata"></audio>
+        <button type="button" id="play-btn" class="btn-play hidden" aria-pressed="false" aria-label="BGMを再生">Play</button>
+      </div>
+    </div>
+    <div class="bgm-controls hidden" id="bgm-controls">
+      <input type="range" id="seek-bar" min="0" max="1000" value="0" aria-label="BGMの再生位置">
+      <span class="time-label" id="time-label">0:00 / 0:00</span>
+      <label class="check-label"><input type="checkbox" id="loop-check"> ループ</label>
+    </div>
+    <div id="bgm-status" role="alert"></div>
+    <span class="desc">ファイルをこの枠にドラッグ＆ドロップしても読み込めます（mp3 / m4a / wav / ogg / aac / flac）</span>
+  </div>
 
-        <div class="bg-stone-50/60 p-4 rounded-2xl border border-stone-200/60 mb-5 flex flex-col gap-3 text-left">
-            <div class="flex items-center justify-between">
-                <div>
-                    <span class="text-xs font-bold text-amber-600/90 block tracking-wide">✨ 即興ランダムセッション</span>
-                    <span class="text-[10px] text-stone-400">心地よい気まぐれなリズムを自動で紡ぎます</span>
-                </div>
-                <button onclick="toggleAutoPlay()" id="auto-btn" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold py-1.5 px-4 rounded-full shadow-sm cursor-pointer transition-all duration-300 shrink-0 tracking-wide border border-amber-300/30">
-                    Session Start
-                </button>
-            </div>
-            
-            <div class="h-px bg-stone-200/60"></div>
-
-            <div class="flex items-center justify-between">
-                <div>
-                    <span class="text-xs font-bold text-purple-600/80 block tracking-wide">🎮 ナビゲーション・エスコート</span>
-                    <span id="guide-step-text" class="text-[10px] text-stone-400">次にエスコートするキーが、優しくルビー色に瞬きます</span>
-                </div>
-                <button onclick="toggleGuideMode()" id="guide-btn" class="bg-purple-400 hover:bg-purple-500 text-white text-xs font-semibold py-1.5 px-4 rounded-full shadow-sm cursor-pointer transition-all duration-300 shrink-0 tracking-wide border border-purple-300/30">
-                    Guide Start
-                </button>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-4 gap-3 mb-6">
-            <!-- バスドラム：シマーローズ -->
-            <button onclick="userPlay(0)" id="pad-0" class="active:scale-95 transition-all duration-200 bg-white h-36 rounded-xl flex flex-col items-center justify-between p-2.5 shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-rose-200/60 cursor-pointer">
-                <span class="text-[9px] font-bold tracking-widest text-rose-400">KICK</span>
-                <span id="key-badge-0" class="text-xl font-bold text-white bg-rose-400 w-11 h-11 flex items-center justify-center rounded-xl shadow-[0_4px_10px_rgba(244,63,94,0.2)] font-mono transition-all duration-300">A</span>
-                <span class="text-[9px] text-stone-400 font-medium tracking-wider">Deep</span>
-            </button>
-
-            <!-- スネア：クラシックラベンダー -->
-            <button onclick="userPlay(1)" id="pad-1" class="active:scale-95 transition-all duration-200 bg-white h-36 rounded-xl flex flex-col items-center justify-between p-2.5 shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-purple-200/60 cursor-pointer">
-                <span class="text-[9px] font-bold tracking-widest text-purple-400">SNARE</span>
-                <span id="key-badge-1" class="text-xl font-bold text-white bg-purple-400 w-11 h-11 flex items-center justify-center rounded-xl shadow-[0_4px_10px_rgba(192,132,252,0.2)] font-mono transition-all duration-300">S</span>
-                <span class="text-[9px] text-stone-400 font-medium tracking-wider">Light</span>
-            </button>
-
-            <!-- クローズド・ハイハット：ニュアンスリネン -->
-            <button onclick="userPlay(2)" id="pad-2" class="active:scale-95 transition-all duration-200 bg-white h-36 rounded-xl flex flex-col items-center justify-between p-2.5 shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-stone-200 cursor-pointer">
-                <span class="text-[9px] font-bold tracking-widest text-stone-400">HI-HAT</span>
-                <span id="key-badge-2" class="text-xl font-bold text-white bg-stone-400 w-11 h-11 flex items-center justify-center rounded-xl shadow-[0_4px_10px_rgba(120,113,108,0.2)] font-mono transition-all duration-300">D</span>
-                <span class="text-[9px] text-stone-400 font-medium tracking-wider">Crisp</span>
-            </button>
-
-            <!-- オープン・ハイハット：シャンパンハニー -->
-            <button onclick="userPlay(3)" id="pad-3" class="active:scale-95 transition-all duration-200 bg-white h-36 rounded-xl flex flex-col items-center justify-between p-2.5 shadow-[0_4px_12px_rgba(0,0,0,0.03)] border border-amber-200 cursor-pointer">
-                <span class="text-[9px] font-bold tracking-widest text-amber-500">OPEN</span>
-                <span id="key-badge-3" class="text-xl font-bold text-white bg-amber-400 w-11 h-11 flex items-center justify-center rounded-xl shadow-[0_4px_10px_rgba(251,191,36,0.2)] font-mono transition-all duration-300">F</span>
-                <span class="text-[9px] text-stone-400 font-medium tracking-wider">Gloss</span>
-            </button>
-        </div>
-
-        <div class="bg-stone-50 p-3 rounded-2xl border border-stone-200/80 text-left shadow-inner">
-            <span class="text-[9px] font-bold text-stone-400 block mb-1.5 uppercase tracking-widest">🐾 Rhythm Log</span>
-            <div id="history-container" class="flex gap-2 h-9 items-center overflow-hidden px-1 font-mono">
-                <span class="text-xs text-stone-400 italic tracking-wide font-sans">音を奏でると、ここに美しい足跡が残ります…</span>
-            </div>
-        </div>
+  <div class="panel panel-main">
+    <div class="tempo-row">
+      <span class="tempo-label">TEMPO</span>
+      <input type="range" id="bpm-slider" min="60" max="180" step="1" value="126" aria-label="テンポ（BPM）">
+      <span id="bpm-value">126 BPM</span>
+      <button type="button" id="tap-btn" class="btn-tap" aria-label="タップテンポ：拍に合わせて連打">TAP</button>
+    </div>
+    <div class="vol-row">
+      <div class="vol-item">
+        <label for="drum-vol">ドラム音量</label>
+        <input type="range" id="drum-vol" min="0" max="100" value="90" aria-label="ドラム音量">
+      </div>
+      <div class="vol-item">
+        <label for="bgm-vol">BGM音量</label>
+        <input type="range" id="bgm-vol" min="0" max="100" value="80" aria-label="BGM音量">
+      </div>
     </div>
 
-    <style>
-        @keyframes pulse-ruby {
-            0%, 100% { background-color: #be123c; box-shadow: 0 0 15px rgba(225, 29, 72, 0.4); color: #fff; transform: scale(1); }
-            50% { background-color: #f43f5e; box-shadow: 0 0 25px rgba(244, 63, 94, 0.6); color: #fff; transform: scale(1.08); }
+    <div class="divider"></div>
+
+    <div class="row">
+      <div>
+        <span class="panel-title amber-t" style="margin-bottom:0;">✨ 即興ランダムセッション</span>
+        <span class="desc">心地よい気まぐれなリズムを自動で紡ぎます</span>
+      </div>
+      <button type="button" id="auto-btn" class="btn-pill btn-session" aria-pressed="false">Session Start</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="row">
+      <div>
+        <span class="panel-title purple-t" style="margin-bottom:0;">🎮 ナビゲーション・エスコート</span>
+        <span class="desc" id="guide-step-text">次にエスコートするキーが、優しくルビー色に瞬きます</span>
+        <span class="guide-stats" id="guide-stats"></span>
+      </div>
+      <button type="button" id="guide-btn" class="btn-pill btn-guide" aria-pressed="false">Guide Start</button>
+    </div>
+    <div class="row row-wrap" style="justify-content:flex-start;">
+      <label class="check-label"><input type="checkbox" id="metro-check"> ガイド用メトロノーム</label>
+      <span class="metro-dots" id="metro-dots" aria-hidden="true">
+        <span class="metro-dot"></span><span class="metro-dot"></span><span class="metro-dot"></span><span class="metro-dot"></span>
+      </span>
+    </div>
+  </div>
+
+  <div class="pads">
+    <button type="button" id="pad-0" class="pad pad-0" aria-label="キック（Aキー）">
+      <span class="pad-name">KICK</span>
+      <span id="key-badge-0" class="key-badge">A</span>
+      <span class="pad-sub">Deep</span>
+    </button>
+    <button type="button" id="pad-1" class="pad pad-1" aria-label="スネア（Sキー）">
+      <span class="pad-name">SNARE</span>
+      <span id="key-badge-1" class="key-badge">S</span>
+      <span class="pad-sub">Light</span>
+    </button>
+    <button type="button" id="pad-2" class="pad pad-2" aria-label="クローズドハイハット（Dキー）">
+      <span class="pad-name">HI-HAT</span>
+      <span id="key-badge-2" class="key-badge">D</span>
+      <span class="pad-sub">Crisp</span>
+    </button>
+    <button type="button" id="pad-3" class="pad pad-3" aria-label="オープンハイハット（Fキー）">
+      <span class="pad-name">OPEN</span>
+      <span id="key-badge-3" class="key-badge">F</span>
+      <span class="pad-sub">Gloss</span>
+    </button>
+  </div>
+
+  <div class="history-panel">
+    <div class="history-head">
+      <span class="history-title">🐾 Rhythm Log</span>
+      <button type="button" id="history-clear" class="btn-clear">クリア</button>
+    </div>
+    <div id="history-container">
+      <span class="history-placeholder" id="history-placeholder">音を奏でると、ここに美しい足跡が残ります…</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============ 設定（localStorage、使えない環境でも落とさない） ============ */
+  var SETTINGS_KEY = 'drum-settings-v1';
+  var settings = { bpm: 126, drumVol: 90, bgmVol: 80, loop: false, metro: false };
+  try {
+    var saved = JSON.parse(window.localStorage.getItem(SETTINGS_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (isFinite(saved.bpm)) settings.bpm = Math.min(180, Math.max(60, Math.round(saved.bpm)));
+      if (isFinite(saved.drumVol)) settings.drumVol = Math.min(100, Math.max(0, saved.drumVol));
+      if (isFinite(saved.bgmVol)) settings.bgmVol = Math.min(100, Math.max(0, saved.bgmVol));
+      settings.loop = !!saved.loop;
+      settings.metro = !!saved.metro;
+    }
+  } catch (e) { /* 保存が使えない環境では既定値で動く */ }
+  function saveSettings() {
+    try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+  }
+
+  /* ============ DOM ============ */
+  function $(id) { return document.getElementById(id); }
+  var bgmPlayer = $('bgm-player'), fileNameSpan = $('file-name'), playBtn = $('play-btn');
+  var fileInput = $('mp3-input'), bgmPanel = $('bgm-panel'), bgmControls = $('bgm-controls');
+  var seekBar = $('seek-bar'), timeLabel = $('time-label'), loopCheck = $('loop-check');
+  var bgmStatus = $('bgm-status');
+  var bpmSlider = $('bpm-slider'), bpmValue = $('bpm-value'), tapBtn = $('tap-btn');
+  var drumVolSlider = $('drum-vol'), bgmVolSlider = $('bgm-vol');
+  var autoBtn = $('auto-btn'), guideBtn = $('guide-btn'), metroCheck = $('metro-check');
+  var guideText = $('guide-step-text'), guideStats = $('guide-stats');
+  var metroDots = $('metro-dots').children;
+  var historyContainer = $('history-container');
+
+  bpmSlider.value = settings.bpm;
+  drumVolSlider.value = settings.drumVol;
+  bgmVolSlider.value = settings.bgmVol;
+  loopCheck.checked = settings.loop;
+  metroCheck.checked = settings.metro;
+  bgmPlayer.loop = settings.loop;
+  bgmPlayer.volume = settings.bgmVol / 100;
+  bpmValue.textContent = settings.bpm + ' BPM';
+
+  /* ============ オーディオ基盤 ============ */
+  var AudioCtor = window.AudioContext || window.webkitAudioContext || null;
+  var audioCtx = null, masterGain = null, drumGain = null, noiseBuffer = null;
+
+  function initAudio() {
+    if (!AudioCtor) return null; // Web Audio非対応でもBGMは止めない
+    if (!audioCtx) {
+      try {
+        audioCtx = new AudioCtor();
+        var comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -14; comp.knee.value = 24; comp.ratio.value = 8;
+        comp.attack.value = 0.003; comp.release.value = 0.18;
+        comp.connect(audioCtx.destination);
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.9;
+        masterGain.connect(comp);
+        drumGain = audioCtx.createGain();
+        drumGain.gain.value = settings.drumVol / 100;
+        drumGain.connect(masterGain);
+        var len = audioCtx.sampleRate;
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        var data = noiseBuffer.getChannelData(0);
+        for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      } catch (e) { audioCtx = null; return null; }
+    }
+    if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+      var p = audioCtx.resume();
+      if (p && p.catch) p.catch(function () {});
+    }
+    return audioCtx;
+  }
+
+  /* 予約済みボイス（停止時に未来の音を止めるため） */
+  var scheduledVoices = [];
+  function trackVoice(voice) {
+    scheduledVoices.push(voice);
+    if (scheduledVoices.length > 200) {
+      var now = audioCtx ? audioCtx.currentTime : 0;
+      scheduledVoices = scheduledVoices.filter(function (v) { return v.end > now; });
+    }
+  }
+  function stopFutureVoices() {
+    if (!audioCtx) return;
+    var now = audioCtx.currentTime;
+    scheduledVoices.forEach(function (v) {
+      if (v.start > now) {
+        try { v.gain.gain.cancelScheduledValues(now); v.gain.gain.setValueAtTime(0, now); } catch (e) {}
+        try { v.source.stop(now); } catch (e) {}
+      }
+    });
+    scheduledVoices = scheduledVoices.filter(function (v) { return v.start <= now && v.end > now; });
+  }
+
+  function envGain(time, peak, duration) {
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, time);
+    g.gain.linearRampToValueAtTime(peak, time + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    g.gain.linearRampToValueAtTime(0, time + duration + 0.01); // プチノイズ防止に0まで落とす
+    g.connect(drumGain);
+    return g;
+  }
+
+  var openHatVoice = null;
+  function chokeOpenHat(time) {
+    if (!openHatVoice) return;
+    var v = openHatVoice;
+    try {
+      v.gain.gain.cancelScheduledValues(time);
+      v.gain.gain.setValueAtTime(Math.max(v.gain.gain.value, 0.0001), time);
+      v.gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.03);
+      v.gain.gain.linearRampToValueAtTime(0, time + 0.04);
+      v.source.stop(time + 0.05);
+    } catch (e) {}
+    openHatVoice = null;
+  }
+
+  function playKick(time, vel) {
+    var osc = audioCtx.createOscillator();
+    var g = envGain(time, 0.95 * vel, 0.3);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(250, time); // 指定の250Hz固定
+    osc.frequency.exponentialRampToValueAtTime(48, time + 0.12);
+    osc.connect(g);
+    osc.start(time); osc.stop(time + 0.32);
+    trackVoice({ source: osc, gain: g, start: time, end: time + 0.32 });
+  }
+  function playSnare(time, vel) {
+    var noise = audioCtx.createBufferSource(); noise.buffer = noiseBuffer;
+    var hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200;
+    var ng = envGain(time, 0.55 * vel, 0.2);
+    noise.connect(hp); hp.connect(ng);
+    noise.start(time); noise.stop(time + 0.22);
+    trackVoice({ source: noise, gain: ng, start: time, end: time + 0.22 });
+    var osc = audioCtx.createOscillator(); osc.type = 'triangle';
+    osc.frequency.setValueAtTime(180, time);
+    var og = envGain(time, 0.35 * vel, 0.1);
+    osc.connect(og);
+    osc.start(time); osc.stop(time + 0.12);
+    trackVoice({ source: osc, gain: og, start: time, end: time + 0.12 });
+  }
+  function playHat(time, vel, open) {
+    if (!open) chokeOpenHat(time);
+    var dur = open ? 0.35 : 0.05;
+    var src = audioCtx.createBufferSource(); src.buffer = noiseBuffer;
+    src.playbackRate.value = 0.9 + Math.random() * 0.2;
+    var bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 11000; bp.Q.value = 0.8;
+    var hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
+    var g = envGain(time, (open ? 0.4 : 0.42) * vel, dur);
+    src.connect(bp); bp.connect(hp); hp.connect(g);
+    src.start(time); src.stop(time + dur + 0.02);
+    var voice = { source: src, gain: g, start: time, end: time + dur + 0.02 };
+    trackVoice(voice);
+    if (open) openHatVoice = voice;
+  }
+  function playPadSound(pad, time, vel) {
+    if (pad === 0) playKick(time, vel);
+    else if (pad === 1) playSnare(time, vel);
+    else if (pad === 2) playHat(time, vel, false);
+    else playHat(time, vel, true);
+  }
+  function playClick(time, accent) {
+    var osc = audioCtx.createOscillator(); osc.type = 'sine';
+    osc.frequency.value = accent ? 1568 : 1046;
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, time);
+    g.gain.linearRampToValueAtTime(accent ? 0.16 : 0.1, time + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.07);
+    g.gain.linearRampToValueAtTime(0, time + 0.08);
+    g.connect(masterGain);
+    osc.connect(g);
+    osc.start(time); osc.stop(time + 0.09);
+    trackVoice({ source: osc, gain: g, start: time, end: time + 0.09 });
+  }
+
+  /* ============ 履歴 ============ */
+  var PAD_KEYS = ['A', 'S', 'D', 'F'];
+  var HISTORY_MAX = 24;
+  function addToHistory(pad) {
+    var ph = $('history-placeholder');
+    if (ph) ph.remove();
+    var badge = document.createElement('span');
+    badge.className = 'history-badge badge-' + pad;
+    badge.textContent = PAD_KEYS[pad];
+    historyContainer.appendChild(badge); // 右寄せ配置なので最新が常に見える
+    while (historyContainer.children.length > HISTORY_MAX) {
+      historyContainer.removeChild(historyContainer.firstChild);
+    }
+  }
+  $('history-clear').addEventListener('click', function () {
+    historyContainer.innerHTML = '';
+    var span = document.createElement('span');
+    span.className = 'history-placeholder';
+    span.id = 'history-placeholder';
+    span.textContent = '音を奏でると、ここに美しい足跡が残ります…';
+    historyContainer.appendChild(span);
+  });
+
+  /* ============ パッド表示 ============ */
+  var padTimers = [null, null, null, null];
+  var wrongTimers = [null, null, null, null];
+  function flashPad(pad) {
+    var el = $('pad-' + pad);
+    el.classList.add('hit');
+    if (padTimers[pad]) clearTimeout(padTimers[pad]); // 連打でも後の発光を消さない
+    padTimers[pad] = setTimeout(function () { el.classList.remove('hit'); padTimers[pad] = null; }, 110);
+  }
+  function shakePad(pad) {
+    var el = $('pad-' + pad);
+    el.classList.remove('wrong');
+    void el.offsetWidth; // アニメーション再始動
+    el.classList.add('wrong');
+    if (wrongTimers[pad]) clearTimeout(wrongTimers[pad]);
+    wrongTimers[pad] = setTimeout(function () { el.classList.remove('wrong'); wrongTimers[pad] = null; }, 340);
+  }
+
+  /* ============ ガイド ============ */
+  var proPattern = [0, 2, 1, 2, 0, 2, 1, 3];
+  var patternNames = ['KICK (A)', 'HAT (D)', 'SNARE (S)', 'HAT (D)', 'KICK (A)', 'HAT (D)', 'SNARE (S)', 'HAT Open (F)'];
+  var isGuideMode = false, guideStep = 0, guideLaps = 0, guideMisses = 0;
+
+  function clearGuideHighlights() {
+    for (var i = 0; i < 4; i++) $('key-badge-' + i).classList.remove('guide-active');
+  }
+  function updateGuideStats() {
+    guideStats.textContent = '';
+    var b1 = document.createElement('b'); b1.textContent = guideLaps + '周クリア';
+    guideStats.appendChild(b1);
+    guideStats.appendChild(document.createTextNode(' ／ ミス ' + guideMisses + '回'));
+  }
+  function showNextGuide(cleared) {
+    if (!isGuideMode) return;
+    clearGuideHighlights();
+    $('key-badge-' + proPattern[guideStep]).classList.add('guide-active');
+    guideText.textContent = '';
+    if (cleared) guideText.appendChild(document.createTextNode('🎉 1周クリア！ '));
+    guideText.appendChild(document.createTextNode("Let's play ✨ [" + (guideStep + 1) + '/8]: '));
+    var b = document.createElement('b'); b.textContent = patternNames[guideStep];
+    guideText.appendChild(b);
+    updateGuideStats();
+  }
+  function toggleGuideMode() {
+    isGuideMode = !isGuideMode;
+    clearGuideHighlights();
+    if (isGuideMode) {
+      if (isAutoPlaying) toggleAutoPlay();
+      initAudio();
+      guideStep = 0; guideLaps = 0; guideMisses = 0;
+      guideBtn.textContent = 'Stop Guide';
+      guideBtn.classList.add('on');
+      guideBtn.setAttribute('aria-pressed', 'true');
+      guideStats.classList.add('show');
+      showNextGuide(false);
+      syncMetronome();
+    } else {
+      guideBtn.textContent = 'Guide Start';
+      guideBtn.classList.remove('on');
+      guideBtn.setAttribute('aria-pressed', 'false');
+      guideStats.classList.remove('show');
+      guideText.textContent = '次にエスコートするキーが、優しくルビー色に瞬きます';
+      syncMetronome();
+    }
+  }
+  guideBtn.addEventListener('click', toggleGuideMode);
+
+  /* ============ メトロノーム（ガイド中のみ） ============ */
+  var metroTimer = null, metroNextTime = 0, metroBeat = 0;
+  var visualTimers = [];
+  function scheduleVisual(delayMs, fn) {
+    var id = setTimeout(fn, Math.max(0, delayMs));
+    visualTimers.push(id);
+    return id;
+  }
+  function clearVisualTimers() {
+    visualTimers.forEach(clearTimeout);
+    visualTimers = [];
+  }
+  function lightMetroDot(beat) {
+    for (var i = 0; i < 4; i++) metroDots[i].classList.remove('lit', 'accent');
+    metroDots[beat].classList.add('lit');
+    if (beat === 0) metroDots[beat].classList.add('accent');
+  }
+  function metroScheduler() {
+    while (metroNextTime < audioCtx.currentTime + 0.12) {
+      var beat = metroBeat % 4;
+      playClick(metroNextTime, beat === 0);
+      (function (b, t) {
+        scheduleVisual((t - audioCtx.currentTime) * 1000, function () { lightMetroDot(b); });
+      })(beat, metroNextTime);
+      metroNextTime += 60 / settings.bpm;
+      metroBeat++;
+    }
+  }
+  function syncMetronome() {
+    var shouldRun = isGuideMode && metroCheck.checked;
+    if (shouldRun && !metroTimer) {
+      if (!initAudio()) return;
+      metroBeat = 0;
+      metroNextTime = audioCtx.currentTime + 0.06;
+      metroScheduler();
+      metroTimer = setInterval(metroScheduler, 25);
+    } else if (!shouldRun && metroTimer) {
+      clearInterval(metroTimer);
+      metroTimer = null;
+      for (var i = 0; i < 4; i++) metroDots[i].classList.remove('lit', 'accent');
+    }
+  }
+  metroCheck.addEventListener('change', function () {
+    settings.metro = metroCheck.checked;
+    saveSettings();
+    syncMetronome();
+  });
+
+  /* ============ ランダムセッション：16ステップ・パターン生成 ============ */
+  // [pure-start] テスト用に切り出せる純粋関数
+  function generatePattern(rng) {
+    rng = rng || Math.random;
+    var steps = [];
+    for (var i = 0; i < 16; i++) steps.push([]);
+    function add(step, pad, vel) {
+      for (var j = 0; j < steps[step].length; j++) if (steps[step][j].pad === pad) return;
+      steps[step].push({ pad: pad, vel: vel });
+    }
+    // ハット：8分刻み中心、たまに16分の裏、たまに休符
+    for (var s = 0; s < 16; s += 2) {
+      if (s !== 0 && rng() < 0.08) continue; // 休符
+      add(s, 2, (s % 4 === 0) ? 0.85 : 0.55);
+    }
+    for (var o = 1; o < 16; o += 2) {
+      if (rng() < 0.16) add(o, 2, 0.3); // 16分の裏
+    }
+    // キック：1・3拍目中心＋控えめなシンコペーション
+    add(0, 0, 1);
+    if (rng() < 0.88) add(8, 0, 0.95);
+    var syncopation = [3, 6, 7, 10, 11, 14];
+    if (rng() < 0.5) add(syncopation[Math.floor(rng() * syncopation.length)], 0, 0.8);
+    if (rng() < 0.22) add(syncopation[Math.floor(rng() * syncopation.length)], 0, 0.7);
+    // スネア：2・4拍目＋たまにゴースト
+    add(4, 1, 1);
+    add(12, 1, 1);
+    var ghosts = [3, 7, 11, 15];
+    if (rng() < 0.35) add(ghosts[Math.floor(rng() * ghosts.length)], 1, 0.28);
+    // オープンハット：小節末（クローズドと差し替え）
+    if (rng() < 0.72) {
+      var openStep = rng() < 0.7 ? 14 : 15;
+      steps[openStep] = steps[openStep].filter(function (n) { return n.pad !== 2; });
+      add(openStep, 3, 0.8);
+    }
+    return steps;
+  }
+  function applyFill(steps) {
+    var out = steps.map(function (notes) { return notes.slice(); });
+    [12, 13, 14, 15].forEach(function (s, i) {
+      out[s] = out[s].filter(function (n) { return n.pad !== 2 && n.pad !== 3; });
+      var has = out[s].some(function (n) { return n.pad === 1; });
+      if (!has) out[s].push({ pad: 1, vel: 0.55 + i * 0.15 });
+      else out[s].forEach(function (n) { if (n.pad === 1) n.vel = 1; });
+    });
+    return out;
+  }
+  function computeTapBpm(taps) {
+    if (taps.length < 2) return null;
+    var total = 0;
+    for (var i = 1; i < taps.length; i++) total += taps[i] - taps[i - 1];
+    var bpm = 60000 / (total / (taps.length - 1));
+    return Math.min(180, Math.max(60, Math.round(bpm)));
+  }
+  // [pure-end]
+
+  var isAutoPlaying = false;
+  var sessionTimer = null, sessionNextTime = 0, sessionStep = 0, sessionBar = 0;
+  var currentPattern = null, fillPattern = null;
+
+  function sessionScheduler() {
+    while (sessionNextTime < audioCtx.currentTime + 0.12) {
+      var pattern = (sessionBar === 3) ? fillPattern : currentPattern;
+      var notes = pattern[sessionStep];
+      var t = sessionNextTime;
+      notes.forEach(function (n) { playPadSound(n.pad, t, n.vel); });
+      if (notes.length) {
+        (function (ns, tt) {
+          scheduleVisual((tt - audioCtx.currentTime) * 1000, function () {
+            ns.forEach(function (n) { flashPad(n.pad); addToHistory(n.pad); });
+          });
+        })(notes, t);
+      }
+      sessionNextTime += 60 / settings.bpm / 4; // 16分音符
+      sessionStep++;
+      if (sessionStep >= 16) {
+        sessionStep = 0;
+        sessionBar++;
+        if (sessionBar >= 4) { // 4小節ごとに新しいグルーヴ
+          sessionBar = 0;
+          currentPattern = generatePattern();
+          fillPattern = applyFill(currentPattern);
         }
-        .guide-active { animation: pulse-ruby 0.6s infinite; }
-        @keyframes pop-in { 0% { transform: scale(0.6) translateY(5px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
-        .history-badge { animation: pop-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; letter-spacing: normal; }
-    </style>
+      }
+    }
+  }
+  function toggleAutoPlay() {
+    if (!isAutoPlaying) {
+      if (!initAudio()) {
+        showBgmStatus('この環境ではWeb Audioが使えないため、ドラム音を再生できません。');
+        return;
+      }
+      if (isGuideMode) toggleGuideMode();
+      isAutoPlaying = true;
+      autoBtn.textContent = 'Stop Session';
+      autoBtn.classList.add('on');
+      autoBtn.setAttribute('aria-pressed', 'true');
+      currentPattern = generatePattern();
+      fillPattern = applyFill(currentPattern);
+      sessionStep = 0; sessionBar = 0;
+      sessionNextTime = audioCtx.currentTime + 0.06; // 1音目を遅らせない
+      sessionScheduler();
+      sessionTimer = setInterval(sessionScheduler, 25);
+    } else {
+      isAutoPlaying = false;
+      autoBtn.textContent = 'Session Start';
+      autoBtn.classList.remove('on');
+      autoBtn.setAttribute('aria-pressed', 'false');
+      clearInterval(sessionTimer);
+      sessionTimer = null;
+      clearVisualTimers();
+      stopFutureVoices(); // 先読み予約済みの未来の音を止める
+    }
+  }
+  autoBtn.addEventListener('click', toggleAutoPlay);
 
-    <script>
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        let audioCtx = null;
+  /* ============ ユーザー演奏 ============ */
+  function userPlay(pad) {
+    if (initAudio()) playPadSound(pad, audioCtx.currentTime, 1);
+    flashPad(pad);
+    addToHistory(pad);
+    if (isGuideMode) {
+      if (pad === proPattern[guideStep]) {
+        guideStep++;
+        var cleared = false;
+        if (guideStep >= proPattern.length) { guideStep = 0; guideLaps++; cleared = true; }
+        showNextGuide(cleared);
+      } else {
+        guideMisses++;
+        shakePad(pad);
+        updateGuideStats();
+      }
+    }
+  }
+  for (var p = 0; p < 4; p++) {
+    (function (pad) {
+      var el = $('pad-' + pad);
+      el.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); // 低遅延・マルチタッチ同時打ち・長押しメニュー抑止
+        userPlay(pad);
+      });
+      el.addEventListener('click', function (e) {
+        if (e.detail === 0) userPlay(pad); // Space/Enter（キーボード操作）のみ
+      });
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    })(p);
+  }
+  window.addEventListener('keydown', function (e) {
+    if (e.repeat || e.isComposing) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl+A等で鳴らさない
+    var target = e.target;
+    if (target && (target.tagName === 'TEXTAREA' ||
+        (target.tagName === 'INPUT' && /^(text|search|url|email|password|number)$/.test(target.type)))) return;
+    var pad = -1;
+    if (e.code === 'KeyA') pad = 0;
+    else if (e.code === 'KeyS') pad = 1;
+    else if (e.code === 'KeyD') pad = 2;
+    else if (e.code === 'KeyF') pad = 3;
+    else {
+      var k = (e.key || '').toLowerCase();
+      if (k === 'a') pad = 0; else if (k === 's') pad = 1;
+      else if (k === 'd') pad = 2; else if (k === 'f') pad = 3;
+    }
+    if (pad >= 0) userPlay(pad);
+  });
 
-        function initAudio() { if (!audioCtx) audioCtx = new AudioContext(); }
+  /* ============ テンポ ============ */
+  function setBpm(bpm, fromSlider) {
+    settings.bpm = Math.min(180, Math.max(60, Math.round(bpm)));
+    bpmValue.textContent = settings.bpm + ' BPM';
+    if (!fromSlider) bpmSlider.value = settings.bpm;
+    saveSettings(); // スケジューラは毎ステップ現在値を読むので即反映
+  }
+  bpmSlider.addEventListener('input', function () { setBpm(Number(bpmSlider.value), true); });
+  var tapTimes = [];
+  tapBtn.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    var now = performance.now();
+    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
+    tapTimes.push(now);
+    if (tapTimes.length > 6) tapTimes.shift();
+    var bpm = computeTapBpm(tapTimes);
+    if (bpm !== null) setBpm(bpm, false);
+  });
 
-        // ─── 🎵 MP3プレイヤーの処理 ───
-        const bgmPlayer = document.getElementById('bgm-player');
-        const fileNameSpan = document.getElementById('file-name');
-        const playBtn = document.getElementById('play-btn');
+  /* ============ 音量 ============ */
+  drumVolSlider.addEventListener('input', function () {
+    settings.drumVol = Number(drumVolSlider.value);
+    if (drumGain) drumGain.gain.value = settings.drumVol / 100;
+    saveSettings();
+  });
+  bgmVolSlider.addEventListener('input', function () {
+    settings.bgmVol = Number(bgmVolSlider.value);
+    bgmPlayer.volume = settings.bgmVol / 100;
+    saveSettings();
+  });
 
-        function loadAudioFile(event) {
-            const file = event.target.files[0];
-            if (file) {
-                fileNameSpan.textContent = file.name;
-                const fileURL = URL.createObjectURL(file);
-                bgmPlayer.src = fileURL;
-                playBtn.classList.remove('hidden');
-                playBtn.textContent = "Play";
-            }
-        }
-
-        function toggleBgm() {
-            initAudio();
-            if (bgmPlayer.paused) {
-                bgmPlayer.play();
-                playBtn.textContent = "Pause";
-                playBtn.classList.replace('bg-rose-400', 'bg-stone-400');
-            } else {
-                bgmPlayer.pause();
-                playBtn.textContent = "Play";
-                playBtn.classList.replace('bg-stone-400', 'bg-rose-400');
-            }
-        }
-
-        function onBgmEnded() {
-            playBtn.textContent = "Play";
-            playBtn.classList.replace('bg-stone-400', 'bg-rose-400');
-            if (isAutoPlaying) toggleAutoPlay();
-        }
-
-
-        // ─── 各ドラム音源（Aの周波数はご指定の【250】にしっかり固定！） ───
-        function playKick() {
-            initAudio();
-            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.frequency.setValueAtTime(250, audioCtx.currentTime); // クリアで抜けの良い250Hz
-            osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-            gain.gain.setValueAtTime(1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
-            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
-        }
-
-        function playSnare() {
-            initAudio();
-            const bufferSize = audioCtx.sampleRate * 0.2;
-            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-            const data = buffer.getChannelData(0);
-            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-            const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
-            const noiseFilter = audioCtx.createBiquadFilter(); noiseFilter.type = 'highpass'; noiseFilter.frequency.value = 1200;
-            const noiseGain = audioCtx.createGain(); noiseGain.gain.setValueAtTime(0.6, audioCtx.currentTime); noiseGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-            noise.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(audioCtx.destination);
-
-            const osc = audioCtx.createOscillator(); const oscGain = audioCtx.createGain(); osc.type = 'triangle'; osc.frequency.setValueAtTime(180, audioCtx.currentTime); oscGain.gain.setValueAtTime(0.4, audioCtx.currentTime); oscGain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-            osc.connect(oscGain); oscGain.connect(audioCtx.destination);
-            noise.start(); osc.start(); noise.stop(audioCtx.currentTime + 0.2); osc.stop(audioCtx.currentTime + 0.2);
-        }
-
-        function playHihat() { initAudio(); playHatSource(0.04); }
-        function playOpenHihat() { initAudio(); playHatSource(0.25); }
-
-        function playHatSource(duration) {
-            const bufferSize = audioCtx.sampleRate * duration;
-            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-            const data = buffer.getChannelData(0);
-            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-            const source = audioCtx.createBufferSource(); source.buffer = buffer;
-            const filter = audioCtx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 11000; 
-            const gain = audioCtx.createGain(); gain.gain.setValueAtTime(0.5, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
-            source.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-            source.start(); source.stop(audioCtx.currentTime + duration);
-        }
-
-
-        // ─── 🎮 サポート＆ランダム演奏ロジック ───
-        const proPattern = [0, 2, 1, 2, 0, 2, 1, 3]; 
-        const patternNames = ["KICK (A)", "HAT (D)", "SNARE (S)", "HAT (D)", "KICK (A)", "HAT (D)", "SNARE (S)", "HAT Open (F)"];
-        
-        let isGuideMode = false;
-        let currentGuideStep = 0;
-        
-        let isAutoPlaying = false;
-        let autoPlayIntervalId = null;
-
-        // 🎲 気まぐれランダムセッション
-        function toggleAutoPlay() {
-            initAudio();
-            isAutoPlaying = !isAutoPlaying;
-            const btn = document.getElementById('auto-btn');
-
-            if (isAutoPlaying) {
-                if (isGuideMode) toggleGuideMode();
-                
-                btn.textContent = "Stop Session";
-                btn.classList.replace('bg-amber-500', 'bg-stone-400');
-                
-                const bpm = 126; 
-                const stepTime = (60 / bpm / 2) * 1000; 
-
-                autoPlayIntervalId = setInterval(() => {
-                    const rand = Math.random();
-                    let padIndex = 2;
-
-                    if (rand < 0.23) {
-                        padIndex = 0; 
-                    } else if (rand < 0.46) {
-                        padIndex = 1; 
-                    } else if (rand < 0.88) {
-                        padIndex = 2; 
-                    } else {
-                        padIndex = 3; 
-                    }
-                    
-                    triggerAudioAndHistory(padIndex);
-                }, stepTime);
-            } else {
-                btn.textContent = "Session Start";
-                btn.classList.replace('bg-stone-400', 'bg-amber-500');
-                clearInterval(autoPlayIntervalId);
-            }
-        }
-
-        // ガイドモード
-        function toggleGuideMode() {
-            isGuideMode = !isGuideMode;
-            const btn = document.getElementById('guide-btn');
-            const text = document.getElementById('guide-step-text');
-            clearAllGuideHighlights();
-
-            if (isGuideMode) {
-                if (isAutoPlaying) toggleAutoPlay();
-                
-                currentGuideStep = 0;
-                btn.textContent = "Stop Guide";
-                btn.classList.replace('bg-purple-400', 'bg-stone-400');
-                showNextGuide();
-            } else {
-                btn.textContent = "Guide Start";
-                btn.classList.replace('bg-stone-400', 'bg-purple-400');
-                text.textContent = "次にエスコートするキーが、優しくルビー色に瞬きます";
-            }
-        }
-
-        function showNextGuide() {
-            if (!isGuideMode) return;
-            clearAllGuideHighlights();
-            const targetPadIndex = proPattern[currentGuideStep];
-            const badge = document.getElementById(`key-badge-${targetPadIndex}`);
-            const text = document.getElementById('guide-step-text');
-            if (badge) badge.classList.add('guide-active');
-            text.innerHTML = `Let's play ✨ [${currentGuideStep + 1}/8]: <span class="text-rose-400 font-bold font-mono text-xs">${patternNames[currentGuideStep]}</span>`;
-        }
-
-        function clearAllGuideHighlights() {
-            for (let i = 0; i < 4; i++) {
-                const badge = document.getElementById(`key-badge-${i}`);
-                if (badge) badge.classList.remove('guide-active');
-            }
-        }
-
-        // ─── 🐾 キー履歴の追加 ───
-        const historyContainer = document.getElementById('history-container');
-        let isFirstKey = true;
-
-        function addKeyToHistory(keyChar, colorClass) {
-            if (isFirstKey) {
-                historyContainer.innerHTML = '';
-                isFirstKey = false;
-            }
-            const badge = document.createElement('span');
-            badge.className = `history-badge text-[10px] font-bold px-2.5 py-0.5 rounded-full text-white shadow-sm ${colorClass} shrink-0 border border-white/20`;
-            badge.textContent = keyChar.toUpperCase();
-            historyContainer.appendChild(badge);
-
-            if (historyContainer.children.length > 12) {
-                historyContainer.removeChild(historyContainer.firstChild);
-            }
-        }
-
-        function triggerAudioAndHistory(padIndex) {
-            let keyChar = ''; let colorClass = '';
-            if (padIndex === 0) { playKick(); keyChar = 'A'; colorClass = 'bg-rose-400'; }
-            if (padIndex === 1) { playSnare(); keyChar = 'S'; colorClass = 'bg-purple-400'; }
-            if (padIndex === 2) { playHihat(); keyChar = 'D'; colorClass = 'bg-stone-400'; }
-            if (padIndex === 3) { playOpenHihat(); keyChar = 'F'; colorClass = 'bg-amber-400'; }
-
-            addKeyToHistory(keyChar, colorClass);
-
-            const borderColors = ['border-rose-400', 'border-purple-400', 'border-stone-400', 'border-amber-400'];
-            const bgColors = ['bg-rose-50', 'bg-purple-50', 'bg-stone-50', 'bg-amber-50'];
-            triggerVisualFeedback(padIndex, bgColors[padIndex], borderColors[padIndex]);
-        }
-
-        function userPlay(padIndex) {
-            triggerAudioAndHistory(padIndex);
-
-            if (isGuideMode) {
-                const expectedPadIndex = proPattern[currentGuideStep];
-                if (padIndex === expectedPadIndex) {
-                    currentGuideStep = (currentGuideStep + 1) % proPattern.length;
-                    showNextGuide();
-                }
-            }
-        }
-
-        window.addEventListener('keydown', (e) => {
-            if (e.repeat) return;
-            switch(e.key.toLowerCase()) {
-                case 'a': userPlay(0); break;
-                case 's': userPlay(1); break;
-                case 'd': userPlay(2); break;
-                case 'f': userPlay(3); break;
-            }
+  /* ============ BGM ============ */
+  var currentObjectUrl = null;
+  var seeking = false;
+  function showBgmStatus(msg) {
+    bgmStatus.textContent = msg || '';
+    bgmStatus.classList.toggle('show', !!msg);
+  }
+  function formatTime(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function syncBgmUi() {
+    var playing = !bgmPlayer.paused && !bgmPlayer.ended;
+    playBtn.textContent = playing ? 'Pause' : 'Play';
+    playBtn.classList.toggle('playing', playing);
+    playBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    playBtn.setAttribute('aria-label', playing ? 'BGMを一時停止' : 'BGMを再生');
+  }
+  function syncSeekUi() {
+    var dur = bgmPlayer.duration;
+    timeLabel.textContent = formatTime(bgmPlayer.currentTime) + ' / ' + formatTime(dur);
+    if (!seeking && isFinite(dur) && dur > 0) {
+      seekBar.value = Math.round((bgmPlayer.currentTime / dur) * 1000);
+    }
+  }
+  function loadAudioFile(file) {
+    if (!file) return;
+    var okType = !file.type || file.type.indexOf('audio/') === 0;
+    var okExt = /\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(file.name || '');
+    if (!okType && !okExt) {
+      showBgmStatus('音声ファイルを選んでください（mp3 / m4a / wav / ogg / aac / flac）。');
+      return;
+    }
+    showBgmStatus('');
+    fileNameSpan.textContent = file.name; // textContentでXSS安全
+    var oldUrl = currentObjectUrl;
+    currentObjectUrl = URL.createObjectURL(file);
+    bgmPlayer.pause();
+    bgmPlayer.src = currentObjectUrl;
+    bgmPlayer.load();
+    if (oldUrl) URL.revokeObjectURL(oldUrl);
+    playBtn.classList.remove('hidden');
+    bgmControls.classList.remove('hidden');
+    seekBar.value = 0;
+    timeLabel.textContent = '0:00 / 0:00';
+    syncBgmUi(); // 再生中に選び直してもPlay表示・色が一致する
+  }
+  $('file-btn').addEventListener('click', function () { fileInput.click(); });
+  fileInput.addEventListener('change', function (e) {
+    loadAudioFile(e.target.files && e.target.files[0]);
+    fileInput.value = ''; // 同じファイルの選び直しでもchangeが発火する
+  });
+  playBtn.addEventListener('click', function () {
+    initAudio(); // 非対応でも例外にせずBGM再生は続行
+    if (bgmPlayer.paused || bgmPlayer.ended) {
+      var promise = bgmPlayer.play();
+      if (promise && promise.catch) {
+        promise.catch(function () {
+          showBgmStatus('このファイルは再生できませんでした（壊れているか、未対応のコーデックの可能性があります）。');
+          syncBgmUi();
         });
+      }
+    } else {
+      bgmPlayer.pause();
+    }
+  });
+  bgmPlayer.addEventListener('play', function () { showBgmStatus(''); syncBgmUi(); });
+  bgmPlayer.addEventListener('pause', syncBgmUi);
+  bgmPlayer.addEventListener('ended', function () {
+    syncBgmUi(); syncSeekUi();
+    // BGMが終わってもセッションは止めない
+  });
+  bgmPlayer.addEventListener('error', function () {
+    if (currentObjectUrl) {
+      showBgmStatus('このファイルは再生できませんでした（壊れているか、未対応のコーデックの可能性があります）。');
+    }
+    syncBgmUi();
+  });
+  bgmPlayer.addEventListener('timeupdate', syncSeekUi);
+  bgmPlayer.addEventListener('loadedmetadata', syncSeekUi);
+  bgmPlayer.addEventListener('durationchange', syncSeekUi);
+  seekBar.addEventListener('input', function () {
+    seeking = true;
+    var dur = bgmPlayer.duration;
+    if (isFinite(dur) && dur > 0) {
+      timeLabel.textContent = formatTime((seekBar.value / 1000) * dur) + ' / ' + formatTime(dur);
+    }
+  });
+  seekBar.addEventListener('change', function () {
+    var dur = bgmPlayer.duration;
+    if (isFinite(dur) && dur > 0) bgmPlayer.currentTime = (seekBar.value / 1000) * dur;
+    seeking = false;
+    syncSeekUi();
+  });
+  loopCheck.addEventListener('change', function () {
+    settings.loop = loopCheck.checked;
+    bgmPlayer.loop = settings.loop;
+    saveSettings();
+  });
 
-        function triggerVisualFeedback(index, bgColor, borderColor) {
-            const pad = document.getElementById(`pad-${index}`);
-            if (pad) {
-                pad.classList.add('scale-95', bgColor, borderColor);
-                pad.classList.remove('border-rose-200/60', 'border-purple-200/60', 'border-stone-200', 'border-amber-200');
-                setTimeout(() => {
-                    pad.classList.remove('scale-95', bgColor, borderColor);
-                    const originalBorders = ['border-rose-200/60', 'border-purple-200/60', 'border-stone-200', 'border-amber-200'];
-                    pad.classList.add(originalBorders[index]);
-                }, 100);
-            }
-        }
-    </script>
+  /* ドラッグ＆ドロップ（ページ全体の遷移防止＋パネルへ読み込み） */
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); });
+  bgmPanel.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    bgmPanel.classList.add('dragover');
+  });
+  bgmPanel.addEventListener('dragleave', function () { bgmPanel.classList.remove('dragover'); });
+  bgmPanel.addEventListener('drop', function (e) {
+    e.preventDefault();
+    bgmPanel.classList.remove('dragover');
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files.length) loadAudioFile(files[0]);
+  });
+})();
+</script>
 </body>
 </html>
