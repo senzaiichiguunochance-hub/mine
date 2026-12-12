@@ -423,6 +423,28 @@
             line-height: 1.7;
         }
 
+        .source-indicator {
+            margin-top: 6px;
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.5;
+            word-break: break-all;
+        }
+        .clear-btn {
+            margin-top: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .clear-btn:hover { background: rgba(255, 255, 255, 0.12); }
+        .action button:disabled { opacity: 0.55; cursor: wait; transform: none; }
+        .fx-visual { margin-top: 14px; }
+
         .time-convert-label {
             display: block;
             margin-top: 6px;
@@ -441,7 +463,7 @@
             .section-head, .topbar { flex-direction: column; align-items: start; }
         }
     </style>
-<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <div class="app">
@@ -454,11 +476,11 @@
             <div class="eyebrow">AUDIO WORKBENCH</div>
             <h1>音声の編集・トリミング・エフェクト・変換ワークベンチ</h1>
             <p class="lead">
-                お手持ちの音声ファイル（MP3, WAV, M4Aなど）をブラウザへ読み込み、リアルタイム波形ビジュアライズ、再生速度・音高のデジタル補正、無音カットやラジオ風特殊エフェクト、範囲トリミング書き出しなどを全てサーバー不要の完全ローカルで処理します。
+                お手持ちの音声ファイル（MP3, WAV, M4Aなど）をブラウザへ読み込み、リアルタイム周波数ビジュアライズ、再生速度・音高の調整、前後の無音検出やラジオ風特殊エフェクト、範囲トリミング書き出しなどを全てサーバー不要の完全ローカルで処理します。
             </p>
             <div class="hero-grid">
                 <div class="mini"><strong>共有音声ソース</strong><span>1つの音楽ファイルを読み込むと、各カテゴリの機能で共通利用・テスト再生できます。</span></div>
-                <div class="mini"><strong>視覚的アナライザー</strong><span>再生周波数をリアルタイム解析し、オーディオ波形として画面上に滑らかに描画します。</span></div>
+                <div class="mini"><strong>視覚的アナライザー</strong><span>再生音の周波数成分をリアルタイム解析し、スペクトラムバーとして画面上に滑らかに描画します。</span></div>
                 <div class="mini"><strong>精密エフェクト処理</strong><span>フィルター、ディストーション、空間残響（ディレイ）などを重ねて適用可能です。</span></div>
                 <div class="mini"><strong>自由な音声変換エクスポート</strong><span>トリミング範囲やエフェクトを焼き付けた状態で、WAVまたはMP3保存が可能。</span></div>
             </div>
@@ -470,13 +492,15 @@
             <div class="source-row" style="margin-top:16px;">
                 <input type="file" id="shared-audio" accept="audio/*">
             </div>
-            <div class="source-note">この音声はマスターデータとして保持され、各タブの機能から再利用・加工ができます。</div>
+            <div class="source-note">この音声はマスターデータとして保持され、各タブの機能から再利用・加工ができます。各カードで個別ファイルを選んだ場合は、そちらが優先されます。</div>
             <div id="shared-file-chip" class="file-chip" style="display:none;"></div>
+            <div><button type="button" class="clear-btn" id="shared-clear">共有ソースを解除</button></div>
+            <div class="status" id="shared-status"></div>
         </aside>
     </div>
 
     <nav class="nav" id="category-nav">
-        <button class="active" data-category="transform">1. 視覚化・再生調整<small>リアルタイム波形 / 速度制御</small></button>
+        <button class="active" data-category="transform">1. 視覚化・再生調整<small>周波数表示 / 速度制御</small></button>
         <button data-category="compress">2. 音質・エフェクト<small>ラジオ風 / 空間残響 / ピッチ変調</small></button>
         <button data-category="filter">3. 切り出し・トリミング<small>秒数指定カット / 部分試聴</small></button>
         <button data-category="bulk">4. 変換・書き出し<small>加工済みWAV・MP3出力</small></button>
@@ -493,7 +517,7 @@
             <div class="card">
                 <h3>再生オプション</h3>
                 <p>共有ソースのほか、このカード専用に直接ファイルを指定して再生することも可能です。</p>
-                <div class="field"><label>個別指定（未選択時は共有ソースを使用）</label><input type="file" id="transform-file" accept="audio/*"></div>
+                <div class="field"><label>個別指定（未選択時は共有ソースを使用）</label><input type="file" id="transform-file" accept="audio/*"><div class="source-indicator" id="transform-file-note"></div><button type="button" class="clear-btn" data-clear-for="transform-file">個別ファイルを解除</button></div>
                 
                 <div class="field"><label>再生速度 (0.5倍 〜 2.0倍)</label><input type="range" id="transform-speed" min="0.5" max="2" step="0.1" value="1"></div>
                 <div id="speed-val-display" style="font-size:14px; margin-bottom:12px; color:var(--accent);">現在の速度: 1.0x</div>
@@ -527,31 +551,34 @@
             <article class="card">
                 <h3>フィルタープリセット</h3>
                 <p>クラブのように低音をこもらせたり、電話口のようなザラついた音質に加工します。</p>
-                <div class="field"><label>対象音声（未選択時は共有ソースを使用）</label><input type="file" id="compress-file" accept="audio/*"></div>
+                <div class="field"><label>対象音声（未選択時は共有ソースを使用）</label><input type="file" id="compress-file" accept="audio/*"><div class="source-indicator" id="compress-file-note"></div><button type="button" class="clear-btn" data-clear-for="compress-file">個別ファイルを解除</button></div>
                 <div class="field"><label>エフェクト選択</label>
                     <select id="fx-type">
                         <option value="none">バイパス（効果なし）</option>
                         <option value="lowpass">ローパス（高音カット：こもった音）</option>
                         <option value="hipass">ハイパス（低音カット：軽いシャカシャカ音）</option>
                         <option value="radio">ラジオ・電話風（特定の帯域のみ強調）</option>
+                        <option value="distortion">ディストーション（歪み）</option>
                     </select>
                 </div>
                 <div class="action"><button id="fx-play">効果付きで再生テスト</button><button id="fx-stop">停止</button></div>
+                <div class="status" id="fx-status"></div>
             </article>
 
             <article class="card">
                 <h3>空間系・ディレイエフェクト</h3>
                 <p>音が遅れて聴こえるエコー効果を足すことで、広い部屋のような残響感を作ります。</p>
                 <div class="field"><label>残響（フィードバック）レベル</label><input type="range" id="fx-delay" min="0" max="0.8" step="0.1" value="0"></div>
-                <div class="status show info" style="margin-top:20px;">スライダーを調整しながら「再生テスト」を押してください。</div>
+                <div class="status show info" style="margin-top:20px;">再生中でもスライダーやエフェクト選択がそのまま効きます。ディレイはフィードバック付きで、書き出しにも反映されます。</div>
             </article>
 
             <article class="card">
                 <h3>ピッチ（音高）微変調</h3>
-                <p>再生速度を変えずに、音の高さ（ピッチ）だけを上下させてボイスチェンジャー風に変調させます。</p>
+                <p>音の高さ（ピッチ）を上下させます。方式の都合で再生速度も一緒に変わります（＋1200centで速度2倍）。書き出しの長さもそれに合わせて調整されます。</p>
                 <div class="field"><label>ピッチ調整 (cent)</label><input type="range" id="fx-detune" min="-1200" max="1200" step="100" value="0"></div>
             </article>
         </div>
+        <div class="canvas-wrap fx-visual"><canvas id="fx-canvas"></canvas></div>
     </section>
 
     <section class="panel category" data-panel="filter">
@@ -565,14 +592,18 @@
             <div class="card">
                 <h3>範囲指定カット</h3>
                 <p>曲のサビだけを抜き出したり、前後の不要な無音部分を削除したい時に使用します。</p>
-                <div class="field"><label>対象音声（未選択時は共有ソースを使用）</label><input type="file" id="filter-file" accept="audio/*"></div>
+                <div class="field"><label>対象音声（未選択時は共有ソースを使用）</label><input type="file" id="filter-file" accept="audio/*"><div class="source-indicator" id="filter-file-note"></div><button type="button" class="clear-btn" data-clear-for="filter-file">個別ファイルを解除</button></div>
                 <div class="row-2">
-                    <div class="field"><label>開始時間 (秒)</label><input type="number" id="trim-start" value="0" min="0" step="0.5"></div>
-                    <div class="field"><label>終了時間 (秒) ※0で末尾まで</label><input type="number" id="trim-end" value="0" min="0" step="0.5"></div>
+                    <div class="field"><label>開始時間 (秒)</label><input type="number" id="trim-start" value="0" min="0" step="0.1"></div>
+                    <div class="field"><label>終了時間 (秒) ※0で末尾まで</label><input type="number" id="trim-end" value="0" min="0" step="0.1"></div>
                 </div>
                 <div class="action">
                     <button id="trim-play">指定区間をプレビュー試聴</button>
                     <button id="trim-stop">停止</button>
+                </div>
+                <div class="action">
+                    <button id="trim-silence">前後の無音を自動検出</button>
+                    <button id="trim-reset">範囲リセット（全体）</button>
                 </div>
                 <div class="status" id="trim-status"></div>
             </div>
@@ -593,7 +624,7 @@
             <article class="card">
                 <h3>加工済み音声のレンダリング保存・分割オプション</h3>
                 <p>「1〜3」のタブで調整した内容を適用し、指定した分割ルールとフォーマットに沿って一括出力します。</p>
-                <div class="field" style="margin-bottom: 18px;"><label>対象音声（未選択時は共有ソースを使用）</label><input type="file" id="bulk-file" accept="audio/*"></div>
+                <div class="field" style="margin-bottom: 18px;"><label>対象音声（未選択時は共有ソースを使用）</label><input type="file" id="bulk-file" accept="audio/*"><div class="source-indicator" id="bulk-file-note"></div><button type="button" class="clear-btn" data-clear-for="bulk-file">個別ファイルを解除</button></div>
                 
                 <div style="background: rgba(255,255,255,0.03); padding: 16px; border-radius: 14px; border: 1px solid var(--line); margin-bottom: 18px;">
                     <div class="row-2">
@@ -615,17 +646,18 @@
                     </div>
                     
                     <div class="field" id="split-count-wrap" style="display:none; margin-top:12px;">
-                        <label>分割数 (N個)</label>
-                        <input type="number" id="split-count-val" value="2" min="2" step="1">
+                        <label>分割数 (N個・2〜100)</label>
+                        <input type="number" id="split-count-val" value="2" min="2" max="100" step="1">
                     </div>
 
                     <div class="field" id="split-seconds-wrap" style="display:none; margin-top:12px;">
-                        <label>分割間隔 (秒数)</label>
-                        <input type="number" id="split-seconds-val" value="30" min="1" step="1">
+                        <label>分割間隔 (元の音声の秒数)</label>
+                        <input type="number" id="split-seconds-val" value="30" min="0.05" step="0.1">
                         <div id="split-seconds-converted" class="time-convert-label">変換：30秒</div>
                     </div>
                 </div>
 
+                <div class="status show info" id="export-summary" style="margin-bottom:12px;"></div>
                 <div class="action">
                     <button id="export-wav" style="background: linear-gradient(to right, #10b981, #059669); padding: 18px 24px;">加工済み音声としてローカル保存</button>
                 </div>
@@ -634,7 +666,7 @@
         </div>
     </section>
 
-    <p class="footer-note">※外部サーバーへの送信は一切ありません。ブラウザのメモリ内で処理が完結するため安全です。</p>
+    <p class="footer-note">※音声データが外部サーバーへ送信されることはありません。処理はブラウザのメモリ内で完結します（変換ライブラリとアクセス解析の読み込みのみ通信します）。</p>
 </div>
 
 <script>
@@ -643,610 +675,932 @@
         sharedFile: null,
         sharedAudioBuffer: null,
         audioCtx: null,
-        currentSourceNode: null,
-        analyzerNode: null,
+        analyserNode: null,
+        current: null,      // 再生中の情報
+        paused: null,       // 一時停止中の情報（1番タブ）
         animationFrameId: null,
-        isPlaying: false,
-        startTime: 0
+        requestSeq: 0,      // 古い非同期処理が後から再生を始めないための世代番号
+        sharedSeq: 0,
+        exporting: false,
+        localCache: new Map() // inputId -> { file, buffer }
     };
 
-    const sharedAudioInput = document.getElementById('shared-audio');
-    const sharedFileChip = document.getElementById('shared-file-chip');
+    const $ = (id) => document.getElementById(id);
+    const sharedAudioInput = $('shared-audio');
+    const sharedFileChip = $('shared-file-chip');
     const navButtons = Array.from(document.querySelectorAll('#category-nav button'));
     const panels = Array.from(document.querySelectorAll('.category'));
+    const LOCAL_INPUTS = ['transform-file', 'compress-file', 'filter-file', 'bulk-file'];
+    const MAX_SPLIT_CHUNKS = 200;
+    const MAX_RENDER_FRAMES = 150000000; // これ以上はメモリ不足の恐れがあるため止める
 
-    // ユーザー操作の瞬間に確実にオーディオ制限を解除する関数
-    function ensureAudioContext() {
-        try {
-            if (!state.audioCtx) {
-                state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            }
-            if (state.audioCtx.state === 'suspended') {
-                state.audioCtx.resume();
-            }
-        } catch (e) {
-            console.error("AudioContext initialization failed:", e);
-        }
-    }
-
-    // タブ切り替え
-    navButtons.forEach(button => button.addEventListener('click', () => {
-        ensureAudioContext();
-        navButtons.forEach(item => item.classList.remove('active'));
-        button.classList.add('active');
-        panels.forEach(panel => panel.classList.toggle('active', panel.dataset.panel === button.dataset.category));
-        stopAllAudio();
-    }));
-
-    // 共通音声ソース読み込み
-    sharedAudioInput.addEventListener('change', () => {
-        const file = sharedAudioInput.files[0];
-        if (!file) return;
-
-        state.sharedFile = file;
-        const sizeMb = file.size / 1024 / 1024;
-        sharedFileChip.style.display = 'inline-flex';
-        sharedFileChip.textContent = `${file.name} (${sizeMb.toFixed(2)} MB)`;
-
-        showStatus('transform-status', '共有ソースの音声をデコード中...', 'info');
-
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                
-                state.audioCtx.decodeAudioData(e.target.result, (buffer) => {
-                    state.sharedAudioBuffer = buffer;
-                    updateAudioInfo('transform-info', file, buffer);
-                    document.getElementById('trim-end').value = Math.ceil(buffer.duration);
-                    showStatus('transform-status', '共有ソースの読み込みが完了しました！1番の再生ボタンで鳴らせます。', 'success');
-                }, (err) => {
-                    showStatus('transform-status', 'デコードに失敗しました。ファイル破損か非対応形式の可能性があります。', 'error');
-                });
-            } catch (err) {
-                showStatus('transform-status', '読み込みプロセスでエラーが発生しました。', 'error');
-            }
-        };
-        reader.readAsArrayBuffer(file);
-    });
-
-    // ファイル読み込みとデコードを確実にPromiseとして処理
-    function decodeFileAsync(file) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    state.audioCtx.decodeAudioData(e.target.result, (buffer) => {
-                        resolve(buffer);
-                    }, (err) => reject(err));
-                } catch(err) {
-                    reject(err);
-                }
-            };
-            reader.onerror = (err) => reject(err);
-            reader.readAsArrayBuffer(file);
-        });
-    }
-
-    // 各カードの個別ファイルまたは共通ソースを非同期解決
-    async function resolveAudioSourceAsync(inputId, statusId) {
-        ensureAudioContext();
-        const localInput = document.getElementById(inputId);
-        
-        if (localInput && localInput.files && localInput.files[0]) {
-            const file = localInput.files[0];
-            showStatus(statusId, '個別ファイルを読み込んでデコード中...', 'info');
-            try {
-                const buffer = await decodeFileAsync(file);
-                updateAudioInfo('transform-info', file, buffer);
-                return { buffer, file };
-            } catch (e) {
-                showStatus(statusId, '個別ファイルのデコードに失敗しました。', 'error');
-                return { buffer: null, file: null };
-            }
-        } 
-        
-        if (state.sharedAudioBuffer) {
-            return { buffer: state.sharedAudioBuffer, file: state.sharedFile };
-        }
-        
-        return { buffer: null, file: null };
-    }
-
-    function updateAudioInfo(infoId, file, buffer) {
-        const el = document.getElementById(infoId);
-        if(!el) return;
-        el.textContent = `[ファイル名]: ${file.name}\n[再生時間]: ${buffer.duration.toFixed(2)} 秒\n[サンプリングレート]: ${buffer.sampleRate} Hz\n[チャンネル数]: ${buffer.numberOfChannels}`;
-    }
-
+    // ---------- 基本ユーティリティ ----------
     function showStatus(id, message, type = 'info') {
-        const el = document.getElementById(id);
-        if(!el) return;
+        const el = $(id);
+        if (!el) return;
         el.textContent = message;
         el.className = `status show ${type}`;
     }
 
-    // リアルタイム波形ビジュアライザー
-    function startVisualizer(canvasId, sourceNode) {
-        if (!state.audioCtx) return;
-        
-        if (!state.analyzerNode) {
-            state.analyzerNode = state.audioCtx.createAnalyser();
-            state.analyzerNode.fftSize = 256;
-        }
-        sourceNode.connect(state.analyzerNode);
-
-        const canvas = document.getElementById(canvasId);
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        const bufferLength = state.analyzerNode.frequencyBinCount;
-        const dataArray = new Uint8Array(bufferLength);
-
-        if (state.animationFrameId) cancelAnimationFrame(state.animationFrameId);
-
-        function draw() {
-            state.animationFrameId = requestAnimationFrame(draw);
-            state.analyzerNode.getByteFrequencyData(dataArray);
-
-            ctx.fillStyle = '#020617';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            const barWidth = (canvas.width / bufferLength) * 1.4;
-            let barHeight;
-            let x = 0;
-
-            for (let i = 0; i < bufferLength; i++) {
-                barHeight = dataArray[i] / 1.2;
-                ctx.fillStyle = `rgb(${barHeight + 110}, 65, 240)`;
-                ctx.fillRect(x, canvas.height - barHeight, barWidth - 2, barHeight);
-                x += barWidth;
-            }
-
-            if (state.isPlaying && sourceNode.buffer) {
-                const current = state.audioCtx.currentTime - state.startTime;
-                const total = sourceNode.buffer.duration;
-                if (current <= total) {
-                    const timeEl = document.getElementById('time-display');
-                    if (timeEl) timeEl.textContent = `${formatTime(current)} / ${formatTime(total)}`;
-                } else {
-                    stopAllAudio();
-                }
-            }
-        }
-        draw();
-    }
-
     function formatTime(sec) {
-        if (sec < 0) sec = 0;
+        if (!isFinite(sec) || sec < 0) sec = 0;
         const m = Math.floor(sec / 60).toString().padStart(2, '0');
         const s = Math.floor(sec % 60).toString().padStart(2, '0');
         return `${m}:${s}`;
     }
 
-    // 秒数を「X時間X分X秒」形式の日本語テキストに変換するヘルパー
     function convertSecondsToJapaneseText(totalSeconds) {
-        if (isNaN(totalSeconds) || totalSeconds <= 0) return "0秒";
-        
+        if (isNaN(totalSeconds) || totalSeconds <= 0) return '変換：0秒';
         const hours = Math.floor(totalSeconds / 3600);
         const minutes = Math.floor((totalSeconds % 3600) / 60);
         const seconds = Math.floor(totalSeconds % 60);
-
-        let result = "";
+        let result = '';
         if (hours > 0) result += `${hours}時間`;
         if (minutes > 0 || hours > 0) result += `${minutes}分`;
         result += `${seconds}秒`;
-        
         return `変換：${result}`;
     }
 
-    // 分割設定UIの動的表示切り替えと日本語表記リアルタイム更新
-    const splitModeSelect = document.getElementById('export-split-mode');
-    const splitCountWrap = document.getElementById('split-count-wrap');
-    const splitSecondsWrap = document.getElementById('split-seconds-wrap');
-    const splitSecondsVal = document.getElementById('split-seconds-val');
-    const splitSecondsConverted = document.getElementById('split-seconds-converted');
+    function effectiveRate(speed, detune) {
+        return speed * Math.pow(2, (detune || 0) / 1200);
+    }
 
-    splitModeSelect.addEventListener('change', () => {
-        const mode = splitModeSelect.value;
-        splitCountWrap.style.display = (mode === 'count') ? 'block' : 'none';
-        splitSecondsWrap.style.display = (mode === 'seconds') ? 'block' : 'none';
-    });
+    function delayTailSeconds(delayVal) {
+        if (!delayVal || delayVal <= 0) return 0;
+        // フィードバックが十分小さくなるまでの残響時間（上限5秒）
+        const repeats = Math.log(0.01) / Math.log(Math.min(delayVal, 0.95));
+        return Math.min(5, 0.35 * Math.max(1, Math.ceil(repeats)));
+    }
 
-    splitSecondsVal.addEventListener('input', () => {
-        const sec = parseFloat(splitSecondsVal.value) || 0;
-        splitSecondsConverted.textContent = convertSecondsToJapaneseText(sec);
-    });
-
-    // 再生・停止基本処理
-    function playBuffer(buffer, canvasId, options = {}) {
-        stopAllAudio();
-        ensureAudioContext();
-
-        if (!state.audioCtx) return;
-
-        const source = state.audioCtx.createBufferSource();
-        source.buffer = buffer;
-
-        source.playbackRate.value = options.speed || 1;
-        source.detune.value = options.detune || 0;
-
-        let lastNode = source;
-
-        if (options.fxType && options.fxType !== 'none') {
-            const filter = state.audioCtx.createBiquadFilter();
-            if (options.fxType === 'lowpass') { filter.type = 'lowpass'; filter.frequency.value = 700; }
-            if (options.fxType === 'hipass') { filter.type = 'highpass'; filter.frequency.value = 2200; }
-            if (options.fxType === 'radio') { filter.type = 'bandpass'; filter.frequency.value = 1100; }
-            lastNode.connect(filter);
-            lastNode = filter;
+    async function ensureAudioContext() {
+        if (!state.audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) throw new Error('このブラウザはWeb Audioに対応していません。');
+            state.audioCtx = new AC();
         }
-
-        if (options.delayVal && options.delayVal > 0) {
-            const delay = state.audioCtx.createDelay();
-            delay.delayTime.value = 0.35;
-            const gain = state.audioCtx.createGain();
-            gain.gain.value = options.delayVal;
-
-            lastNode.connect(delay);
-            delay.connect(gain);
-            gain.connect(state.audioCtx.destination);
+        if (state.audioCtx.state === 'suspended') {
+            await state.audioCtx.resume();
         }
+        if (state.audioCtx.state !== 'running') {
+            throw new Error('オーディオを開始できませんでした。もう一度ボタンを押してください。');
+        }
+        return state.audioCtx;
+    }
 
+    function decodeArrayBuffer(ctx, arrayBuffer) {
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            const ok = (b) => { if (!settled) { settled = true; resolve(b); } };
+            const ng = (e) => { if (!settled) { settled = true; reject(e || new Error('decode failed')); } };
+            try {
+                const p = ctx.decodeAudioData(arrayBuffer, ok, ng);
+                if (p && typeof p.then === 'function') p.then(ok, ng);
+            } catch (e) { ng(e); }
+        });
+    }
+
+    async function decodeFile(file) {
+        const ctx = await ensureAudioContext();
+        let arrayBuffer;
+        if (file.arrayBuffer) {
+            arrayBuffer = await file.arrayBuffer();
+        } else {
+            arrayBuffer = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsArrayBuffer(file);
+            });
+        }
+        return decodeArrayBuffer(ctx, arrayBuffer);
+    }
+
+    function updateAudioInfo(file, buffer) {
+        const el = $('transform-info');
+        if (!el) return;
+        el.textContent = `[ファイル名]: ${file.name}\n[再生時間]: ${buffer.duration.toFixed(2)} 秒\n[サンプリングレート]: ${buffer.sampleRate} Hz\n[チャンネル数]: ${buffer.numberOfChannels}`;
+    }
+
+    // ---------- ソース管理 ----------
+    function updateSourceNotes() {
+        LOCAL_INPUTS.forEach((inputId) => {
+            const note = $(inputId + '-note');
+            if (!note) return;
+            const input = $(inputId);
+            if (input && input.files && input.files[0]) {
+                note.textContent = `使用する音声：個別ファイル「${input.files[0].name}」`;
+            } else if (state.sharedFile) {
+                note.textContent = `使用する音声：共有ソース「${state.sharedFile.name}」`;
+            } else {
+                note.textContent = '使用する音声：未選択（共有ソースか個別ファイルを選んでください）';
+            }
+        });
+    }
+
+    sharedAudioInput.addEventListener('change', async () => {
+        const file = sharedAudioInput.files[0];
+        if (!file) return;
+        const seq = ++state.sharedSeq;
+        showStatus('shared-status', `「${file.name}」をデコード中...`, 'info');
         try {
-            startVisualizer(canvasId, source);
-            lastNode.connect(state.audioCtx.destination);
-
-            const startSec = options.start || 0;
-            source.start(0, startSec);
-            
-            state.currentSourceNode = source;
-            state.startTime = state.audioCtx.currentTime - startSec;
-            state.isPlaying = true;
+            const buffer = await decodeFile(file);
+            if (seq !== state.sharedSeq) return; // 後から選んだファイルを優先
+            // 成功したときだけファイルとデータを一緒に差し替える
+            state.sharedFile = file;
+            state.sharedAudioBuffer = buffer;
+            state.paused = null;
+            const sizeMb = file.size / 1024 / 1024;
+            sharedFileChip.style.display = 'inline-flex';
+            sharedFileChip.textContent = `${file.name} (${sizeMb.toFixed(2)} MB)`;
+            updateAudioInfo(file, buffer);
+            updateSourceNotes();
+            showStatus('shared-status', '共有ソースの読み込みが完了しました。', 'success');
+            showStatus('transform-status', '共有ソースの読み込みが完了しました！再生ボタンで鳴らせます。', 'success');
         } catch (e) {
-            console.error("Error playing audio nodes:", e);
+            if (seq !== state.sharedSeq) return;
+            // 失敗時は前の共有ソースをそのまま残す
+            showStatus('shared-status', 'デコードに失敗しました。ファイル破損か非対応形式の可能性があります。前の共有ソースはそのまま残っています。', 'error');
+        }
+    });
+
+    $('shared-clear').addEventListener('click', () => {
+        state.sharedSeq++;
+        state.sharedFile = null;
+        state.sharedAudioBuffer = null;
+        sharedAudioInput.value = '';
+        sharedFileChip.style.display = 'none';
+        sharedFileChip.textContent = '';
+        updateSourceNotes();
+        showStatus('shared-status', '共有ソースを解除しました。', 'info');
+    });
+
+    LOCAL_INPUTS.forEach((inputId) => {
+        const input = $(inputId);
+        input.addEventListener('change', () => {
+            state.localCache.delete(inputId);
+            state.paused = null;
+            updateSourceNotes();
+        });
+    });
+
+    document.querySelectorAll('[data-clear-for]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const inputId = btn.dataset.clearFor;
+            $(inputId).value = '';
+            state.localCache.delete(inputId);
+            state.paused = null;
+            updateSourceNotes();
+        });
+    });
+
+    async function resolveAudioSource(inputId, statusId) {
+        const localInput = $(inputId);
+        if (localInput && localInput.files && localInput.files[0]) {
+            const file = localInput.files[0];
+            const cached = state.localCache.get(inputId);
+            if (cached && cached.file === file) {
+                return { buffer: cached.buffer, file, origin: 'local' };
+            }
+            showStatus(statusId, `個別ファイル「${file.name}」をデコード中...`, 'info');
+            const buffer = await decodeFile(file);
+            state.localCache.set(inputId, { file, buffer });
+            return { buffer, file, origin: 'local' };
+        }
+        if (state.sharedAudioBuffer && state.sharedFile) {
+            return { buffer: state.sharedAudioBuffer, file: state.sharedFile, origin: 'shared' };
+        }
+        return { buffer: null, file: null, origin: null };
+    }
+
+    // ---------- エフェクトチェーン（再生・書き出し共通） ----------
+    let distortionCurve = null;
+    let linearCurve = null;
+    function getDistortionCurve() {
+        if (!distortionCurve) {
+            const n = 1024;
+            distortionCurve = new Float32Array(n);
+            const k = 80;
+            for (let i = 0; i < n; i++) {
+                const x = (i * 2) / n - 1;
+                distortionCurve[i] = ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
+            }
+        }
+        return distortionCurve;
+    }
+    function getLinearCurve() {
+        if (!linearCurve) {
+            linearCurve = new Float32Array([-1, 1]);
+        }
+        return linearCurve;
+    }
+
+    function applyFxSettings(chain, settings) {
+        const fxType = settings.fxType || 'none';
+        const filter = chain.filter;
+        if (fxType === 'lowpass') { filter.type = 'lowpass'; filter.frequency.value = 700; filter.Q.value = 0.7; }
+        else if (fxType === 'hipass') { filter.type = 'highpass'; filter.frequency.value = 2200; filter.Q.value = 0.7; }
+        else if (fxType === 'radio') { filter.type = 'bandpass'; filter.frequency.value = 1100; filter.Q.value = 1; }
+        else { filter.type = 'allpass'; filter.frequency.value = 1000; filter.Q.value = 0.7; }
+
+        if (fxType === 'distortion') {
+            chain.shaper.curve = getDistortionCurve();
+            chain.dry.gain.value = 0.75;
+        } else {
+            chain.shaper.curve = getLinearCurve();
+            chain.dry.gain.value = 1;
+        }
+
+        const delayVal = settings.delayVal || 0;
+        chain.feedback.gain.value = delayVal;
+        chain.wet.gain.value = delayVal > 0 ? 0.45 : 0;
+    }
+
+    function buildChain(ctx, settings, channels) {
+        const filter = ctx.createBiquadFilter();
+        const shaper = ctx.createWaveShaper();
+        shaper.oversample = '4x';
+        const dry = ctx.createGain();
+        const delay = ctx.createDelay(1);
+        delay.delayTime.value = 0.35;
+        const feedback = ctx.createGain();
+        const wet = ctx.createGain();
+        const master = ctx.createGain();
+
+        [filter, shaper, dry, delay, feedback, wet, master].forEach((node) => {
+            if (channels && channels > 2) {
+                try {
+                    node.channelCount = channels;
+                    node.channelCountMode = 'explicit';
+                } catch (e) { /* 対応していない場合は既定のまま */ }
+            }
+        });
+
+        filter.connect(shaper);
+        shaper.connect(dry);
+        dry.connect(master);
+        shaper.connect(delay);
+        delay.connect(feedback);
+        feedback.connect(delay); // フィードバック回路
+        delay.connect(wet);
+        wet.connect(master);
+
+        const chain = { filter, shaper, dry, delay, feedback, wet, master,
+                        nodes: [filter, shaper, dry, delay, feedback, wet, master] };
+        applyFxSettings(chain, settings);
+        return chain;
+    }
+
+    // ---------- 再生 ----------
+    function positionOf(pb) {
+        if (!pb) return 0;
+        const pos = pb.anchorOffset + (state.audioCtx.currentTime - pb.anchorTime) * pb.rate;
+        return Math.min(pb.end, Math.max(pb.start, pos));
+    }
+
+    function updatePlayButton() {
+        const btn = $('transform-play');
+        if (state.current && state.current.kind === 'transform') {
+            btn.textContent = '一時停止';
+        } else if (state.paused) {
+            btn.textContent = '再生（続きから）';
+        } else {
+            btn.textContent = '再生 / 一時停止';
         }
     }
 
-    function stopAllAudio() {
-        if (state.currentSourceNode) {
-            try { state.currentSourceNode.stop(); } catch(e){}
-            try { state.currentSourceNode.disconnect(); } catch(e){}
-            state.currentSourceNode = null;
-        }
-        state.isPlaying = false;
+    function cleanupPlayback(pb) {
+        pb.nodes.forEach((node) => { try { node.disconnect(); } catch (e) {} });
         if (state.animationFrameId) {
             cancelAnimationFrame(state.animationFrameId);
             state.animationFrameId = null;
         }
+        if (state.current === pb) state.current = null;
+        updatePlayButton();
     }
 
-    // 1. 再生調整タブイベント
-    document.getElementById('transform-speed').addEventListener('input', (e) => {
-        document.getElementById('speed-val-display').textContent = `現在の速度: ${e.target.value}x`;
-        if (state.isPlaying && state.currentSourceNode) {
-            state.currentSourceNode.playbackRate.value = e.target.value;
-        }
-    });
+    function stopCurrent() {
+        const pb = state.current;
+        if (!pb) { updatePlayButton(); return; }
+        pb.manualStop = true;
+        try { pb.source.stop(); } catch (e) {}
+        cleanupPlayback(pb);
+    }
 
-    document.getElementById('transform-play').addEventListener('click', async () => {
-        ensureAudioContext();
-        if (state.isPlaying) {
-            stopAllAudio();
-            showStatus('transform-status', '再生を停止しました。');
-        } else {
-            try {
-                const { buffer, file } = await resolveAudioSourceAsync('transform-file', 'transform-status');
-                if (!buffer) {
-                    return showStatus('transform-status', '音声ソースがありません。上部の「共有音声ソース」にファイルをセットするか、このカードで直接選択してください。', 'error');
-                }
-                const speed = parseFloat(document.getElementById('transform-speed').value);
-                playBuffer(buffer, 'transform-canvas', { speed: speed });
-                showStatus('transform-status', '音声をデコード完了、再生中...', 'success');
-            } catch (err) {
-                showStatus('transform-status', '再生処理中にエラーが発生しました。', 'error');
+    function finishPlayback(pb) {
+        const kind = pb.kind;
+        cleanupPlayback(pb);
+        if (kind === 'transform') {
+            $('time-display').textContent = `${formatTime(pb.end)} / ${formatTime(pb.buffer.duration)}`;
+            showStatus('transform-status', '再生が終了しました。', 'success');
+        } else if (kind === 'fx') {
+            showStatus('fx-status', '再生が終了しました。', 'success');
+        } else if (kind === 'trim') {
+            showStatus('trim-status', '範囲プレビュー試聴が終了しました。', 'success');
+        }
+    }
+
+    async function playBuffer(buffer, canvasId, options) {
+        const ctx = await ensureAudioContext();
+        stopCurrent();
+
+        const start = options.start || 0;
+        const end = (options.end != null) ? options.end : buffer.duration;
+        const speed = options.speed || 1;
+        const detune = options.detune || 0;
+
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = speed;
+        source.detune.value = detune;
+
+        const chain = buildChain(ctx, options, buffer.numberOfChannels);
+        source.connect(chain.filter);
+
+        if (!state.analyserNode) {
+            state.analyserNode = ctx.createAnalyser();
+            state.analyserNode.fftSize = 256;
+            state.analyserNode.connect(ctx.destination);
+        }
+        chain.master.connect(state.analyserNode);
+
+        const pb = {
+            kind: options.kind,
+            buffer,
+            file: options.file || null,
+            canvasId,
+            source,
+            chain,
+            nodes: [source].concat(chain.nodes),
+            start,
+            end,
+            speed,
+            detune,
+            fxType: options.fxType || 'none',
+            delayVal: options.delayVal || 0,
+            rate: effectiveRate(speed, detune),
+            anchorTime: ctx.currentTime,
+            anchorOffset: start,
+            manualStop: false
+        };
+        state.current = pb;
+        source.onended = () => {
+            if (state.current === pb && !pb.manualStop) finishPlayback(pb);
+        };
+        source.start(0, start, Math.max(0.01, end - start));
+        updatePlayButton();
+        startVisualizer(pb);
+        return pb;
+    }
+
+    function startVisualizer(pb) {
+        const canvas = $(pb.canvasId);
+        if (!canvas || !state.analyserNode) return;
+        const ctx2d = canvas.getContext('2d');
+        const bufferLength = state.analyserNode.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+
+        function draw() {
+            if (state.current !== pb) return;
+            state.animationFrameId = requestAnimationFrame(draw);
+
+            // 表示サイズに合わせてキャンバスの実解像度を合わせる
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            const w = Math.max(50, Math.floor(canvas.clientWidth * dpr));
+            const h = Math.max(50, Math.floor(canvas.clientHeight * dpr));
+            if (canvas.width !== w || canvas.height !== h) {
+                canvas.width = w;
+                canvas.height = h;
+            }
+
+            state.analyserNode.getByteFrequencyData(dataArray);
+            ctx2d.fillStyle = '#020617';
+            ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+
+            const barWidth = canvas.width / bufferLength;
+            for (let i = 0; i < bufferLength; i++) {
+                const barHeight = (dataArray[i] / 255) * canvas.height;
+                const red = Math.min(255, Math.round(110 + (dataArray[i] / 255) * 145));
+                ctx2d.fillStyle = `rgb(${red}, 65, 240)`;
+                ctx2d.fillRect(i * barWidth, canvas.height - barHeight,
+                               Math.max(1, barWidth - 1), barHeight);
+            }
+
+            if (pb.kind === 'transform') {
+                $('time-display').textContent =
+                    `${formatTime(positionOf(pb))} / ${formatTime(pb.buffer.duration)}`;
             }
         }
+        draw();
+    }
+
+    // タブ切り替え（再生は止める）
+    navButtons.forEach((button) => button.addEventListener('click', () => {
+        state.requestSeq++;
+        stopCurrent();
+        navButtons.forEach((item) => item.classList.remove('active'));
+        button.classList.add('active');
+        panels.forEach((panel) => panel.classList.toggle('active', panel.dataset.panel === button.dataset.category));
+    }));
+
+    // ---------- 1. 再生調整 ----------
+    $('transform-speed').addEventListener('input', (e) => {
+        const speed = parseFloat(e.target.value);
+        $('speed-val-display').textContent = `現在の速度: ${speed.toFixed(1)}x`;
+        const pb = state.current;
+        if (pb && pb.kind === 'transform') {
+            pb.anchorOffset = positionOf(pb);
+            pb.anchorTime = state.audioCtx.currentTime;
+            pb.speed = speed;
+            pb.rate = effectiveRate(speed, pb.detune);
+            pb.source.playbackRate.value = speed;
+        }
+        if (state.paused) state.paused.options.speed = speed;
+        updateExportSummary();
     });
 
-    document.getElementById('transform-stop').addEventListener('click', () => {
-        stopAllAudio();
-        showStatus('transform-status', '再生を停止しました。');
-    });
-
-    // 2. 音質・エフェクトタブイベント
-    document.getElementById('fx-play').addEventListener('click', async () => {
-        ensureAudioContext();
+    $('transform-play').addEventListener('click', async () => {
+        // 再生中なら一時停止
+        if (state.current && state.current.kind === 'transform') {
+            const pb = state.current;
+            const offset = positionOf(pb);
+            state.paused = {
+                buffer: pb.buffer,
+                file: pb.file,
+                offset,
+                options: { kind: 'transform', speed: parseFloat($('transform-speed').value) || 1,
+                           start: pb.start, end: pb.end }
+            };
+            stopCurrent();
+            $('time-display').textContent = `${formatTime(offset)} / ${formatTime(pb.buffer.duration)}`;
+            showStatus('transform-status', `一時停止中（${formatTime(offset)} から再開できます）。`, 'info');
+            updatePlayButton();
+            return;
+        }
+        const seq = ++state.requestSeq;
         try {
-            const { buffer } = await resolveAudioSourceAsync('compress-file', 'transform-status');
-            if (!buffer) return alert('音声ソースが読み込まれていません。');
-            
-            const fxType = document.getElementById('fx-type').value;
-            const delayVal = parseFloat(document.getElementById('fx-delay').value);
-            const detune = parseInt(document.getElementById('fx-detune').value);
-
-            playBuffer(buffer, 'transform-canvas', {
-                fxType: fxType,
-                delayVal: delayVal,
-                detune: detune
-            });
+            await ensureAudioContext();
+            if (state.paused) {
+                const paused = state.paused;
+                state.paused = null;
+                const options = Object.assign({}, paused.options, {
+                    start: paused.offset,
+                    speed: parseFloat($('transform-speed').value) || 1,
+                    file: paused.file
+                });
+                await playBuffer(paused.buffer, 'transform-canvas', options);
+                showStatus('transform-status', '続きから再生中...', 'success');
+                return;
+            }
+            const { buffer, file } = await resolveAudioSource('transform-file', 'transform-status');
+            if (seq !== state.requestSeq) return;
+            if (!buffer) {
+                return showStatus('transform-status', '音声ソースがありません。上部の「共有音声ソース」にファイルをセットするか、このカードで直接選択してください。', 'error');
+            }
+            updateAudioInfo(file, buffer);
+            const speed = parseFloat($('transform-speed').value) || 1;
+            await playBuffer(buffer, 'transform-canvas', { kind: 'transform', speed, file });
+            showStatus('transform-status', `再生中：「${file.name}」`, 'success');
         } catch (err) {
-            alert('エフェクト再生に失敗しました。');
+            if (seq !== state.requestSeq) return;
+            showStatus('transform-status', `再生できませんでした：${err.message || 'デコード失敗の可能性があります。'}`, 'error');
         }
     });
-    document.getElementById('fx-stop').addEventListener('click', stopAllAudio);
 
-    // 3. トリミング・カットイベント
-    document.getElementById('trim-play').addEventListener('click', async () => {
-        ensureAudioContext();
+    $('transform-stop').addEventListener('click', () => {
+        state.requestSeq++;
+        state.paused = null;
+        stopCurrent();
+        $('time-display').textContent = '00:00 / 00:00';
+        showStatus('transform-status', '再生を停止しました。', 'info');
+        updatePlayButton();
+    });
+
+    // ---------- 2. エフェクト ----------
+    function currentFxSettings() {
+        return {
+            fxType: $('fx-type').value,
+            delayVal: parseFloat($('fx-delay').value) || 0,
+            detune: parseInt($('fx-detune').value, 10) || 0
+        };
+    }
+
+    function applyLiveFx() {
+        const pb = state.current;
+        if (!pb || pb.kind !== 'fx') return;
+        const settings = currentFxSettings();
+        // ピッチ変更は速度も変わるので、現在位置を確定してから反映する
+        pb.anchorOffset = positionOf(pb);
+        pb.anchorTime = state.audioCtx.currentTime;
+        pb.detune = settings.detune;
+        pb.rate = effectiveRate(pb.speed, settings.detune);
+        pb.source.detune.value = settings.detune;
+        pb.fxType = settings.fxType;
+        pb.delayVal = settings.delayVal;
+        applyFxSettings(pb.chain, settings);
+    }
+    ['fx-type', 'fx-delay', 'fx-detune'].forEach((id) => {
+        $(id).addEventListener('input', () => { applyLiveFx(); updateExportSummary(); });
+        $(id).addEventListener('change', () => { applyLiveFx(); updateExportSummary(); });
+    });
+
+    $('fx-play').addEventListener('click', async () => {
+        const seq = ++state.requestSeq;
         try {
-            const { buffer } = await resolveAudioSourceAsync('filter-file', 'trim-status');
+            await ensureAudioContext();
+            const { buffer, file } = await resolveAudioSource('compress-file', 'fx-status');
+            if (seq !== state.requestSeq) return;
+            if (!buffer) return showStatus('fx-status', '音声ソースが読み込まれていません。共有ソースか個別ファイルを選んでください。', 'error');
+            const settings = currentFxSettings();
+            await playBuffer(buffer, 'fx-canvas', Object.assign({ kind: 'fx', speed: 1, file }, settings));
+            showStatus('fx-status', `効果付きで再生中：「${file.name}」（スライダーは再生中も効きます）`, 'success');
+        } catch (err) {
+            if (seq !== state.requestSeq) return;
+            showStatus('fx-status', `エフェクト再生に失敗しました：${err.message || ''}`, 'error');
+        }
+    });
+    $('fx-stop').addEventListener('click', () => {
+        state.requestSeq++;
+        stopCurrent();
+        showStatus('fx-status', '再生を停止しました。', 'info');
+    });
+
+    // ---------- 3. トリミング ----------
+    function getTrimRange(buffer) {
+        const startRaw = $('trim-start').value.trim();
+        const endRaw = $('trim-end').value.trim();
+        const start = startRaw === '' ? 0 : Number(startRaw);
+        let end = (endRaw === '' || Number(endRaw) === 0) ? buffer.duration : Number(endRaw);
+        if (!isFinite(start) || start < 0) return { error: '開始時間は0以上の数値を指定してください。' };
+        if (!isFinite(end) || end < 0) return { error: '終了時間は0以上の数値を指定してください（0で末尾まで）。' };
+        if (start >= buffer.duration) return { error: `開始時間が曲の長さ（${buffer.duration.toFixed(2)}秒）以上です。` };
+        if (end > buffer.duration) end = buffer.duration;
+        if (end <= start) return { error: '終了時間は開始時間より後にしてください。' };
+        return { start, end };
+    }
+
+    $('trim-play').addEventListener('click', async () => {
+        const seq = ++state.requestSeq;
+        try {
+            await ensureAudioContext();
+            const { buffer, file } = await resolveAudioSource('filter-file', 'trim-status');
+            if (seq !== state.requestSeq) return;
+            if (!buffer) return showStatus('trim-status', '音声ソースが見つかりません。共有ソースか個別ファイルを選んでください。', 'error');
+            const range = getTrimRange(buffer);
+            if (range.error) return showStatus('trim-status', range.error, 'error');
+            await playBuffer(buffer, 'filter-canvas',
+                { kind: 'trim', speed: 1, start: range.start, end: range.end, file });
+            showStatus('trim-status', `区間再生中: ${range.start}秒 〜 ${range.end.toFixed(2)}秒`, 'info');
+        } catch (err) {
+            if (seq !== state.requestSeq) return;
+            showStatus('trim-status', `トリミング再生に失敗しました：${err.message || ''}`, 'error');
+        }
+    });
+    $('trim-stop').addEventListener('click', () => {
+        state.requestSeq++;
+        stopCurrent();
+        showStatus('trim-status', '再生を停止しました。', 'info');
+    });
+    $('trim-reset').addEventListener('click', () => {
+        $('trim-start').value = '0';
+        $('trim-end').value = '0';
+        updateExportSummary();
+        showStatus('trim-status', '範囲をリセットしました（全体が対象になります）。', 'info');
+    });
+    $('trim-silence').addEventListener('click', async () => {
+        const seq = ++state.requestSeq;
+        try {
+            await ensureAudioContext();
+            const { buffer } = await resolveAudioSource('filter-file', 'trim-status');
+            if (seq !== state.requestSeq) return;
             if (!buffer) return showStatus('trim-status', '音声ソースが見つかりません。', 'error');
-            
-            const start = parseFloat(document.getElementById('trim-start').value) || 0;
-            let end = parseFloat(document.getElementById('trim-end').value) || buffer.duration;
-            if (end > buffer.duration || end === 0) end = buffer.duration;
-
-            showStatus('trim-status', `区間再生中: ${start}秒 〜 ${end}秒`, 'info');
-            playBuffer(buffer, 'filter-canvas', { start: start });
-
-            const duration = end - start;
-            setTimeout(() => {
-                if (state.isPlaying) {
-                    stopAllAudio();
-                    showStatus('trim-status', '範囲プレビュー試聴が終了しました。', 'success');
+            showStatus('trim-status', '無音部分を検出中...', 'info');
+            await new Promise((r) => setTimeout(r, 30));
+            const threshold = 0.003; // 約-50dB
+            const channels = [];
+            for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
+            let first = -1;
+            let last = -1;
+            for (let i = 0; i < buffer.length; i++) {
+                let loud = false;
+                for (let c = 0; c < channels.length; c++) {
+                    if (Math.abs(channels[c][i]) > threshold) { loud = true; break; }
                 }
-            }, duration * 1000);
+                if (loud) { if (first < 0) first = i; last = i; }
+            }
+            if (first < 0) return showStatus('trim-status', '音が検出できませんでした（全体がほぼ無音です）。', 'error');
+            const startSec = Math.max(0, first / buffer.sampleRate - 0.05);
+            const endSec = Math.min(buffer.duration, (last + 1) / buffer.sampleRate + 0.05);
+            $('trim-start').value = startSec.toFixed(2);
+            $('trim-end').value = endSec.toFixed(2);
+            updateExportSummary();
+            showStatus('trim-status',
+                `無音を除いた範囲を設定しました：${startSec.toFixed(2)}秒 〜 ${endSec.toFixed(2)}秒`, 'success');
         } catch (err) {
-            showStatus('trim-status', 'トリミング再生に失敗しました。', 'error');
+            if (seq !== state.requestSeq) return;
+            showStatus('trim-status', `無音検出に失敗しました：${err.message || ''}`, 'error');
         }
     });
-    document.getElementById('trim-stop').addEventListener('click', stopAllAudio);
+    ['trim-start', 'trim-end'].forEach((id) => $(id).addEventListener('input', updateExportSummary));
 
+    // ---------- 分割設定UI ----------
+    const splitModeSelect = $('export-split-mode');
+    function updateSplitUI() {
+        const mode = splitModeSelect.value;
+        $('split-count-wrap').style.display = (mode === 'count') ? 'block' : 'none';
+        $('split-seconds-wrap').style.display = (mode === 'seconds') ? 'block' : 'none';
+        updateExportSummary();
+    }
+    splitModeSelect.addEventListener('change', updateSplitUI);
+    $('split-seconds-val').addEventListener('input', (e) => {
+        $('split-seconds-converted').textContent =
+            convertSecondsToJapaneseText(parseFloat(e.target.value) || 0);
+        updateExportSummary();
+    });
+    $('split-count-val').addEventListener('input', updateExportSummary);
+    $('export-format').addEventListener('change', updateExportSummary);
 
-    // 4. 加工付き音声マスター出力 & マルチ分割エクスポート（WAV / MP3 両対応・自動ZIP化対応）
-    document.getElementById('export-wav').addEventListener('click', async () => {
-        ensureAudioContext();
+    function updateExportSummary() {
+        const el = $('export-summary');
+        if (!el) return;
+        const speed = parseFloat($('transform-speed').value) || 1;
+        const settings = currentFxSettings();
+        const fxNames = { none: 'なし', lowpass: 'ローパス', hipass: 'ハイパス',
+                          radio: 'ラジオ・電話風', distortion: 'ディストーション' };
+        const start = $('trim-start').value || '0';
+        const end = $('trim-end').value;
+        const rangeText = `${start}秒 〜 ${(end === '' || Number(end) === 0) ? '末尾' : end + '秒'}`;
+        el.textContent = `書き出しに適用される設定：速度 ${speed.toFixed(1)}倍 / エフェクト ${fxNames[settings.fxType]} / ` +
+            `ディレイ ${settings.delayVal} / ピッチ ${settings.detune}cent / 範囲 ${rangeText}`;
+    }
+
+    // ---------- 4. 書き出し ----------
+    function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    function baseNameOf(file) {
+        const name = (file && file.name) ? file.name : 'audio';
+        const stripped = name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]/g, '_').trim();
+        return stripped || 'audio';
+    }
+
+    const MP3_SAMPLE_RATES = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000];
+    function mp3SampleRateFor(rate) {
+        if (MP3_SAMPLE_RATES.includes(rate)) return rate;
+        if (rate > 48000) return 48000;
+        // 近い対応レートへ寄せる
+        return MP3_SAMPLE_RATES.reduce((best, r) =>
+            Math.abs(r - rate) < Math.abs(best - rate) ? r : best, 44100);
+    }
+
+    $('export-wav').addEventListener('click', async () => {
+        if (state.exporting) return;
+        const exportBtn = $('export-wav');
         try {
-            const { buffer, file } = await resolveAudioSourceAsync('bulk-file', 'export-status');
-            if (!buffer) return showStatus('export-status', '書き出す音声データがありません。', 'error');
-            
-            // 選択された出力フォーマット (wav / mp3)
-            const exportFormat = document.getElementById('export-format').value;
-
-            // 各種エフェクト・速度パラメータの抽出
-            const speed = parseFloat(document.getElementById('transform-speed').value) || 1;
-            const detune = parseInt(document.getElementById('fx-detune').value) || 0;
-            const fxType = document.getElementById('fx-type').value;
-
-            // 3番タブで定義された大元のトリミング時間
-            const baseStartSec = parseFloat(document.getElementById('trim-start').value) || 0;
-            let baseEndSec = parseFloat(document.getElementById('trim-end').value) || buffer.duration;
-            if (baseEndSec > buffer.duration || baseEndSec === 0) baseEndSec = buffer.duration;
-
-            const totalDuration = baseEndSec - baseStartSec;
-            if (totalDuration <= 0) return showStatus('export-status', 'トリミングの対象範囲が正しくありません。', 'error');
-
+            await ensureAudioContext();
+            const exportFormat = $('export-format').value;
             const splitMode = splitModeSelect.value;
-            let chunks = []; // 各要素: { start, duration, index }
 
-            // 分割スケジュールの算出
+            // 必要なライブラリが読み込めているか先に確認する
+            if (exportFormat === 'mp3' && typeof lamejs === 'undefined') {
+                return showStatus('export-status', 'MP3変換ライブラリ（lamejs）を読み込めていません。ネット接続を確認するか、WAVで書き出してください。', 'error');
+            }
+            if (splitMode !== 'none' && typeof JSZip === 'undefined') {
+                return showStatus('export-status', 'ZIPライブラリ（JSZip）を読み込めていません。ネット接続を確認するか、分割なしで書き出してください。', 'error');
+            }
+
+            const { buffer, file } = await resolveAudioSource('bulk-file', 'export-status');
+            if (!buffer) return showStatus('export-status', '書き出す音声データがありません。共有ソースか個別ファイルを選んでください。', 'error');
+
+            const speed = parseFloat($('transform-speed').value) || 1;
+            const settings = currentFxSettings();
+            const rate = effectiveRate(speed, settings.detune);
+
+            const range = getTrimRange(buffer);
+            if (range.error) return showStatus('export-status', range.error, 'error');
+            const baseStart = range.start;
+            const baseEnd = range.end;
+            const totalDuration = baseEnd - baseStart;
+
+            // 分割スケジュール（元の音声の時間軸で区切る）
+            let chunks = [];
             if (splitMode === 'none') {
-                chunks.push({ start: baseStartSec, duration: totalDuration, index: null });
+                chunks.push({ start: baseStart, duration: totalDuration, index: null });
             } else if (splitMode === 'count') {
-                const count = parseInt(document.getElementById('split-count-val').value) || 2;
+                const count = Number($('split-count-val').value);
+                if (!Number.isInteger(count) || count < 2 || count > 100) {
+                    return showStatus('export-status', '分割数は2〜100の整数で指定してください。', 'error');
+                }
                 const chunkLen = totalDuration / count;
                 for (let i = 0; i < count; i++) {
-                    chunks.push({
-                        start: baseStartSec + (i * chunkLen),
-                        duration: chunkLen,
-                        index: i + 1
-                    });
+                    chunks.push({ start: baseStart + i * chunkLen, duration: chunkLen, index: i + 1 });
                 }
             } else if (splitMode === 'seconds') {
-                const interval = parseFloat(document.getElementById('split-seconds-val').value) || 30;
-                if (interval <= 0) return showStatus('export-status', '分割秒数は0より大きい値を指定してください。', 'error');
-                
-                let currentPos = baseStartSec;
-                let idx = 1;
-                while (currentPos < baseEndSec) {
-                    let remains = baseEndSec - currentPos;
-                    let chunkLen = remains > interval ? interval : remains;
-                    chunks.push({
-                        start: currentPos,
-                        duration: chunkLen,
-                        index: idx
-                    });
-                    currentPos += interval;
-                    idx++;
+                const interval = Number($('split-seconds-val').value);
+                if (!isFinite(interval) || interval < 0.05) {
+                    return showStatus('export-status', '分割間隔は0.05秒以上で指定してください。', 'error');
+                }
+                if (interval >= totalDuration) {
+                    return showStatus('export-status', '分割間隔が対象範囲全体以上です。もっと小さい間隔を指定するか、分割なしにしてください。', 'error');
+                }
+                const count = Math.ceil(totalDuration / interval - 1e-9);
+                if (count > MAX_SPLIT_CHUNKS) {
+                    return showStatus('export-status', `分割数が多すぎます（${count}個）。上限は${MAX_SPLIT_CHUNKS}個です。間隔を大きくしてください。`, 'error');
+                }
+                for (let i = 0; i < count; i++) {
+                    const s = baseStart + i * interval;
+                    chunks.push({ start: s, duration: Math.min(interval, baseEnd - s), index: i + 1 });
                 }
             }
 
+            state.exporting = true;
+            exportBtn.disabled = true;
             const totalChunks = chunks.length;
             const maxDigits = String(totalChunks).length;
-            const baseName = file.name.split('.')[0] || 'audio';
-            
-            // 分割モードがある場合はJSZipインスタンスを作成
-            const useZip = (splitMode !== 'none');
-            let zip = null;
-            if (useZip) {
-                zip = new JSZip();
-            }
+            const baseName = baseNameOf(file);
+            const useZip = splitMode !== 'none';
+            const zip = useZip ? new JSZip() : null;
 
-            showStatus('export-status', `ブラウザ内レンダリングを開始します（全 ${totalChunks} ファイル / フォーマット: ${exportFormat.toUpperCase()}）...`, 'info');
+            // MP3はモノラル/ステレオ＋対応サンプリングレートに寄せる。WAVは元のチャンネル数を保つ
+            const renderChannels = exportFormat === 'mp3'
+                ? Math.min(2, buffer.numberOfChannels)
+                : buffer.numberOfChannels;
+            const renderSampleRate = exportFormat === 'mp3'
+                ? mp3SampleRateFor(buffer.sampleRate)
+                : buffer.sampleRate;
 
-            // 各チャンクを同期・レンダリングループ処理
+            const tail = delayTailSeconds(settings.delayVal);
+            const prerollMax = tail * rate; // 前の音の残響を拾うための先読み（元時間軸）
+
+            showStatus('export-status',
+                `レンダリングを開始します（全 ${totalChunks} ファイル / ${exportFormat.toUpperCase()} / 速度 ${speed.toFixed(1)}倍・ピッチ ${settings.detune}cent・ディレイ ${settings.delayVal}）...`, 'info');
+
             for (let i = 0; i < totalChunks; i++) {
                 const chunk = chunks[i];
-                const currentNum = i + 1;
-                showStatus('export-status', `処理中 (${currentNum}/${totalChunks}): 音声を生成中...`, 'info');
+                const isLast = i === totalChunks - 1;
+                showStatus('export-status', `処理中 (${i + 1}/${totalChunks}): 音声を生成中...`, 'info');
 
-                const sampleRate = buffer.sampleRate;
-                const numChannels = buffer.numberOfChannels;
-                const offlineCtx = new OfflineAudioContext(numChannels, sampleRate * chunk.duration, sampleRate);
-
+                const preroll = Math.min(chunk.start - baseStart, prerollMax);
+                const chunkTail = isLast ? tail : 0;
+                const renderSeconds = (preroll + chunk.duration) / rate + chunkTail;
+                const frames = Math.ceil(renderSampleRate * renderSeconds);
+                if (frames > MAX_RENDER_FRAMES) {
+                    throw new Error('対象が長すぎてメモリ不足の恐れがあります。トリミング範囲を短くするか、分割してください。');
+                }
+                const offlineCtx = new OfflineAudioContext(renderChannels, Math.max(1, frames), renderSampleRate);
                 const bufferSource = offlineCtx.createBufferSource();
                 bufferSource.buffer = buffer;
                 bufferSource.playbackRate.value = speed;
-                bufferSource.detune.value = detune;
+                bufferSource.detune.value = settings.detune;
+                const chain = buildChain(offlineCtx, settings, renderChannels);
+                bufferSource.connect(chain.filter);
+                chain.master.connect(offlineCtx.destination);
+                bufferSource.start(0, chunk.start - preroll, preroll + chunk.duration);
 
-                let lastNode = bufferSource;
+                const rendered = await offlineCtx.startRendering();
 
-                if (fxType !== 'none') {
-                    const filter = offlineCtx.createBiquadFilter();
-                    if (fxType === 'lowpass') { filter.type = 'lowpass'; filter.frequency.value = 700; }
-                    if (fxType === 'hipass') { filter.type = 'highpass'; filter.frequency.value = 2200; }
-                    if (fxType === 'radio') { filter.type = 'bandpass'; filter.frequency.value = 1100; }
-                    lastNode.connect(filter);
-                    lastNode = filter;
+                // 先読み分を捨てて、本来の区間だけ切り出す
+                const sliceStart = Math.min(rendered.length, Math.round((preroll / rate) * renderSampleRate));
+                const sliceLength = Math.round((chunk.duration / rate + chunkTail) * renderSampleRate);
+                const sliceEnd = Math.min(rendered.length, sliceStart + Math.max(1, sliceLength));
+                const channelArrays = [];
+                for (let c = 0; c < rendered.numberOfChannels; c++) {
+                    channelArrays.push(rendered.getChannelData(c).subarray(sliceStart, sliceEnd));
                 }
 
-                lastNode.connect(offlineCtx.destination);
-                bufferSource.start(0, chunk.start, chunk.duration);
-
-                // レンダリング完了を待機
-                const renderedBuffer = await offlineCtx.startRendering();
-                
                 let finalBlob;
                 if (exportFormat === 'mp3') {
-                    showStatus('export-status', `処理中 (${currentNum}/${totalChunks}): MP3へローカル計算圧縮中（数秒〜数十秒かかります）...`, 'info');
-                    finalBlob = encodeMP3(renderedBuffer);
+                    finalBlob = await encodeMP3(channelArrays, renderSampleRate, (pct) => {
+                        showStatus('export-status',
+                            `処理中 (${i + 1}/${totalChunks}): MP3へ圧縮中... ${pct}%`, 'info');
+                    });
                 } else {
-                    finalBlob = encodeWAV(renderedBuffer);
+                    finalBlob = encodeWAV(channelArrays, renderSampleRate);
                 }
 
-                // 連番文字列の作成（総ファイル数の桁数に合わせて0埋め）
                 let subSuffix = '';
                 if (chunk.index !== null) {
-                    const zeroPaddedIndex = String(chunk.index).padStart(maxDigits, '0');
-                    subSuffix = `_${zeroPaddedIndex}`;
+                    subSuffix = `_${String(chunk.index).padStart(maxDigits, '0')}`;
                 }
                 const outputFileName = `edited_${baseName}${subSuffix}.${exportFormat}`;
-
                 if (useZip) {
-                    // ZIPモードの場合はファイルをZIP内に追加
                     zip.file(outputFileName, finalBlob);
                 } else {
-                    // 単発出力モードの場合は即時ダウンロード
-                    const url = URL.createObjectURL(finalBlob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = outputFileName;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    URL.revokeObjectURL(url);
+                    downloadBlob(finalBlob, outputFileName);
                 }
-
-                // 画面のフリーズ防止にわずかな猶予を持たせる
-                await new Promise(r => setTimeout(r, 50));
+                await new Promise((r) => setTimeout(r, 30));
             }
 
-            // ZIP圧縮して出力する処理
             if (useZip) {
-                showStatus('export-status', `すべての音声データを1つのZIPファイルに圧縮してまとめています...`, 'info');
-                const zipBlob = await zip.generateAsync({ type: 'blob' });
-                const zipUrl = URL.createObjectURL(zipBlob);
-                
-                const a = document.createElement('a');
-                a.href = zipUrl;
-                a.download = `edited_${baseName}.zip`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(zipUrl);
-
-                showStatus('export-status', `完了！ すべての加工済み音声ファイル (${totalChunks}本) を1つのZIPファイルにまとめて安全に保存しました！`, 'success');
+                showStatus('export-status', 'ZIPにまとめています...', 'info');
+                const zipBlob = await zip.generateAsync({ type: 'blob' }, (meta) => {
+                    showStatus('export-status', `ZIPにまとめています... ${Math.round(meta.percent)}%`, 'info');
+                });
+                downloadBlob(zipBlob, `edited_${baseName}.zip`);
+                showStatus('export-status', `完了！ 加工済み音声ファイル (${totalChunks}本) をZIPにまとめて保存しました。`, 'success');
             } else {
                 showStatus('export-status', `完了！ 加工済み音声ファイルを ${exportFormat.toUpperCase()} 形式で保存しました。`, 'success');
             }
-
         } catch (err) {
             console.error(err);
-            showStatus('export-status', 'マスター書き出し・変換処理中にエラーが発生しました。', 'error');
+            showStatus('export-status', `書き出しに失敗しました：${err.message || '変換処理中のエラーです。'}`, 'error');
+        } finally {
+            state.exporting = false;
+            exportBtn.disabled = false;
         }
     });
 
-    // AudioBufferをローカル上でMP3(128kbps)へエンコードする関数
-    function encodeMP3(audioBuffer) {
-        const channels = audioBuffer.numberOfChannels;
-        const sampleRate = audioBuffer.sampleRate;
-        
-        const mp3encoder = new lamejs.Mp3Encoder(channels, sampleRate, 128);
+    // AudioBuffer相当（チャンネル配列）をMP3(128kbps)へ。画面が固まらないよう少しずつ処理する
+    async function encodeMP3(channelArrays, sampleRate, onProgress) {
+        const channels = Math.min(2, channelArrays.length);
+        const encoder = new lamejs.Mp3Encoder(channels, sampleRate, 128);
         const mp3Data = [];
+        const left = channelArrays[0];
+        const right = channels > 1 ? channelArrays[1] : null;
+        const sampleLength = left.length;
+        const block = 1152;
+        let blockCount = 0;
 
-        const leftData = audioBuffer.getChannelData(0);
-        const rightData = channels > 1 ? audioBuffer.getChannelData(1) : leftData;
-
-        const sampleLength = leftData.length;
-        const leftInt16 = new Int16Array(sampleLength);
-        const rightInt16 = new Int16Array(sampleLength);
-
-        for (let i = 0; i < sampleLength; i++) {
-            let sL = Math.max(-1, Math.min(1, leftData[i]));
-            leftInt16[i] = sL < 0 ? sL * 0x8000 : sL * 0x7FFF;
-
-            let sR = Math.max(-1, Math.min(1, rightData[i]));
-            rightInt16[i] = sR < 0 ? sR * 0x8000 : sR * 0x7FFF;
+        function toInt16(floats, from, to) {
+            const out = new Int16Array(to - from);
+            for (let i = from; i < to; i++) {
+                const s = Math.max(-1, Math.min(1, floats[i]));
+                out[i - from] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+            return out;
         }
 
-        const bufferSize = 1152;
-        for (let i = 0; i < sampleLength; i += bufferSize) {
-            const leftChunk = leftInt16.subarray(i, i + bufferSize);
-            const rightChunk = rightInt16.subarray(i, i + bufferSize);
-            
-            const mp3buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
-            if (mp3buf.length > 0) {
-                mp3Data.push(new Uint8Array(mp3buf));
+        for (let i = 0; i < sampleLength; i += block) {
+            const end = Math.min(sampleLength, i + block);
+            const leftChunk = toInt16(left, i, end);
+            const mp3buf = right
+                ? encoder.encodeBuffer(leftChunk, toInt16(right, i, end))
+                : encoder.encodeBuffer(leftChunk);
+            if (mp3buf.length > 0) mp3Data.push(new Uint8Array(mp3buf));
+            blockCount++;
+            if (blockCount % 100 === 0) {
+                if (onProgress) onProgress(Math.min(99, Math.floor((i / sampleLength) * 100)));
+                await new Promise((r) => setTimeout(r, 0));
             }
         }
-
-        const mp3buf = mp3encoder.flush();
-        if (mp3buf.length > 0) {
-            mp3Data.push(new Uint8Array(mp3buf));
-        }
-
+        const flushed = encoder.flush();
+        if (flushed.length > 0) mp3Data.push(new Uint8Array(flushed));
+        if (onProgress) onProgress(100);
         return new Blob(mp3Data, { type: 'audio/mp3' });
     }
 
-    // WAVエンコード関数
-    function encodeWAV(buffer) {
-        let numOfChan = buffer.numberOfChannels,
-            length = buffer.length * numOfChan * 2 + 44,
-            bufferArr = new ArrayBuffer(length),
-            view = new DataView(bufferArr),
-            channels = [], i, sample, offset = 0, pos = 0;
-
-        function setUint16(data) { view.setUint16(pos, data, true); pos += 2; }
-        function setUint32(data) { view.setUint32(pos, data, true); pos += 4; }
+    // チャンネル配列を16bit PCM WAVへ
+    function encodeWAV(channelArrays, sampleRate) {
+        const numChannels = channelArrays.length;
+        const frameCount = channelArrays[0].length;
+        const length = 44 + frameCount * numChannels * 2;
+        if (length > 0xFFFFFFFF) {
+            throw new Error('WAVの上限（4GB）を超えています。範囲を短くするか分割してください。');
+        }
+        const arrayBuffer = new ArrayBuffer(length);
+        const view = new DataView(arrayBuffer);
+        let pos = 0;
+        const setUint16 = (d) => { view.setUint16(pos, d, true); pos += 2; };
+        const setUint32 = (d) => { view.setUint32(pos, d, true); pos += 4; };
 
         setUint32(0x46464952); // "RIFF"
         setUint32(length - 8);
         setUint32(0x45564157); // "WAVE"
         setUint32(0x20746d66); // "fmt "
-        setUint32(16); 
+        setUint32(16);
         setUint16(1); // PCM
-        setUint16(numOfChan);
-        setUint32(buffer.sampleRate);
-        setUint32(buffer.sampleRate * numOfChan * 2); 
-        setUint16(numOfChan * 2); 
-        setUint16(16); // 16bit
+        setUint16(numChannels);
+        setUint32(sampleRate);
+        setUint32(sampleRate * numChannels * 2);
+        setUint16(numChannels * 2);
+        setUint16(16);
         setUint32(0x61746164); // "data"
-        setUint32(length - pos - 4);
+        setUint32(length - 44);
 
-        for(i = 0; i < buffer.numberOfChannels; i++) channels.push(buffer.getChannelData(i));
-
-        while(pos < length) {
-            for(i = 0; i < numOfChan; i++) {
-                sample = Math.max(-1, Math.min(1, channels[i][offset]));
+        for (let i = 0; i < frameCount; i++) {
+            for (let c = 0; c < numChannels; c++) {
+                let sample = Math.max(-1, Math.min(1, channelArrays[c][i]));
                 sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
                 view.setInt16(pos, sample, true);
                 pos += 2;
             }
-            offset++;
         }
-        return new Blob([bufferArr], { type: 'audio/wav' });
+        return new Blob([arrayBuffer], { type: 'audio/wav' });
     }
+
+    // 初期表示
+    updateSourceNotes();
+    updateSplitUI();
+    updateExportSummary();
+    $('split-seconds-converted').textContent =
+        convertSecondsToJapaneseText(parseFloat($('split-seconds-val').value) || 0);
 </script>
 </body>
 </html>

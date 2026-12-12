@@ -451,6 +451,27 @@
             background: rgba(255,255,255,0.12);
         }
 
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .clear-local {
+            display: none;
+            margin-top: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--line);
+            color: var(--muted);
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .clear-local:hover { background: rgba(255,255,255,0.12); }
+
         @media (max-width: 1180px) {
             .hero, .body-grid, .cards, .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
@@ -474,11 +495,11 @@
             <div class="eyebrow">VIDEO WORKBENCH</div>
             <h1>動画のトリミング・マルチ分割・素材抽出ワークベンチ</h1>
             <p class="lead">
-                お手持ちの動画ファイル（MP4 / WebM / MOV等）を読み込み、再生速度変更や精密なコマ送り確認、指定区間のトリミング、さらに「音声の抽出」や「静止画連番の書き出し」まで、サーバーを一切介さず安全なローカル環境で自動処理します。
+                ブラウザで再生できる動画ファイル（MP4 / WebM等）を読み込み、再生速度変更やコマ送り確認、指定区間のトリミング、さらに「音声の抽出」や「静止画連番の書き出し」まで、サーバーを介さずローカル環境で処理します。動画の切り出しは実時間再生して録画する方式のため、区間の長さだけ時間がかかります。
             </p>
             <div class="hero-grid">
                 <div class="mini"><strong>共有動画ソース</strong><span>動画を1つセットするだけで、トリミング、音声分離、静止画切り出しの全機能を共通で利用できます。</span></div>
-                <div class="mini"><strong>精密フレーム制御</strong><span>1フレーム単位 of コマ送り・コマ戻しに対応し、切り出したい瞬間を1ミリ秒まで逃さず捉えます。</span></div>
+                <div class="mini"><strong>精密フレーム制御</strong><span>0.03秒単位のコマ送り・コマ戻しに対応し、切り出したい瞬間を細かく合わせられます。</span></div>
                 <div class="mini"><strong>高音質音声の分離</strong><span>動画から音声トラック（WAV/MP3）のみを高速で抜き出し、さらに分割して書き出すことも可能です。</span></div>
                 <div class="mini"><strong>分割一括ZIPダウンロード</strong><span>動画・音声・静止画を複数に分割して出力する際は、自動で1本のZIPにまとめてクリーンに保存します。</span></div>
             </div>
@@ -486,11 +507,11 @@
 
         <aside class="panel source">
             <h2>共有動画ソース</h2>
-            <p>加工・再生のベースとなるビデオファイル（MP4 / WebM等）を読み込みます。</p>
+            <p>加工・再生のベースとなるビデオファイル（ブラウザで再生できるMP4 / WebM等）を読み込みます。共有ソースを設定すると、各タブの個別指定は解除されます。</p>
             <div class="source-row" style="margin-top:16px;">
                 <input type="file" id="shared-video" accept="video/*">
             </div>
-            <div class="source-note">この動画データはブラウザのメモリ上に一時保持され、各タブの機能からシームレスに加工できます。</div>
+            <div class="source-note">動画はアップロードされず、ブラウザ内だけで処理されます。各タブで個別にファイルを指定した場合は、そのタブだけ個別指定が優先されます。</div>
             <div id="shared-file-chip" class="file-chip" style="display:none;"></div>
         </aside>
     </div>
@@ -513,7 +534,7 @@
                 </div>
                 <div class="card">
                     <h3>再生コントロール</h3>
-                    <div class="field"><label>個別指定（未選択時は共有ソースを使用）</label><input type="file" id="player-file" accept="video/*"></div>
+                    <div class="field"><label>個別指定（未選択時は共有ソースを使用）</label><input type="file" id="player-file" accept="video/*"><button type="button" class="clear-local" id="clear-player">個別指定を解除して共有ソースに戻す</button></div>
                     
                     <div class="field" style="margin-top: 14px;"><label>再生速度 (0.5倍 〜 2.0倍)</label><input type="range" id="player-speed" min="0.5" max="2" step="0.1" value="1"></div>
                     <div id="speed-val-display" style="font-size:14px; margin-bottom:12px; color:var(--accent2);">現在の速度: 1.0x</div>
@@ -534,7 +555,7 @@
                 </div>
                 <article class="card">
                     <h3>動画切り出し設定</h3>
-                    <div class="field"><label>個別指定（未選択時は共有ソースを使用）</label><input type="file" id="trim-file" accept="video/*"></div>
+                    <div class="field"><label>個別指定（未選択時は共有ソースを使用）</label><input type="file" id="trim-file" accept="video/*"><button type="button" class="clear-local" id="clear-trim">個別指定を解除して共有ソースに戻す</button></div>
                     
                     <div class="row-2" style="margin-top:14px;">
                         <div class="field"><label>切り出し開始時間 (秒)</label><input type="number" id="trim-start" value="0" min="0" step="0.1"></div>
@@ -547,7 +568,7 @@
                                 <label>出力フォーマット</label>
                                 <select id="video-format">
                                     <option value="webm">WebM (.webm) - 高速・ブラウザ推奨</option>
-                                    <option value="mp4">MP4 (.mp4) - 互換性重視</option>
+                                    <option value="mp4">MP4 (.mp4) - 互換性重視（対応ブラウザのみ）</option>
                                 </select>
                             </div>
                             <div class="field">
@@ -574,7 +595,9 @@
 
                     <div class="action">
                         <button id="btn-export-video" style="background: linear-gradient(to right, #10b981, #059669); padding: 18px 24px;">動画エクスポートを実行</button>
+                        <button id="cancel-trim" style="display:none; background: linear-gradient(to right, #ef4444, #b91c1c); padding: 18px 24px;">キャンセル</button>
                     </div>
+                    <p class="section-desc" style="margin-top:10px;">※切り出しは実時間再生して録画します（10分の区間なら約10分）。音声も含まれます。</p>
                     <div class="status" id="trim-status-box"></div>
                 </article>
             </section>
@@ -588,7 +611,7 @@
                 </div>
                 <article class="card">
                     <h3>音声抽出範囲 & オプション設定</h3>
-                    <div class="field"><label>個別指定（未選択時は共有ソースを使用）</label><input type="file" id="audio-file" accept="video/*"></div>
+                    <div class="field"><label>個別指定（未選択時は共有ソースを使用）</label><input type="file" id="audio-file" accept="video/*"><button type="button" class="clear-local" id="clear-audio">個別指定を解除して共有ソースに戻す</button></div>
 
                     <div class="row-2" style="margin-top: 14px; margin-bottom: 14px;">
                         <div class="field"><label>抽出開始時間 (秒)</label><input type="number" id="audio-start" value="0" min="0" step="0.1"></div>
@@ -628,6 +651,7 @@
 
                     <div class="action">
                         <button id="btn-export-audio" style="background: linear-gradient(to right, #ec4899, #db2777); padding: 18px 24px;">音声のみを抽出・エクスポート</button>
+                        <button id="cancel-audio" style="display:none; background: linear-gradient(to right, #ef4444, #b91c1c); padding: 18px 24px;">キャンセル</button>
                     </div>
                     <div class="status" id="audio-status-box"></div>
                 </article>
@@ -642,7 +666,7 @@
                 </div>
                 <article class="card">
                     <h3>連番画像 切り出し範囲 & 設定</h3>
-                    <div class="field"><label>個別指定（未選択時は共有ソースを使用）</label><input type="file" id="frames-file" accept="video/*"></div>
+                    <div class="field"><label>個別指定（未選択時は共有ソースを使用）</label><input type="file" id="frames-file" accept="video/*"><button type="button" class="clear-local" id="clear-frames">個別指定を解除して共有ソースに戻す</button></div>
 
                     <div class="row-2" style="margin-top: 14px; margin-bottom: 14px;">
                         <div class="field"><label>画像化 開始時間 (秒)</label><input type="number" id="frames-start" value="0" min="0" step="0.1"></div>
@@ -673,6 +697,7 @@
 
                     <div class="action">
                         <button id="btn-export-frames" style="background: linear-gradient(to right, #f59e0b, #d97706); padding: 18px 24px;">静止画切り出しを実行</button>
+                        <button id="cancel-frames" style="display:none; background: linear-gradient(to right, #ef4444, #b91c1c); padding: 18px 24px;">キャンセル</button>
                     </div>
                     <div class="status" id="frames-status-box"></div>
                 </article>
@@ -700,98 +725,408 @@
 </div>
 
 <script>
-    const state = {
-        videoFile: null,
-        videoUrl: null,
-        audioBuffer: null,
-        audioCtx: null
+    /* ==========================================================================
+       多機能動画編集ワークベンチ
+       - 共有ソースとタブごとの個別指定を分離（個別指定が優先、解除可能）
+       - ファイルは Object URL で読み込み（Data URL 化しない）
+       - 書き出し中は操作をロックし、キャンセル可能
+       ========================================================================== */
+    const TABS = ['player', 'trim', 'audio', 'frames'];
+    const STATUS_ID = {
+        player: 'player-status',
+        trim: 'trim-status-box',
+        audio: 'audio-status-box',
+        frames: 'frames-status-box'
     };
+    const RANGE_FIELDS = {
+        trim: ['trim-start', 'trim-end'],
+        audio: ['audio-start', 'audio-end'],
+        frames: ['frames-start', 'frames-end']
+    };
+
+    const state = {
+        shared: null,                 // { file, url }
+        locals: {},                   // tab -> { file, url }
+        currentTab: 'player',
+        loadedSource: null,           // 現在 video 要素に入っているソース
+        loadToken: 0,
+        pendingReset: null,           // 'all' またはタブ名
+        busy: false,
+        cancelRequested: false,
+        audioCache: { file: null, buffer: null },
+        audioGraph: null,             // { ctx, gain, streamDest } または false（構築失敗）
+        durationKnown: false
+    };
+
+    class CancelledError extends Error {
+        constructor() { super('cancelled'); this.name = 'CancelledError'; }
+    }
 
     const videoEl = document.getElementById('main-video');
     const sharedVideoInput = document.getElementById('shared-video');
-    const playerFileInput = document.getElementById('player-file');
-    const trimFileInput = document.getElementById('trim-file');
-    const audioFileInput = document.getElementById('audio-file');
-    const framesFileInput = document.getElementById('frames-file');
     const sharedFileChip = document.getElementById('shared-file-chip');
-    
+    const fileInputs = {
+        player: document.getElementById('player-file'),
+        trim: document.getElementById('trim-file'),
+        audio: document.getElementById('audio-file'),
+        frames: document.getElementById('frames-file')
+    };
+    const clearButtons = {
+        player: document.getElementById('clear-player'),
+        trim: document.getElementById('clear-trim'),
+        audio: document.getElementById('clear-audio'),
+        frames: document.getElementById('clear-frames')
+    };
+    const exportButtons = {
+        trim: document.getElementById('btn-export-video'),
+        audio: document.getElementById('btn-export-audio'),
+        frames: document.getElementById('btn-export-frames')
+    };
+    const cancelButtons = {
+        trim: document.getElementById('cancel-trim'),
+        audio: document.getElementById('cancel-audio'),
+        frames: document.getElementById('cancel-frames')
+    };
     const navButtons = Array.from(document.querySelectorAll('#category-nav button'));
     const panels = Array.from(document.querySelectorAll('.category'));
 
-    navButtons.forEach(button => button.addEventListener('click', () => {
-        navButtons.forEach(item => item.classList.remove('active'));
-        button.classList.add('active');
-        panels.forEach(panel => panel.classList.toggle('active', panel.dataset.panel === button.dataset.category));
-        videoEl.pause();
-    }));
-
-    // すべてのファイルインプットに同じハンドラーを設定（未選択時は直前のデータを維持）
-    sharedVideoInput.addEventListener('change', () => handleVideoFile(sharedVideoInput.files[0], 'player-status'));
-    playerFileInput.addEventListener('change', () => handleVideoFile(playerFileInput.files[0], 'player-status'));
-    trimFileInput.addEventListener('change', () => handleVideoFile(trimFileInput.files[0], 'trim-status-box'));
-    audioFileInput.addEventListener('change', () => handleVideoFile(audioFileInput.files[0], 'audio-status-box'));
-    framesFileInput.addEventListener('change', () => handleVideoFile(framesFileInput.files[0], 'frames-status-box'));
-
-    function handleVideoFile(file, statusBoxId) {
-        if (!file) return;
-        state.videoFile = file;
-
-        showStatus(statusBoxId, '動画ファイルをローカル暗号・セキュアデータ化に変換中...', 'info');
-
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            state.videoUrl = e.target.result;
-            videoEl.crossOrigin = "anonymous";
-            videoEl.src = state.videoUrl;
-            state.audioBuffer = null; // 新しい動画なので音声キャッシュをクリア
-
-            const sizeMb = file.size / 1024 / 1024;
-            sharedFileChip.style.display = 'inline-flex';
-            sharedFileChip.textContent = `${file.name} (${sizeMb.toFixed(2)} MB)`;
-
-            showStatus(statusBoxId, 'セキュリティロック解除成功。正常に動画がマウントされました！', 'success');
-        };
-        reader.readAsDataURL(file);
+    function showStatus(id, msg, type = 'info') {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = msg;
+        el.className = `status show ${type}`;
     }
 
-    videoEl.addEventListener('loadedmetadata', () => {
-        const duration = videoEl.duration;
-        
-        // 全てのタブの初期終了時間に動画の長さを自動セット
-        document.getElementById('trim-end').value = duration.toFixed(1);
-        document.getElementById('audio-end').value = duration.toFixed(1);
-        document.getElementById('frames-end').value = duration.toFixed(1);
-        
-        document.getElementById('player-info').textContent = `[ファイル名]: ${state.videoFile ? state.videoFile.name : 'Unknown'}\n[動画総尺]: ${duration.toFixed(2)} 秒\n[解像度]: ${videoEl.videoWidth} x ${videoEl.videoHeight} px`;
-        updateTimeDisplay();
-    });
-
-    videoEl.addEventListener('timeupdate', updateTimeDisplay);
-
-    function updateTimeDisplay() {
-        document.getElementById('time-display').textContent = `${formatTime(videoEl.currentTime)} / ${formatTime(videoEl.duration || 0)}`;
+    function getSource(tab) {
+        return state.locals[tab] || state.shared || null;
     }
-
+    function sourceKind(tab) {
+        return state.locals[tab] ? '個別指定' : '共有ソース';
+    }
+    function baseNameOf(file, fallback) {
+        const name = (file && file.name ? file.name : '').replace(/\.[^.]+$/, '');
+        return name.replace(/[\\/:*?"<>|]/g, '_') || fallback;
+    }
     function formatTime(sec) {
-        if (isNaN(sec) || sec < 0) sec = 0;
+        if (!isFinite(sec) || isNaN(sec) || sec < 0) sec = 0;
         const m = Math.floor(sec / 60).toString().padStart(2, '0');
         const s = Math.floor(sec % 60).toString().padStart(2, '0');
         const ms = Math.floor((sec % 1) * 100).toString().padStart(2, '0');
         return `${m}:${s}.${ms}`;
     }
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function checkCancel() { if (state.cancelRequested) throw new CancelledError(); }
 
-    document.getElementById('player-play').addEventListener('click', () => {
-        if (videoEl.paused) videoEl.play();
-        else videoEl.pause();
+    function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        // 即時 revoke するとダウンロードが空になるブラウザがあるため遅らせる
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+
+    function requireLib(name, label) {
+        if (typeof window[name] === 'undefined') {
+            throw new Error(`${label} ライブラリを読み込めませんでした。ネットワーク接続を確認してページを再読み込みしてください。`);
+        }
+    }
+
+    /* ---------------- ソース読み込み ---------------- */
+
+    function makeSource(file) {
+        return { file, url: URL.createObjectURL(file) };
+    }
+    function disposeSource(source) {
+        if (source) URL.revokeObjectURL(source.url);
+    }
+
+    function refreshButtons() {
+        for (const tab of Object.keys(exportButtons)) {
+            exportButtons[tab].disabled = state.busy || !getSource(tab);
+        }
+        document.getElementById('player-play').disabled = state.busy || !getSource('player');
+        for (const tab of TABS) {
+            fileInputs[tab].disabled = state.busy;
+            clearButtons[tab].disabled = state.busy;
+            clearButtons[tab].style.display = state.locals[tab] ? 'block' : 'none';
+        }
+        sharedVideoInput.disabled = state.busy;
+        navButtons.forEach(b => { b.disabled = state.busy; });
+        for (const id of ['frame-prev', 'frame-next', 'frame-prev-5', 'frame-next-5']) {
+            document.getElementById(id).disabled = state.busy;
+        }
+    }
+
+    function updateChip() {
+        if (state.shared) {
+            const sizeMb = state.shared.file.size / 1024 / 1024;
+            sharedFileChip.style.display = 'inline-flex';
+            sharedFileChip.textContent = `共有ソース: ${state.shared.file.name} (${sizeMb.toFixed(2)} MB)`;
+        } else {
+            sharedFileChip.style.display = 'none';
+            sharedFileChip.textContent = '';
+        }
+    }
+
+    function updateInfo(tab) {
+        const source = getSource(tab);
+        const info = document.getElementById('player-info');
+        if (!source) {
+            info.textContent = '動画ファイルを読み込むとメタデータを表示します。';
+            return;
+        }
+        const duration = videoEl.duration;
+        const durationText = isFinite(duration)
+            ? `${duration.toFixed(2)} 秒`
+            : '不明（この形式では取得できません）';
+        info.textContent =
+            `[現在のソース]: ${sourceKind(tab)}\n` +
+            `[ファイル名]: ${source.file.name}\n` +
+            `[動画総尺]: ${durationText}\n` +
+            `[解像度]: ${videoEl.videoWidth} x ${videoEl.videoHeight} px`;
+    }
+
+    function applyPendingReset(duration) {
+        if (!state.pendingReset || !isFinite(duration)) return;
+        const tabs = state.pendingReset === 'all'
+            ? Object.keys(RANGE_FIELDS)
+            : [state.pendingReset].filter(t => RANGE_FIELDS[t]);
+        for (const tab of tabs) {
+            const [startId, endId] = RANGE_FIELDS[tab];
+            document.getElementById(startId).value = '0';
+            document.getElementById(endId).value = duration.toFixed(2);
+        }
+        state.pendingReset = null;
+    }
+
+    // duration が Infinity の WebM 等で、末尾へシークして実尺を取得する定番の回避策
+    async function resolveInfiniteDuration() {
+        if (isFinite(videoEl.duration)) return;
+        try {
+            videoEl.currentTime = Number.MAX_SAFE_INTEGER;
+        } catch (e) { /* そのまま不明として扱う */ }
+        await Promise.race([
+            new Promise(r => videoEl.addEventListener('durationchange', r, { once: true })),
+            sleep(3000)
+        ]);
+        if (isFinite(videoEl.duration)) {
+            try { videoEl.currentTime = 0; } catch (e) { /* ignore */ }
+        }
+    }
+
+    async function loadSource(tab) {
+        const source = getSource(tab);
+        const token = ++state.loadToken;
+        videoEl.pause();
+        if (!source) {
+            state.loadedSource = null;
+            state.durationKnown = false;
+            videoEl.removeAttribute('src');
+            videoEl.load();
+            updateInfo(tab);
+            updateTimeDisplay();
+            refreshButtons();
+            return null;
+        }
+        if (state.loadedSource === source && videoEl.readyState >= 1) {
+            updateInfo(tab);
+            refreshButtons();
+            return source;
+        }
+        state.loadedSource = source;
+        state.durationKnown = false;
+        await new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+                cleanup();
+                reject(new Error('動画の読み込みがタイムアウトしました。ファイルを確認してください。'));
+            }, 30000);
+            const onMeta = () => { cleanup(); resolve(); };
+            const onError = () => {
+                cleanup();
+                reject(new Error('この動画をブラウザで再生できませんでした。対応していないコーデックの可能性があります（MOV/HEVC等は環境により再生できません）。'));
+            };
+            const cleanup = () => {
+                clearTimeout(timer);
+                videoEl.removeEventListener('loadedmetadata', onMeta);
+                videoEl.removeEventListener('error', onError);
+            };
+            videoEl.addEventListener('loadedmetadata', onMeta);
+            videoEl.addEventListener('error', onError);
+            videoEl.src = source.url;
+            videoEl.load();
+        });
+        if (token !== state.loadToken) return source; // 新しい読み込みに置き換わった
+        await resolveInfiniteDuration();
+        state.durationKnown = isFinite(videoEl.duration) && videoEl.duration > 0;
+        videoEl.playbackRate = parseFloat(document.getElementById('player-speed').value) || 1;
+        applyPendingReset(videoEl.duration);
+        updateInfo(tab);
+        updateTimeDisplay();
+        refreshButtons();
+        return source;
+    }
+
+    async function ensureLoaded(tab, needDuration) {
+        const source = getSource(tab);
+        if (!source) throw new Error('動画ファイルを読み込んでください。');
+        await loadSource(tab);
+        if (videoEl.videoWidth === 0 || videoEl.videoHeight === 0) {
+            throw new Error('映像トラックを取得できませんでした。音声のみのファイルは扱えません。');
+        }
+        if (needDuration && !state.durationKnown) {
+            throw new Error('この動画は再生時間を取得できないため、範囲指定の書き出しができません。');
+        }
+        return source;
+    }
+
+    async function onSharedFile(file) {
+        if (!file || state.busy) return;
+        for (const tab of TABS) {
+            disposeSource(state.locals[tab]);
+            delete state.locals[tab];
+            fileInputs[tab].value = '';
+        }
+        disposeSource(state.shared);
+        state.shared = makeSource(file);
+        state.loadedSource = null;
+        state.pendingReset = 'all';
+        updateChip();
+        refreshButtons();
+        const tab = state.currentTab;
+        showStatus(STATUS_ID[tab], '共有ソースを読み込み中...', 'info');
+        try {
+            await loadSource(tab);
+            showStatus(STATUS_ID[tab],
+                `共有ソースを設定しました。各タブの個別指定は解除されています。`, 'success');
+        } catch (err) {
+            showStatus(STATUS_ID[tab], `エラー：${err.message}`, 'error');
+        }
+        refreshButtons();
+    }
+
+    async function onLocalFile(tab, file) {
+        if (!file || state.busy) return;
+        disposeSource(state.locals[tab]);
+        state.locals[tab] = makeSource(file);
+        state.loadedSource = null;
+        state.pendingReset = tab;
+        refreshButtons();
+        showStatus(STATUS_ID[tab], '個別指定の動画を読み込み中...', 'info');
+        try {
+            await loadSource(tab);
+            showStatus(STATUS_ID[tab],
+                `このタブだけ個別指定の動画を使います（他のタブは共有ソースのままです）。`, 'success');
+        } catch (err) {
+            showStatus(STATUS_ID[tab], `エラー：${err.message}`, 'error');
+        }
+        refreshButtons();
+    }
+
+    async function clearLocal(tab) {
+        if (state.busy) return;
+        disposeSource(state.locals[tab]);
+        delete state.locals[tab];
+        fileInputs[tab].value = '';
+        state.loadedSource = null;
+        state.pendingReset = tab;
+        refreshButtons();
+        try {
+            await loadSource(tab);
+            showStatus(STATUS_ID[tab],
+                state.shared ? '個別指定を解除し、共有ソースに戻しました。' : '個別指定を解除しました。', 'success');
+        } catch (err) {
+            showStatus(STATUS_ID[tab], `エラー：${err.message}`, 'error');
+        }
+        refreshButtons();
+    }
+
+    sharedVideoInput.addEventListener('change', () => onSharedFile(sharedVideoInput.files[0]));
+    for (const tab of TABS) {
+        fileInputs[tab].addEventListener('change', () => onLocalFile(tab, fileInputs[tab].files[0]));
+        clearButtons[tab].addEventListener('click', () => clearLocal(tab));
+    }
+
+    navButtons.forEach(button => button.addEventListener('click', async () => {
+        if (state.busy) return;
+        navButtons.forEach(item => item.classList.remove('active'));
+        button.classList.add('active');
+        panels.forEach(panel => panel.classList.toggle('active', panel.dataset.panel === button.dataset.category));
+        state.currentTab = button.dataset.category;
+        videoEl.pause();
+        try {
+            await loadSource(state.currentTab);
+        } catch (err) {
+            showStatus(STATUS_ID[state.currentTab], `エラー：${err.message}`, 'error');
+        }
+        refreshButtons();
+    }));
+
+    /* ---------------- プレビュー操作 ---------------- */
+
+    function updateTimeDisplay() {
+        document.getElementById('time-display').textContent =
+            `${formatTime(videoEl.currentTime)} / ${formatTime(videoEl.duration || 0)}`;
+    }
+    videoEl.addEventListener('timeupdate', updateTimeDisplay);
+    videoEl.addEventListener('loadedmetadata', updateTimeDisplay);
+
+    // プレビュー音声を Web Audio 経由にしておくと、書き出し時に
+    // スピーカーだけ無音化して録音側には音声を残せる
+    function ensureAudioGraph() {
+        if (state.audioGraph !== null) return state.audioGraph || null;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) throw new Error('no AudioContext');
+            const ctx = new Ctx();
+            const src = ctx.createMediaElementSource(videoEl);
+            const gain = ctx.createGain();
+            const streamDest = ctx.createMediaStreamDestination();
+            src.connect(gain);
+            gain.connect(ctx.destination);
+            src.connect(streamDest);
+            state.audioGraph = { ctx, gain, streamDest };
+        } catch (e) {
+            state.audioGraph = false;
+        }
+        return state.audioGraph || null;
+    }
+    videoEl.addEventListener('play', () => {
+        const graph = state.audioGraph;
+        if (graph && graph.ctx.state === 'suspended') graph.ctx.resume().catch(() => {});
+    });
+
+    document.getElementById('player-play').addEventListener('click', async () => {
+        if (!getSource('player')) {
+            showStatus('player-status', '動画ファイルを読み込んでください。', 'error');
+            return;
+        }
+        try {
+            await ensureLoaded('player', false);
+            const graph = ensureAudioGraph();
+            if (graph && graph.ctx.state === 'suspended') await graph.ctx.resume().catch(() => {});
+            if (videoEl.paused) await videoEl.play();
+            else videoEl.pause();
+        } catch (err) {
+            showStatus('player-status', `エラー：${err.message}`, 'error');
+        }
     });
     document.getElementById('player-speed').addEventListener('input', (e) => {
-        videoEl.playbackRate = parseFloat(e.target.value);
-        document.getElementById('speed-val-display').textContent = `現在の速度: ${e.target.value}x`;
+        const rate = parseFloat(e.target.value) || 1;
+        videoEl.playbackRate = rate;
+        document.getElementById('speed-val-display').textContent = `現在の速度: ${rate.toFixed(1)}x`;
     });
-    document.getElementById('frame-prev').addEventListener('click', () => { videoEl.currentTime = Math.max(0, videoEl.currentTime - 0.03); });
-    document.getElementById('frame-next').addEventListener('click', () => { videoEl.currentTime = Math.min(videoEl.duration, videoEl.currentTime + 0.03); });
-    document.getElementById('frame-prev-5').addEventListener('click', () => { videoEl.currentTime = Math.max(0, videoEl.currentTime - 5); });
-    document.getElementById('frame-next-5').addEventListener('click', () => { videoEl.currentTime = Math.min(videoEl.duration, videoEl.currentTime + 5); });
+    function stepTime(delta) {
+        if (!isFinite(videoEl.duration)) return;
+        videoEl.currentTime = Math.min(videoEl.duration, Math.max(0, videoEl.currentTime + delta));
+    }
+    document.getElementById('frame-prev').addEventListener('click', () => stepTime(-0.03));
+    document.getElementById('frame-next').addEventListener('click', () => stepTime(0.03));
+    document.getElementById('frame-prev-5').addEventListener('click', () => stepTime(-5));
+    document.getElementById('frame-next-5').addEventListener('click', () => stepTime(5));
 
     function initSplitUi(selectId, countWrapId, secondsWrapId, secondsValId, convertedId) {
         const select = document.getElementById(selectId);
@@ -799,7 +1134,6 @@
         const secondsWrap = document.getElementById(secondsWrapId);
         const secondsVal = document.getElementById(secondsValId);
         const converted = document.getElementById(convertedId);
-
         select.addEventListener('change', () => {
             countWrap.style.display = (select.value === 'count') ? 'block' : 'none';
             secondsWrap.style.display = (select.value === 'seconds') ? 'block' : 'none';
@@ -809,7 +1143,7 @@
             const hours = Math.floor(sec / 3600);
             const minutes = Math.floor((sec % 3600) / 60);
             const seconds = Math.floor(sec % 60);
-            let res = "";
+            let res = '';
             if (hours > 0) res += `${hours}時間`;
             if (minutes > 0 || hours > 0) res += `${minutes}分`;
             res += `${seconds}秒`;
@@ -819,428 +1153,472 @@
     initSplitUi('video-split-mode', 'v-split-count-wrap', 'v-split-seconds-wrap', 'v-split-seconds-val', 'v-split-seconds-converted');
     initSplitUi('audio-split-mode', 'a-split-count-wrap', 'a-split-seconds-wrap', 'a-split-seconds-val', 'a-split-seconds-converted');
 
-    function showStatus(id, msg, type = 'info') {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.textContent = msg;
-        el.className = `status show ${type}`;
+    /* ---------------- 共通バリデーション / 実行管理 ---------------- */
+
+    function readRange(tab, duration) {
+        const [startId, endId] = RANGE_FIELDS[tab];
+        const start = parseFloat(document.getElementById(startId).value);
+        const endRaw = parseFloat(document.getElementById(endId).value);
+        if (!isFinite(start) || start < 0) throw new Error('開始時間は0以上の数値で指定してください。');
+        if (!isFinite(endRaw) || endRaw < 0) throw new Error('終了時間は0以上の数値で指定してください（0で末尾まで）。');
+        const end = endRaw === 0 ? duration : Math.min(endRaw, duration);
+        if (start >= duration) throw new Error('開始時間が動画の長さを超えています。');
+        if (end - start < 0.05) throw new Error('指定範囲が短すぎます。開始・終了時間を確認してください。');
+        return { start, end };
+    }
+
+    function makeChunks(range, mode, countValue, intervalValue, maxChunks) {
+        const total = range.end - range.start;
+        if (mode === 'none') {
+            return [{ start: range.start, duration: total, index: null }];
+        }
+        if (mode === 'count') {
+            const count = Number(countValue);
+            if (!Number.isInteger(count) || count < 2 || count > maxChunks) {
+                throw new Error(`分割数は2〜${maxChunks}の整数で指定してください。`);
+            }
+            const chunkLen = total / count;
+            return Array.from({ length: count }, (_, i) => ({
+                start: range.start + i * chunkLen, duration: chunkLen, index: i + 1
+            }));
+        }
+        const interval = parseFloat(intervalValue);
+        if (!isFinite(interval) || interval < 0.1) {
+            throw new Error('分割間隔は0.1秒以上で指定してください。');
+        }
+        const n = Math.ceil(total / interval);
+        if (n > maxChunks) {
+            throw new Error(`分割数が多すぎます（${n}本）。間隔を大きくしてください（最大${maxChunks}本）。`);
+        }
+        const chunks = [];
+        for (let i = 0; i < n; i++) {
+            const start = range.start + i * interval;
+            chunks.push({ start, duration: Math.min(interval, range.end - start), index: i + 1 });
+        }
+        return chunks;
+    }
+
+    async function runExport(tab, work) {
+        if (state.busy) return;
+        state.busy = true;
+        state.cancelRequested = false;
+        cancelButtons[tab].style.display = '';
+        const originalControls = videoEl.controls;
+        if (tab === 'trim' || tab === 'frames') videoEl.controls = false;
+        refreshButtons();
+        try {
+            await work();
+        } catch (err) {
+            if (err instanceof CancelledError) {
+                showStatus(STATUS_ID[tab], 'キャンセルしました。ファイルは保存されていません。', 'info');
+            } else {
+                console.error(err);
+                showStatus(STATUS_ID[tab], `エラー：${err.message}`, 'error');
+            }
+        } finally {
+            state.busy = false;
+            state.cancelRequested = false;
+            cancelButtons[tab].style.display = 'none';
+            videoEl.controls = originalControls;
+            videoEl.pause();
+            refreshButtons();
+        }
+    }
+    for (const tab of Object.keys(cancelButtons)) {
+        cancelButtons[tab].addEventListener('click', () => {
+            state.cancelRequested = true;
+            showStatus(STATUS_ID[tab], 'キャンセル中...', 'info');
+        });
+    }
+    window.addEventListener('beforeunload', (e) => {
+        if (state.busy) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    function seekTo(target) {
+        return new Promise((resolve, reject) => {
+            if (Math.abs(videoEl.currentTime - target) < 0.001 && videoEl.readyState >= 2) {
+                resolve();
+                return;
+            }
+            const timer = setTimeout(() => {
+                cleanup();
+                reject(new Error('シークがタイムアウトしました。動画データを確認してください。'));
+            }, 15000);
+            const onSeeked = () => { cleanup(); resolve(); };
+            const onError = () => { cleanup(); reject(new Error('シーク中にエラーが発生しました。')); };
+            const cleanup = () => {
+                clearTimeout(timer);
+                videoEl.removeEventListener('seeked', onSeeked);
+                videoEl.removeEventListener('error', onError);
+            };
+            videoEl.addEventListener('seeked', onSeeked);
+            videoEl.addEventListener('error', onError);
+            videoEl.currentTime = target;
+        });
     }
 
     /* ==========================================================================
-       2. 動画トリミング
+       2. 動画トリミング（実時間再生して MediaRecorder で録画）
        ========================================================================== */
-    document.getElementById('btn-export-video').addEventListener('click', async () => {
-        if (!state.videoFile) return alert('動画ファイルを読み込んでください。');
+    function pickMimeType(format) {
+        const candidates = format === 'mp4'
+            ? ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=h264,aac', 'video/mp4']
+            : ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+        if (typeof MediaRecorder === 'undefined') {
+            throw new Error('このブラウザは MediaRecorder に対応していないため、動画書き出しができません。');
+        }
+        const mime = candidates.find(c => MediaRecorder.isTypeSupported(c));
+        if (!mime) {
+            throw new Error(format === 'mp4'
+                ? 'このブラウザはMP4書き出しに対応していません。WebM形式を選んでください。'
+                : 'このブラウザはWebM書き出しに対応していません。MP4形式を選んでください。');
+        }
+        return mime;
+    }
 
-        const baseStart = parseFloat(document.getElementById('trim-start').value) || 0;
-        let baseEnd = parseFloat(document.getElementById('trim-end').value) || videoEl.duration;
-        if (baseEnd > videoEl.duration || baseEnd === 0) baseEnd = videoEl.duration;
-        const baseDuration = baseEnd - baseStart;
+    async function recordChunk(stream, mimeType, chunk, bitrates) {
+        await seekTo(chunk.start);
+        await sleep(120);
+        checkCancel();
+        const recorder = new MediaRecorder(stream, {
+            mimeType,
+            videoBitsPerSecond: bitrates.video,
+            audioBitsPerSecond: bitrates.audio
+        });
+        const dataBuf = [];
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) dataBuf.push(e.data); };
+        const stopped = new Promise(resolve => { recorder.onstop = resolve; });
+        const targetEnd = chunk.start + chunk.duration;
+        let failure = null;
+        recorder.start(250);
+        try {
+            await videoEl.play();
+            const startedAt = Date.now();
+            let lastTime = videoEl.currentTime;
+            let lastAdvanceAt = Date.now();
+            while (true) {
+                if (state.cancelRequested) { failure = new CancelledError(); break; }
+                if (videoEl.ended || videoEl.currentTime >= targetEnd - 0.02) break;
+                if (Math.abs(videoEl.currentTime - lastTime) > 0.001) {
+                    lastTime = videoEl.currentTime;
+                    lastAdvanceAt = Date.now();
+                } else if (Date.now() - lastAdvanceAt > 5000) {
+                    failure = new Error('再生が止まってしまったため中断しました。もう一度お試しください。');
+                    break;
+                }
+                if (Date.now() - startedAt > chunk.duration * 1000 + 20000) {
+                    failure = new Error('録画が時間内に終わらなかったため中断しました。');
+                    break;
+                }
+                await sleep(50);
+            }
+        } catch (err) {
+            failure = err;
+        } finally {
+            videoEl.pause();
+            if (recorder.state !== 'inactive') recorder.stop();
+            await Promise.race([stopped, sleep(5000)]);
+        }
+        if (failure) throw failure;
+        const blob = new Blob(dataBuf, { type: mimeType.split(';')[0] });
+        if (blob.size === 0) throw new Error('録画データが空でした。形式を変えてお試しください。');
+        return blob;
+    }
 
-        if (baseDuration <= 0) return alert('範囲指定が不正です。');
-
+    exportButtons.trim.addEventListener('click', () => runExport('trim', async () => {
+        const source = await ensureLoaded('trim', true);
+        const duration = videoEl.duration;
+        const range = readRange('trim', duration);
         const splitMode = document.getElementById('video-split-mode').value;
         const format = document.getElementById('video-format').value;
-        
-        let mimeType = 'video/webm;codecs=vp9,opus';
-        if (format === 'mp4') {
-            mimeType = 'video/mp4;codecs=h264';
-            if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm'; 
+        const chunks = makeChunks(range, splitMode,
+            document.getElementById('v-split-count-val').value,
+            document.getElementById('v-split-seconds-val').value, 100);
+        const mimeType = pickMimeType(format);
+        if (typeof videoEl.captureStream !== 'function' && typeof videoEl.mozCaptureStream !== 'function') {
+            throw new Error('このブラウザは動画キャプチャ（captureStream）に対応していないため、動画書き出しができません。Chrome / Edge / Firefox でお試しください。');
         }
+        const useZip = splitMode !== 'none';
+        if (useZip) requireLib('JSZip', 'ZIP');
+        const zip = useZip ? new JSZip() : null;
+        const baseName = baseNameOf(source.file, 'video');
 
-        let chunks = [];
-        if (splitMode === 'none') {
-            chunks.push({ start: baseStart, duration: baseDuration, index: null });
-        } else if (splitMode === 'count') {
-            const count = parseInt(document.getElementById('v-split-count-val').value) || 2;
-            const chunkLen = baseDuration / count;
-            for (let i = 0; i < count; i++) {
-                chunks.push({ start: baseStart + (i * chunkLen), duration: chunkLen, index: i + 1 });
-            }
-        } else if (splitMode === 'seconds') {
-            const interval = parseFloat(document.getElementById('v-split-seconds-val').value) || 10;
-            let currentPos = baseStart;
-            let idx = 1;
-            while (currentPos < baseEnd) {
-                let remains = baseEnd - currentPos;
-                let chunkLen = remains > interval ? interval : remains;
-                chunks.push({ start: currentPos, duration: chunkLen, index: idx });
-                currentPos += interval;
-                idx++;
-            }
-        }
-
-        const totalChunks = chunks.length;
-        const useZip = (splitMode !== 'none');
-        let zip = useZip ? new JSZip() : null;
-        const baseName = state.videoFile.name.split('.')[0] || 'video';
+        const graph = ensureAudioGraph();
+        if (graph && graph.ctx.state === 'suspended') await graph.ctx.resume().catch(() => {});
+        const capture = videoEl.captureStream
+            ? videoEl.captureStream()
+            : videoEl.mozCaptureStream();
+        const videoTracks = capture.getVideoTracks();
+        if (videoTracks.length === 0) throw new Error('映像トラックを取得できませんでした。');
+        // 音声は Web Audio 経由で録音側にだけ流し、スピーカーは無音化する。
+        // 経由できない環境ではミュートせず録画する（音が聞こえるが無音化しない）。
+        const audioTracks = graph ? graph.streamDest.stream.getAudioTracks() : capture.getAudioTracks();
+        const stream = new MediaStream([...videoTracks, ...audioTracks]);
+        const estimatedBps = duration > 0 ? (source.file.size * 8 / duration) * 0.9 : 8000000;
+        const bitrates = {
+            video: Math.round(Math.min(20000000, Math.max(1000000, estimatedBps))),
+            audio: 128000
+        };
 
         const originalSpeed = videoEl.playbackRate;
-        const originalMute = videoEl.muted;
-        
-        videoEl.muted = true;
-        videoEl.playbackRate = 1.0; 
-
+        const originalTime = videoEl.currentTime;
+        if (graph) graph.gain.gain.value = 0;
+        videoEl.muted = false;
+        videoEl.playbackRate = 1.0;
         try {
-            const stream = videoEl.captureStream ? videoEl.captureStream(30) : videoEl.mozCaptureStream(30);
-
-            for (let i = 0; i < totalChunks; i++) {
-                const chunk = chunks[i];
-                const currentNum = i + 1;
-                showStatus('trim-status-box', `動画レコード中 (${currentNum}/${totalChunks})... 実時間処理されますので少々お待ちください`, 'info');
-
-                videoEl.currentTime = chunk.start;
-                await new Promise(r => videoEl.onseeked = r);
-                await new Promise(r => setTimeout(r, 150)); 
-
-                const recorder = new MediaRecorder(stream, { mimeType: mimeType });
-                const dataBuf = [];
-                recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) dataBuf.push(e.data); };
-
-                const recordPromise = new Promise(resolve => {
-                    recorder.onstop = () => { resolve(new Blob(dataBuf, { type: format === 'mp4' ? 'video/mp4' : 'video/webm' })); };
-                });
-
-                recorder.start();
-                videoEl.play(); 
-
-                await new Promise(resolve => {
-                    const checkProgress = () => {
-                        if (videoEl.currentTime >= (chunk.start + chunk.duration) || videoEl.currentTime >= videoEl.duration || videoEl.ended) {
-                            videoEl.pause();
-                            recorder.stop();
-                            resolve();
-                        } else {
-                            setTimeout(checkProgress, 30);
-                        }
-                    };
-                    setTimeout(checkProgress, chunk.duration * 1000);
-                });
-
-                const finalBlob = await recordPromise;
-
-                let suffix = "";
-                if (chunk.index !== null) {
-                    suffix = `_${String(chunk.index).padStart(String(totalChunks).length, '0')}`;
-                }
+            for (let i = 0; i < chunks.length; i++) {
+                checkCancel();
+                showStatus('trim-status-box',
+                    `動画を書き出し中 (${i + 1}/${chunks.length})... 実時間再生して録画するため、区間の長さだけ時間がかかります。` +
+                    (graph ? '' : '（この環境では再生音がスピーカーからも流れます）'), 'info');
+                const blob = await recordChunk(stream, mimeType, chunks[i], bitrates);
+                const suffix = chunks[i].index !== null
+                    ? `_${String(chunks[i].index).padStart(String(chunks.length).length, '0')}` : '';
                 const outName = `edited_${baseName}${suffix}.${format}`;
-
-                if (useZip) {
-                    zip.file(outName, finalBlob);
-                } else {
-                    const url = URL.createObjectURL(finalBlob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = outName;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    URL.revokeObjectURL(url);
-                }
+                if (useZip) zip.file(outName, blob);
+                else downloadBlob(blob, outName);
             }
-
             if (useZip) {
-                showStatus('trim-status-box', 'パッケージ作成中（ZIPにまとめ中）...', 'info');
+                showStatus('trim-status-box', 'ZIPにまとめ中...', 'info');
                 const zipBlob = await zip.generateAsync({ type: 'blob' });
-                const zipUrl = URL.createObjectURL(zipBlob);
-                const a = document.createElement('a');
-                a.href = zipUrl;
-                a.download = `edited_${baseName}.zip`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(zipUrl);
-                showStatus('trim-status-box', `大成功！全 ${totalChunks} 本の動画をZIPに圧縮して保存しました。`, 'success');
+                downloadBlob(zipBlob, `edited_${baseName}.zip`);
+                showStatus('trim-status-box', `完了！全 ${chunks.length} 本の動画をZIPにまとめて保存しました。`, 'success');
             } else {
-                showStatus('trim-status-box', '大成功！切り出した動画ファイルを保存しました。', 'success');
+                showStatus('trim-status-box', '完了！切り出した動画ファイルを保存しました。', 'success');
             }
-
-        } catch (err) {
-            console.error(err);
-            showStatus('trim-status-box', 'エラー：処理中に問題が発生しました。動画の長さや対応コーデックを確認してください。', 'error');
         } finally {
+            if (graph) graph.gain.gain.value = 1;
             videoEl.playbackRate = originalSpeed;
-            videoEl.muted = originalMute;
+            try { videoEl.currentTime = originalTime; } catch (e) { /* ignore */ }
         }
-    });
+    }));
 
     /* ==========================================================================
        3. 音声トラック抽出
        ========================================================================== */
-    async function getAudioBufferFromVideo() {
-        if (state.audioBuffer) return state.audioBuffer;
-        if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        
-        showStatus('audio-status-box', '動画から音声データを抽出デコード中（数十秒かかる場合があります）...', 'info');
-        
-        const response = await fetch(state.videoUrl);
-        const arrayBuffer = await response.arrayBuffer();
-        state.audioBuffer = await state.audioCtx.decodeAudioData(arrayBuffer);
-        return state.audioBuffer;
+    async function getAudioBuffer(file) {
+        if (state.audioCache.file === file && state.audioCache.buffer) {
+            return state.audioCache.buffer;
+        }
+        showStatus('audio-status-box', '動画から音声データをデコード中（長い動画では時間がかかります）...', 'info');
+        const arrayBuffer = await file.arrayBuffer();
+        let buffer;
+        try {
+            const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+            if (OfflineCtx) {
+                // 44.1kHz に揃えてデコード（MP3対応サンプルレートにする）
+                buffer = await new OfflineCtx(2, 1, 44100).decodeAudioData(arrayBuffer);
+            } else {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                buffer = await new Ctx().decodeAudioData(arrayBuffer);
+            }
+        } catch (e) {
+            throw new Error('音声をデコードできませんでした。音声トラックが無いか、ブラウザで扱えないコーデックの可能性があります。');
+        }
+        if (!buffer || buffer.duration === 0) {
+            throw new Error('音声トラックが見つかりませんでした。');
+        }
+        state.audioCache = { file, buffer };
+        return buffer;
     }
 
-    document.getElementById('btn-export-audio').addEventListener('click', async () => {
-        if (!state.videoFile) return alert('動画ファイルを読み込んでください。');
+    exportButtons.audio.addEventListener('click', () => runExport('audio', async () => {
+        const source = getSource('audio');
+        if (!source) throw new Error('動画ファイルを読み込んでください。');
+        const format = document.getElementById('audio-format').value;
+        const splitMode = document.getElementById('audio-split-mode').value;
+        if (format === 'mp3') requireLib('lamejs', 'MP3エンコーダー');
+        if (splitMode !== 'none') requireLib('JSZip', 'ZIP');
 
-        try {
-            const buffer = await getAudioBufferFromVideo();
-            
-            const baseStart = parseFloat(document.getElementById('audio-start').value) || 0;
-            let baseEnd = parseFloat(document.getElementById('audio-end').value) || buffer.duration;
-            if (baseEnd > buffer.duration || baseEnd === 0) baseEnd = buffer.duration;
-            const baseDuration = baseEnd - baseStart;
+        const buffer = await getAudioBuffer(source.file);
+        checkCancel();
+        const range = readRange('audio', buffer.duration);
+        const chunks = makeChunks(range, splitMode,
+            document.getElementById('a-split-count-val').value,
+            document.getElementById('a-split-seconds-val').value, 500);
+        const useZip = splitMode !== 'none';
+        const zip = useZip ? new JSZip() : null;
+        const baseName = baseNameOf(source.file, 'audio');
 
-            if (baseDuration <= 0) return alert('範囲指定が不正です。');
-
-            const format = document.getElementById('audio-format').value;
-            const splitMode = document.getElementById('audio-split-mode').value;
-
-            let chunks = [];
-            if (splitMode === 'none') {
-                chunks.push({ start: baseStart, duration: baseDuration, index: null });
-            } else if (splitMode === 'count') {
-                const count = parseInt(document.getElementById('a-split-count-val').value) || 2;
-                const chunkLen = baseDuration / count;
-                for (let i = 0; i < count; i++) {
-                    chunks.push({ start: baseStart + (i * chunkLen), duration: chunkLen, index: i + 1 });
-                }
-            } else if (splitMode === 'seconds') {
-                const interval = parseFloat(document.getElementById('a-split-seconds-val').value) || 30;
-                let currentPos = baseStart;
-                let idx = 1;
-                while (currentPos < baseEnd) {
-                    let remains = baseEnd - currentPos;
-                    let chunkLen = remains > interval ? interval : remains;
-                    chunks.push({ start: currentPos, duration: chunkLen, index: idx });
-                    currentPos += interval;
-                    idx++;
-                }
-            }
-
-            const totalChunks = chunks.length;
-            const useZip = (splitMode !== 'none');
-            let zip = useZip ? new JSZip() : null;
-            const baseName = state.videoFile.name.split('.')[0] || 'audio';
-
-            for (let i = 0; i < totalChunks; i++) {
-                const chunk = chunks[i];
-                showStatus('audio-status-box', `音声トラック変換中 (${i + 1}/${totalChunks})...`, 'info');
-
-                const sampleRate = buffer.sampleRate;
-                const numChannels = buffer.numberOfChannels;
-                const offlineCtx = new OfflineAudioContext(numChannels, sampleRate * chunk.duration, sampleRate);
-
-                const src = offlineCtx.createBufferSource();
-                src.buffer = buffer;
-                src.connect(offlineCtx.destination);
-                src.start(0, chunk.start, chunk.duration);
-
-                const renderedBuffer = await offlineCtx.startRendering();
-                const finalBlob = (format === 'mp3') ? encodeMP3(renderedBuffer) : encodeWAV(renderedBuffer);
-
-                let suffix = "";
-                if (chunk.index !== null) {
-                    suffix = `_${String(chunk.index).padStart(String(totalChunks).length, '0')}`;
-                }
-                const outName = `extracted_${baseName}${suffix}.${format}`;
-
-                if (useZip) {
-                    zip.file(outName, finalBlob);
-                } else {
-                    const url = URL.createObjectURL(finalBlob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = outName;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    URL.revokeObjectURL(url);
-                }
-            }
-
-            if (useZip) {
-                showStatus('audio-status-box', 'ZIPへパッキング中...', 'info');
-                const zipBlob = await zip.generateAsync({ type: 'blob' });
-                const zipUrl = URL.createObjectURL(zipBlob);
-                const a = document.createElement('a');
-                a.href = zipUrl;
-                a.download = `extracted_${baseName}_audio.zip`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(zipUrl);
-                showStatus('audio-status-box', `完了！全 ${totalChunks} 本の音声を1つのZIPにまとめて保存しました。`, 'success');
-            } else {
-                showStatus('audio-status-box', '完了！音声を抽出・保存しました。', 'success');
-            }
-        } catch (err) {
-            console.error(err);
-            showStatus('audio-status-box', '音声のデコードに失敗しました。動画データをご確認ください。', 'error');
+        for (let i = 0; i < chunks.length; i++) {
+            checkCancel();
+            showStatus('audio-status-box', `音声トラック変換中 (${i + 1}/${chunks.length})...`, 'info');
+            const chunk = chunks[i];
+            const channels = Math.min(2, buffer.numberOfChannels); // 5.1ch等はステレオへダウンミックス
+            const length = Math.max(1, Math.round(buffer.sampleRate * chunk.duration));
+            const offlineCtx = new OfflineAudioContext(channels, length, buffer.sampleRate);
+            const src = offlineCtx.createBufferSource();
+            src.buffer = buffer;
+            src.connect(offlineCtx.destination);
+            src.start(0, chunk.start, chunk.duration);
+            const rendered = await offlineCtx.startRendering();
+            const blob = format === 'mp3' ? await encodeMP3(rendered) : await encodeWAV(rendered);
+            const suffix = chunk.index !== null
+                ? `_${String(chunk.index).padStart(String(chunks.length).length, '0')}` : '';
+            const outName = `extracted_${baseName}${suffix}.${format}`;
+            if (useZip) zip.file(outName, blob);
+            else downloadBlob(blob, outName);
         }
-    });
+        if (useZip) {
+            showStatus('audio-status-box', 'ZIPにまとめ中...', 'info');
+            const zipBlob = await zip.generateAsync({ type: 'blob' });
+            downloadBlob(zipBlob, `extracted_${baseName}_audio.zip`);
+            showStatus('audio-status-box', `完了！全 ${chunks.length} 本の音声をZIPにまとめて保存しました。`, 'success');
+        } else {
+            showStatus('audio-status-box', '完了！音声を抽出・保存しました。', 'success');
+        }
+    }));
 
     /* ==========================================================================
        4. 静止画連番切り出し
        ========================================================================== */
-    document.getElementById('btn-export-frames').addEventListener('click', async () => {
-        if (!state.videoFile) return alert('動画ファイルを読み込んでください。');
+    function canvasToBlob(canvas, mimeType) {
+        return new Promise((resolve, reject) => {
+            canvas.toBlob(blob => {
+                if (blob) resolve(blob);
+                else reject(new Error('画像の生成に失敗しました。'));
+            }, mimeType, 0.92);
+        });
+    }
 
-        const baseStart = parseFloat(document.getElementById('frames-start').value) || 0;
-        let baseEnd = parseFloat(document.getElementById('frames-end').value) || videoEl.duration;
-        if (baseEnd > videoEl.duration || baseEnd === 0) baseEnd = videoEl.duration;
-
+    exportButtons.frames.addEventListener('click', () => runExport('frames', async () => {
         const mode = document.getElementById('frame-interval-mode').value;
         const format = document.getElementById('frame-format').value;
         const mimeType = format === 'jpeg' ? 'image/jpeg' : 'image/png';
         const ext = format === 'jpeg' ? 'jpg' : 'png';
-        const baseName = state.videoFile.name.split('.')[0] || 'frame';
-
+        const source = await ensureLoaded('frames', mode !== 'current');
+        const baseName = baseNameOf(source.file, 'frame');
         const canvas = document.createElement('canvas');
         canvas.width = videoEl.videoWidth;
         canvas.height = videoEl.videoHeight;
         const ctx = canvas.getContext('2d');
 
         if (mode === 'current') {
+            if (videoEl.readyState < 2) throw new Error('まだフレームを表示できていません。少し待ってからお試しください。');
             ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob((blob) => {
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `snapshot_${baseName}_${videoEl.currentTime.toFixed(2)}s.${ext}`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                showStatus('frames-status-box', '現在のフレームのスナップショットを取得しました。', 'success');
-            }, mimeType);
+            const blob = await canvasToBlob(canvas, mimeType);
+            downloadBlob(blob, `snapshot_${baseName}_${videoEl.currentTime.toFixed(2)}s.${ext}`);
+            showStatus('frames-status-box', '現在のフレームのスナップショットを保存しました。', 'success');
             return;
         }
 
+        requireLib('JSZip', 'ZIP');
+        const range = readRange('frames', videoEl.duration);
         const interval = parseFloat(mode);
-        let timePoints = [];
-        for (let t = baseStart; t <= baseEnd; t += interval) {
+        const timePoints = [];
+        for (let t = range.start; t < range.end - 0.001; t += interval) {
             timePoints.push(t);
+            if (timePoints.length > 2000) {
+                throw new Error('枚数が多すぎます（2000枚超）。間隔を大きくするか、範囲を短くしてください。');
+            }
         }
+        if (timePoints.length === 0) timePoints.push(range.start);
 
-        const totalFrames = timePoints.length;
-        if (totalFrames === 0) return alert('対象の範囲がありません。');
-
-        showStatus('frames-status-box', `連番画像レンダリング中 (全 ${totalFrames} 枚)...`, 'info');
         const zip = new JSZip();
         const originalTime = videoEl.currentTime;
-
+        videoEl.pause();
         try {
-            for (let i = 0; i < totalFrames; i++) {
-                const t = timePoints[i];
-                showStatus('frames-status-box', `キャプチャ中 (${i+1}/${totalFrames}): ${t.toFixed(1)}秒の地点...`, 'info');
-
-                videoEl.currentTime = t;
-                await new Promise(r => videoEl.onseeked = r);
-                await new Promise(r => setTimeout(r, 100)); 
-
+            for (let i = 0; i < timePoints.length; i++) {
+                checkCancel();
+                showStatus('frames-status-box',
+                    `キャプチャ中 (${i + 1}/${timePoints.length}): ${timePoints[i].toFixed(1)}秒の地点...`, 'info');
+                await seekTo(timePoints[i]);
                 ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-                const blobPromise = new Promise(resolve => canvas.toBlob(resolve, mimeType));
-                const imgBlob = await blobPromise;
-
-                const padNum = String(i + 1).padStart(String(totalFrames).length, '0');
-                zip.file(`frame_${baseName}_${padNum}.${ext}`, imgBlob);
+                const blob = await canvasToBlob(canvas, mimeType);
+                const padNum = String(i + 1).padStart(String(timePoints.length).length, '0');
+                zip.file(`frame_${baseName}_${padNum}.${ext}`, blob);
             }
-
-            showStatus('frames-status-box', 'ZIP圧縮中パッケージング...', 'info');
+            showStatus('frames-status-box', 'ZIPにまとめ中...', 'info');
             const zipBlob = await zip.generateAsync({ type: 'blob' });
-            const zipUrl = URL.createObjectURL(zipBlob);
-            
-            const a = document.createElement('a');
-            a.href = zipUrl;
-            a.download = `frames_${baseName}.zip`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(zipUrl);
-
-            showStatus('frames-status-box', `完了！全 ${totalFrames} 枚をZIPに一括保存しました。`, 'success');
-        } catch (err) {
-            console.error(err);
-            showStatus('frames-status-box', '処理中にエラーが発生しました。', 'error');
+            downloadBlob(zipBlob, `frames_${baseName}.zip`);
+            showStatus('frames-status-box', `完了！全 ${timePoints.length} 枚をZIPにまとめて保存しました。`, 'success');
         } finally {
-            videoEl.currentTime = originalTime;
+            try { videoEl.currentTime = originalTime; } catch (e) { /* ignore */ }
         }
-    });
+    }));
 
     /* ==========================================================================
        オーディオエンコーダー（WAV / MP3）
        ========================================================================== */
-    function encodeMP3(audioBuffer) {
-        const channels = audioBuffer.numberOfChannels;
+    async function encodeMP3(audioBuffer) {
+        const channels = Math.min(2, audioBuffer.numberOfChannels);
         const sampleRate = audioBuffer.sampleRate;
-        const mp3encoder = new lamejs.Mp3Encoder(channels, sampleRate, 128);
+        const supported = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000];
+        if (!supported.includes(sampleRate)) {
+            throw new Error(`サンプルレート ${sampleRate}Hz はMP3に変換できません。WAV形式を選んでください。`);
+        }
+        const encoder = new lamejs.Mp3Encoder(channels, sampleRate, 128);
         const mp3Data = [];
-
         const leftData = audioBuffer.getChannelData(0);
-        const rightData = channels > 1 ? audioBuffer.getChannelData(1) : leftData;
-
+        const rightData = channels > 1 ? audioBuffer.getChannelData(1) : null;
         const sampleLength = leftData.length;
         const leftInt16 = new Int16Array(sampleLength);
-        const rightInt16 = new Int16Array(sampleLength);
-
+        const rightInt16 = rightData ? new Int16Array(sampleLength) : null;
         for (let i = 0; i < sampleLength; i++) {
-            let sL = Math.max(-1, Math.min(1, leftData[i]));
+            const sL = Math.max(-1, Math.min(1, leftData[i]));
             leftInt16[i] = sL < 0 ? sL * 0x8000 : sL * 0x7FFF;
-            let sR = Math.max(-1, Math.min(1, rightData[i]));
-            rightInt16[i] = sR < 0 ? sR * 0x8000 : sR * 0x7FFF;
+            if (rightInt16) {
+                const sR = Math.max(-1, Math.min(1, rightData[i]));
+                rightInt16[i] = sR < 0 ? sR * 0x8000 : sR * 0x7FFF;
+            }
         }
-
-        const bufferSize = 1152;
-        for (let i = 0; i < sampleLength; i += bufferSize) {
-            const leftChunk = leftInt16.subarray(i, i + bufferSize);
-            const rightChunk = rightInt16.subarray(i, i + bufferSize);
-            const mp3buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
+        const blockSize = 1152;
+        let blocks = 0;
+        for (let i = 0; i < sampleLength; i += blockSize) {
+            const leftChunk = leftInt16.subarray(i, i + blockSize);
+            const mp3buf = rightInt16
+                ? encoder.encodeBuffer(leftChunk, rightInt16.subarray(i, i + blockSize))
+                : encoder.encodeBuffer(leftChunk);
             if (mp3buf.length > 0) mp3Data.push(new Uint8Array(mp3buf));
+            if (++blocks % 200 === 0) { checkCancel(); await sleep(0); }
         }
-
-        const mp3buf = mp3encoder.flush();
-        if (mp3buf.length > 0) mp3Data.push(new Uint8Array(mp3buf));
-
-        return new Blob(mp3Data, { type: 'audio/mp3' });
+        const tail = encoder.flush();
+        if (tail.length > 0) mp3Data.push(new Uint8Array(tail));
+        return new Blob(mp3Data, { type: 'audio/mpeg' });
     }
 
-    function encodeWAV(buffer) {
-        let numOfChan = buffer.numberOfChannels,
-            length = buffer.length * numOfChan * 2 + 44,
-            bufferArr = new ArrayBuffer(length),
-            view = new DataView(bufferArr),
-            channels = [], i, sample, offset = 0, pos = 0;
+    async function encodeWAV(buffer) {
+        const numOfChan = buffer.numberOfChannels;
+        const length = buffer.length * numOfChan * 2 + 44;
+        if (length > 0xFFFFFFFF) {
+            throw new Error('WAVファイルが4GBを超えるため保存できません。範囲を短くするか分割してください。');
+        }
+        const bufferArr = new ArrayBuffer(length);
+        const view = new DataView(bufferArr);
+        const channels = [];
+        let pos = 0;
+        const setUint16 = (data) => { view.setUint16(pos, data, true); pos += 2; };
+        const setUint32 = (data) => { view.setUint32(pos, data, true); pos += 4; };
 
-        function setUint16(data) { view.setUint16(pos, data, true); pos += 2; }
-        function setUint32(data) { view.setUint32(pos, data, true); pos += 4; }
-
-        setUint32(0x46464952); 
+        setUint32(0x46464952);            // "RIFF"
         setUint32(length - 8);
-        setUint32(0x45564157); 
-        setUint32(0x20746d66); 
-        setUint32(16); 
-        setUint16(1); 
+        setUint32(0x45564157);            // "WAVE"
+        setUint32(0x20746d66);            // "fmt "
+        setUint32(16);
+        setUint16(1);                     // PCM
         setUint16(numOfChan);
         setUint32(buffer.sampleRate);
-        setUint32(buffer.sampleRate * numOfChan * 2); 
-        setUint16(numOfChan * 2); 
-        setUint16(16); 
-        setUint32(0x61746164); 
+        setUint32(buffer.sampleRate * numOfChan * 2);
+        setUint16(numOfChan * 2);
+        setUint16(16);
+        setUint32(0x61746164);            // "data"
         setUint32(length - pos - 4);
 
-        for(i = 0; i < buffer.numberOfChannels; i++) channels.push(buffer.getChannelData(i));
-
-        while(pos < length) {
-            for(i = 0; i < numOfChan; i++) {
-                sample = Math.max(-1, Math.min(1, channels[i][offset]));
+        for (let i = 0; i < numOfChan; i++) channels.push(buffer.getChannelData(i));
+        const yieldEvery = buffer.sampleRate * 5;
+        for (let offset = 0; offset < buffer.length; offset++) {
+            for (let i = 0; i < numOfChan; i++) {
+                let sample = Math.max(-1, Math.min(1, channels[i][offset]));
                 sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
                 view.setInt16(pos, sample, true);
                 pos += 2;
             }
-            offset++;
+            if (offset > 0 && offset % yieldEvery === 0) { checkCancel(); await sleep(0); }
         }
         return new Blob([bufferArr], { type: 'audio/wav' });
     }
+
+    refreshButtons();
 </script>
 </body>
 </html>

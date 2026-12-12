@@ -422,6 +422,36 @@
             line-height: 1.7;
         }
 
+
+        .source-state {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+            word-break: break-all;
+        }
+        .clear-local-btn {
+            padding: 3px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .clear-local-btn:hover { background: rgba(255, 255, 255, 0.14); }
+        .dropzone { border-radius: 14px; transition: outline-color 0.15s ease, background 0.15s ease; outline: 2px dashed transparent; outline-offset: 3px; }
+        .dropzone.drag-over { outline-color: var(--accent); background: rgba(125, 211, 252, 0.08); }
+        #crop-canvas { touch-action: none; cursor: crosshair; }
+        .bulk-list { margin-top: 10px; color: var(--muted); font-size: 13px; line-height: 1.6; word-break: break-all; }
+        .field label .val { color: var(--accent); font-weight: 700; }
+        button:disabled { opacity: 0.55; cursor: wait; transform: none !important; }
+
         @media (max-width: 1180px) {
             .hero, .viewer, .cards, .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
@@ -432,7 +462,7 @@
             .section-head, .topbar { flex-direction: column; align-items: start; }
         }
     </style>
-<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <div class="app">
@@ -446,24 +476,25 @@
             <h1>画像の編集・リサイズ・圧縮・変換を一つにまとめたワークベンチ</h1>
             <p class="lead">
                 画像の拡大縮小、フォーマット相互変換、トリミング、色調補正、一括処理、メタデータ（EXIF）の削除、文字入れから簡易背景除去までを
-                ひとつのクリーンな画面に整理しました。共通ソースを利用し、完全にブラウザ上で安全に高速実行されます。
+                ひとつのクリーンな画面に整理しました。共通ソースを利用し、ドラッグ＆ドロップや貼り付け（Ctrl+V）にも対応。画像は外部に送信されず、ブラウザ上で処理されます。
             </p>
             <div class="hero-grid">
                 <div class="mini"><strong>共有画像ソース</strong><span>1つの画像を読み込むと、各カテゴリの機能で共通利用・プレビューできます。</span></div>
                 <div class="mini"><strong>一括リサイズ対応</strong><span>大量の画像をまとめて縮小変換し、ZIPファイルに圧縮して一括保存できます。</span></div>
-                <div class="mini"><strong>完全ローカル処理</strong><span>サーバーへのアップロードは一切なし。大容量画像も手元で高速処理。</span></div>
+                <div class="mini"><strong>画像は外部送信なし</strong><span>サーバーへのアップロードは一切なし。大容量画像も手元で高速処理。</span></div>
                 <div class="mini"><strong>次世代形式サポート</strong><span>WebPやAVIF(ブラウザ依存)など、軽量なモダン形式への変換に対応。</span></div>
             </div>
         </section>
 
         <aside class="panel source">
             <h2>共有画像ソース</h2>
-            <p>加工・閲覧の基準になる画像（JPG / PNG / WebP等）をここで選択します。</p>
+            <p>加工・閲覧の基準になる画像（JPG / PNG / WebP等）をここで選択します。この枠へのドラッグ＆ドロップや、Ctrl+Vでの貼り付けでも読み込めます。共有ソースを設定すると、各カードの個別指定は解除されます。</p>
             <div class="source-row" style="margin-top:16px;">
                 <input type="file" id="shared-img" accept="image/*">
             </div>
             <div class="source-note">この画像はマスターデータとして保持され、各タブの機能から再利用・加工ができます。</div>
             <div id="shared-file-chip" class="file-chip" style="display:none;"></div>
+            <div class="source-state"><button type="button" id="shared-clear" class="clear-local-btn" hidden>共有ソースを解除</button></div>
         </aside>
     </div>
 
@@ -492,7 +523,7 @@
                     <div class="field"><label>高さ (px) ※0で自動比例</label><input type="number" id="transform-height" value="0"></div>
                 </div>
                 <div class="row-2">
-                    <div class="field"><label>倍率指定 (%)</label><input type="number" id="transform-scale" value="100" min="1" max="1000"></div>
+                    <div class="field"><label>倍率指定 (%) ※幅・高さ指定時は無視</label><input type="number" id="transform-scale" value="100" min="1" max="1000"></div>
                     <div class="field"><label>アスペクト比</label><select id="transform-aspect"><option value="keep">比率を維持する</option><option value="ignore">比率を無視する</option></select></div>
                 </div>
                 <div class="row-2">
@@ -507,6 +538,27 @@
                 <div class="info-preview" id="transform-info">画像情報をここに表示します。</div>
             </div>
         </div>
+        <div class="viewer" style="margin-top:14px;">
+            <div class="card">
+                <h3>トリミング（切り抜き）</h3>
+                <p>プレビュー上をドラッグして切り抜く範囲を選んでください。数値での微調整や比率固定もできます。</p>
+                <div class="field"><label>個別指定（未選択時は共有ソースを使用）</label><input type="file" id="trim-file" accept="image/*"></div>
+                <div class="field"><label>比率</label><select id="crop-aspect"><option value="free">自由</option><option value="1:1">1:1（正方形）</option><option value="4:3">4:3</option><option value="3:4">3:4</option><option value="16:9">16:9</option><option value="9:16">9:16</option></select></div>
+                <div class="row-2">
+                    <div class="field"><label>X座標 (px)</label><input type="number" id="crop-x" value="0" min="0"></div>
+                    <div class="field"><label>Y座標 (px)</label><input type="number" id="crop-y" value="0" min="0"></div>
+                </div>
+                <div class="row-2">
+                    <div class="field"><label>幅 (px)</label><input type="number" id="crop-w" value="0" min="1"></div>
+                    <div class="field"><label>高さ (px)</label><input type="number" id="crop-h" value="0" min="1"></div>
+                </div>
+                <div class="action"><button id="crop-reset">全体に戻す</button><button id="crop-run">切り抜いて保存</button></div>
+                <div class="status" id="crop-status"></div>
+            </div>
+            <div class="viewer-side">
+                <div class="canvas-wrap"><canvas id="crop-canvas"></canvas></div>
+            </div>
+        </div>
     </section>
 
     <section class="panel category" data-panel="compress">
@@ -519,7 +571,7 @@
         <div class="cards">
             <article class="card">
                 <h3>クオリティ指定圧縮</h3>
-                <p>拡張子を変えずにファイルサイズを削減します。PNGの場合は可逆、JPG/WebPは不可逆圧縮を行います。</p>
+                <p>形式を変えずにファイルサイズを削減します。JPG/WebPは品質指定が効きますが、PNGは可逆形式のため品質指定は無効で、サイズが増えることもあります（結果に増減を表示します）。</p>
                 <div class="field"><label>対象画像</label><input type="file" id="compress-file" accept="image/*"></div>
                 <div class="field"><label>品質 (0.1 〜 1.0)</label><input type="number" id="compress-quality" value="0.75" step="0.05" min="0.1" max="1.0"></div>
                 <div class="action"><button id="compress-run">最適化して保存</button></div>
@@ -531,13 +583,14 @@
                 <p>JPG、PNG、WebP、AVIF(対応環境のみ)へフォーマットをコンバートします。</p>
                 <div class="field"><label>対象画像</label><input type="file" id="convert-file" accept="image/*"></div>
                 <div class="field"><label>出力フォーマット</label><select id="convert-format"><option value="image/jpeg">JPEG (.jpg)</option><option value="image/png">PNG (.png)</option><option value="image/webp">WebP (.webp)</option><option value="image/avif">AVIF (.avif)</option></select></div>
+                <div class="field"><label>品質 (0.1 〜 1.0) ※PNGでは無効</label><input type="number" id="convert-quality" value="0.85" step="0.05" min="0.1" max="1.0"></div>
                 <div class="action"><button id="convert-run">変換して保存</button></div>
                 <div class="status" id="convert-status"></div>
             </article>
 
             <article class="card">
                 <h3>画質シミュレータ</h3>
-                <p>圧縮率を変えた際の見た目の劣化や、ファイルサイズがどの程度変化するかの目安を簡易計算します。</p>
+                <p>「圧縮」カードの対象画像（未選択時は共有ソース）を実際に各形式でエンコードし、ファイルサイズを実測します。大きな画像では時間がかかります。</p>
                 <div class="action"><button id="sim-run">シミュレート実行</button></div>
                 <div class="status" id="sim-status"></div>
             </article>
@@ -558,9 +611,9 @@
                 <div class="field"><label>対象画像</label><input type="file" id="filter-file" accept="image/*"></div>
                 <div class="field"><label>プリセット効果</label><select id="filter-preset"><option value="none">なし（カスタム）</option><option value="gray">グレースケール（白黒）</option><option value="sepia">セピア調</option><option value="invert">ネガ反転</option><option value="mosaic">モザイク</option><option value="edge">エッジ抽出</option></select></div>
                 <div class="row-3">
-                    <div class="field"><label>明るさ</label><input type="range" id="f-brightness" min="0" max="200" value="100"></div>
-                    <div class="field"><label>コントラスト</label><input type="range" id="f-contrast" min="0" max="200" value="100"></div>
-                    <div class="field"><label>彩度</label><input type="range" id="f-saturate" min="0" max="200" value="100"></div>
+                    <div class="field"><label>明るさ <span class="val" id="f-brightness-val">100%</span></label><input type="range" id="f-brightness" min="0" max="200" value="100"></div>
+                    <div class="field"><label>コントラスト <span class="val" id="f-contrast-val">100%</span></label><input type="range" id="f-contrast" min="0" max="200" value="100"></div>
+                    <div class="field"><label>彩度 <span class="val" id="f-saturate-val">100%</span></label><input type="range" id="f-saturate" min="0" max="200" value="100"></div>
                 </div>
                 <div class="row-2">
                     <div class="field"><label>ぼかし (px)</label><input type="number" id="f-blur" min="0" max="20" value="0"></div>
@@ -594,13 +647,14 @@
                     <div class="field"><label>Y座標</label><input type="number" id="watermark-y" value="100"></div>
                 </div>
                 <div class="field"><label>文字色</label><input type="color" id="watermark-color" value="#ffffff"></div>
+                <div class="field"><label>不透明度 <span class="val" id="watermark-opacity-val">60%</span></label><input type="range" id="watermark-opacity" min="0" max="100" value="60"></div>
                 <div class="action"><button id="watermark-run">透かしを合成して保存</button></div>
                 <div class="status" id="watermark-status"></div>
             </article>
 
             <article class="card">
                 <h3>EXIFメタデータ完全消去</h3>
-                <p>撮影場所や日時、カメラモデル情報をクリーンにします。Canvasに再マッピングすることでメタデータを自動的に排除します。</p>
+                <p>撮影場所や日時、カメラモデル情報をクリーンにします。Canvasに再描画して保存し直すことでメタデータを排除します。ファイル形式は元のまま維持されます。</p>
                 <div class="field"><label>対象画像</label><input type="file" id="exif-file" accept="image/*"></div>
                 <div class="action"><button id="exif-run">メタデータを消去して保存</button></div>
                 <div class="status" id="exif-status"></div>
@@ -608,8 +662,9 @@
 
             <article class="card">
                 <h3>簡易背景除去</h3>
-                <p>被写体の輪郭を抽出し、背景の特定色や透過処理のテストを行います。（WebGPU / Transformers.js拡張用構造ベース）</p>
+                <p>画像の四隅の色を背景とみなし、境界からつながっている背景領域だけを透過してPNGで保存します。被写体内部の同系色は残ります。単色背景の画像に向いています。</p>
                 <div class="field"><label>対象画像</label><input type="file" id="ai-file" accept="image/*"></div>
+                <div class="field"><label>許容誤差 (1〜100) ※大きいほど広く消える</label><input type="number" id="ai-tolerance" value="30" min="1" max="100"></div>
                 <div class="action"><button id="ai-run">背景除去を実行</button></div>
                 <div class="status" id="ai-status"></div>
             </article>
@@ -626,470 +681,1209 @@
         <div class="cards" style="grid-template-columns: 1fr;">
             <article class="card">
                 <h3>一括処理コントロール</h3>
-                <p>フォルダー内の画像や複数ファイルを選択してください。同じ設定で一括リサイズを行います。</p>
+                <p>複数ファイルを選択するか、このカードへドラッグ＆ドロップしてください（ドロップは追加、ファイル選択は入れ替え）。同じ設定で一括リサイズを行います。</p>
                 <div class="field"><label>一括処理する画像群 (複数選択可)</label><input type="file" id="bulk-files" accept="image/*" multiple></div>
-                <div class="row-3">
+                <div class="row-2">
                     <div class="field"><label>リサイズ最大幅 (px)</label><input type="number" id="bulk-max-width" value="1200"></div>
+                    <div class="field"><label>リサイズ最大高さ (px) ※0で無制限</label><input type="number" id="bulk-max-height" value="0"></div>
+                </div>
+                <div class="row-2">
                     <div class="field"><label>出力フォーマット</label><select id="bulk-format"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></div>
                     <div class="field"><label>保存品質</label><input type="number" id="bulk-quality" value="0.80" step="0.05" min="0.1" max="1.0"></div>
                 </div>
-                <div class="action"><button id="bulk-run">一括処理を開始してZIPダウンロード</button></div>
+                <div class="bulk-list" id="bulk-list">ファイル未選択（ドラッグ＆ドロップでも追加できます）</div>
+                <div class="action"><button id="bulk-clear">選択をクリア</button><button id="bulk-run">一括処理を開始してZIPダウンロード</button></div>
                 <div class="status" id="bulk-status"></div>
             </article>
         </div>
     </section>
 
-    <p class="footer-note">※大容量の画像や複数処理を行う場合、ブラウザのメモリ状況により処理スピードが変動します。ローカル処理のため外部にデータは送信されません。</p>
+    <p class="footer-note">※大容量の画像や複数処理を行う場合、ブラウザのメモリ状況により処理スピードが変動します。画像データが外部に送信されることはありません（ZIP生成ライブラリとアクセス解析のスクリプトのみ外部から読み込みます）。アニメーション画像（GIF等）は先頭フレームのみ処理されます。</p>
 </div>
 
 <script>
-    // 状態管理
+    // ===== 状態管理 =====
+    const $ = (id) => document.getElementById(id);
+    const SUPPORTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+    const EXT_MAP = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' };
+    const FORMAT_NAMES = { 'image/jpeg': 'JPEG', 'image/png': 'PNG', 'image/webp': 'WebP', 'image/avif': 'AVIF' };
+    const MAX_SIDE = 20000;
+    const MAX_PIXELS = 120000000;
+
     const state = {
-        sharedFile: null,
-        sharedImgElement: null
+        shared: null,          // { img, file, url, animated }
+        sharedGen: 0,
+        localCache: new Map(), // inputId -> { img, file, url, animated }
+        localGen: new Map(),   // inputId -> 世代番号（競合防止）
+        bulkFiles: [],
+        crop: { x: 0, y: 0, w: 0, h: 0 },
+        trimSrc: null
     };
 
-    const sharedImgInput = document.getElementById('shared-img');
-    const sharedFileChip = document.getElementById('shared-file-chip');
+    const sharedImgInput = $('shared-img');
+    const sharedFileChip = $('shared-file-chip');
+    const sharedClearBtn = $('shared-clear');
     const navButtons = Array.from(document.querySelectorAll('#category-nav button'));
     const panels = Array.from(document.querySelectorAll('.category'));
+    const sourceStates = new Map(); // inputId -> { span, btn }
 
-    // カテゴリタブ切り替え
-    navButtons.forEach(button => button.addEventListener('click', () => {
-        navButtons.forEach(item => item.classList.remove('active'));
-        button.classList.add('active');
-        panels.forEach(panel => panel.classList.toggle('active', panel.dataset.panel === button.dataset.category));
-    }));
-
-    // 共通イメージソース読み込み
-    sharedImgInput.addEventListener('change', () => {
-        const file = sharedImgInput.files[0];
-        if (!file) return;
-
-        state.sharedFile = file;
-        const sizeMb = file.size / 1024 / 1024;
-        sharedFileChip.style.display = 'inline-flex';
-        sharedFileChip.textContent = `${file.name} (${sizeMb >= 1 ? `${sizeMb.toFixed(2)} MB` : `${(file.size / 1024).toFixed(1)} KB`})`;
-
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const img = new Image();
-            img.onload = () => {
-                state.sharedImgElement = img;
-                // 初期ロード時に最初の変形キャンバスへ描画してみる
-                drawToCanvas('transform-canvas', img);
-                updateImageInfo('transform-info', file, img);
-            };
-            img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-    });
-
-    // 汎用ヘルパー：Fileオブジェクトまたは共有ソースのImage要素を取得
-    function resolveImageSource(inputId, callback) {
-        const localInput = document.getElementById(inputId);
-        if (localInput && localInput.files && localInput.files[0]) {
-            const file = localInput.files[0];
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const img = new Image();
-                img.onload = () => callback(img, file);
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        } else if (state.sharedImgElement) {
-            callback(state.sharedImgElement, state.sharedFile);
-        } else {
-            callback(null, null);
-        }
-    }
-
-    function drawToCanvas(canvasId, img) {
-        const canvas = document.getElementById(canvasId);
-        if(!canvas) return;
-        const ctx = canvas.getContext('2d');
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        ctx.drawImage(img, 0, 0);
-    }
-
-    function updateImageInfo(infoId, file, img) {
-        const el = document.getElementById(infoId);
-        if(!el) return;
-        el.textContent = `[ファイル名]: ${file.name}\n[元の解像度]: ${img.naturalWidth} x ${img.naturalHeight} px\n[MIMEタイプ]: ${file.type}\n[ファイルサイズ]: ${(file.size/1024).toFixed(1)} KB`;
-    }
-
-    function triggerDownload(blob, filename) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
+    // ===== 汎用ヘルパー =====
     function showStatus(id, message, type = 'info') {
-        const el = document.getElementById(id);
-        if(!el) return;
+        const el = $(id);
+        if (!el) return;
         el.textContent = message;
         el.className = `status show ${type}`;
     }
 
-    // 1. 変形・整理ロジック
-    document.getElementById('transform-preview').addEventListener('click', () => {
-        executeTransform(true);
-    });
-    document.getElementById('transform-run').addEventListener('click', () => {
-        executeTransform(false);
-    });
+    function formatBytes(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+    }
 
-    function executeTransform(isPreviewOnlyMode) {
-        resolveImageSource('transform-file', (img, file) => {
-            if (!img) return showStatus('transform-status', '画像ソースを選択するか共有ソースを読み込んでください。', 'error');
-            
-            showStatus('transform-status', '変形処理中...', 'info');
+    // 最後の拡張子だけを取り除く（my.photo.png -> my.photo）
+    function baseName(filename) {
+        const base = (filename || 'image').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]/g, '_').trim();
+        return base || 'image';
+    }
 
-            const canvas = document.getElementById('transform-canvas');
-            const ctx = canvas.getContext('2d');
+    function preferredType(file) {
+        return SUPPORTED_TYPES.includes(file.type) ? file.type : 'image/png';
+    }
 
-            let targetWidth = parseInt(document.getElementById('transform-width').value) || 0;
-            let targetHeight = parseInt(document.getElementById('transform-height').value) || 0;
-            const scalePercent = parseFloat(document.getElementById('transform-scale').value) || 100;
-            const aspectMode = document.getElementById('transform-aspect').value;
-            const rotateAngle = parseInt(document.getElementById('transform-rotate').value) || 0;
-            const flipMode = document.getElementById('transform-flip').value;
+    function validateDims(w, h) {
+        w = Math.round(w); h = Math.round(h);
+        if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1) {
+            throw new Error('出力サイズが不正です（1px以上にしてください）。');
+        }
+        if (w > MAX_SIDE || h > MAX_SIDE || w * h > MAX_PIXELS) {
+            throw new Error(`出力サイズ ${w}×${h}px は大きすぎます。幅・高さ・倍率を小さくしてください。`);
+        }
+        return { w, h };
+    }
 
-            // 元サイズ
-            let w = img.naturalWidth;
-            let h = img.naturalHeight;
+    function makeCanvas(w, h) {
+        const dims = validateDims(w, h);
+        const canvas = document.createElement('canvas');
+        canvas.width = dims.w;
+        canvas.height = dims.h;
+        return canvas;
+    }
 
-            // 倍率計算
-            if (scalePercent !== 100) {
-                w = w * (scalePercent / 100);
-                h = h * (scalePercent / 100);
+    // JPEG保存時に透明部分が黒くならないよう白で下塗りして描く
+    function drawSourceToCanvas(src, w, h, outputType) {
+        const canvas = makeCanvas(w, h);
+        const ctx = canvas.getContext('2d');
+        if (outputType === 'image/jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(src.img, 0, 0, canvas.width, canvas.height);
+        return canvas;
+    }
+
+    function compositeOnWhite(canvas) {
+        const out = makeCanvas(canvas.width, canvas.height);
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.drawImage(canvas, 0, 0);
+        return out;
+    }
+
+    function canvasToBlob(canvas, type, quality) {
+        return new Promise((resolve, reject) => {
+            try {
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        reject(new Error('画像を書き出せませんでした。サイズが大きすぎる可能性があります。'));
+                    } else {
+                        resolve(blob);
+                    }
+                }, type, quality);
+            } catch (err) {
+                reject(err);
             }
+        });
+    }
 
-            // ピクセル直接指定
+    // 実際に書き出された形式を確認する。未対応形式はPNGに化けるため、
+    // requireExact のときは化けた時点でエラーにする。
+    async function encodeCanvas(canvas, requestedType, quality, { requireExact = false } = {}) {
+        const blob = await canvasToBlob(canvas, requestedType, quality);
+        const actualType = blob.type || 'image/png';
+        if (requireExact && actualType !== requestedType) {
+            throw new Error(`このブラウザは${FORMAT_NAMES[requestedType] || requestedType}形式への書き出しに対応していません。別の形式を選んでください。`);
+        }
+        return { blob, type: actualType, ext: EXT_MAP[actualType] || 'png', fallback: actualType !== requestedType };
+    }
+
+    async function saveCanvas(canvas, src, prefix, requestedType, quality, opts = {}) {
+        const outCanvas = requestedType === 'image/jpeg' ? compositeOnWhite(canvas) : canvas;
+        const enc = await encodeCanvas(outCanvas, requestedType, quality, opts);
+        const filename = `${prefix}_${baseName(src.file.name)}.${enc.ext}`;
+        triggerDownload(enc.blob, filename);
+        return { ...enc, filename };
+    }
+
+    function triggerDownload(blob, filename) {
+        if (!blob) throw new Error('ダウンロードするデータがありません。');
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    // 保存結果に添える注意書き（アニメーション消失・形式フォールバック等）
+    function sourceNotes(src, enc) {
+        const notes = [];
+        if (src.animated) notes.push('※アニメーション画像のため、先頭フレームのみ保存されます。');
+        if (src.file.type === 'image/svg+xml') notes.push('※SVGはラスタ画像に変換して保存されます。');
+        if (enc && enc.fallback) notes.push(`※このブラウザでは元の形式で書き出せないため、${FORMAT_NAMES[enc.type] || enc.type}形式で保存しました。`);
+        return notes.length ? `\n${notes.join('\n')}` : '';
+    }
+
+    function readNumber(id, { label, min, max, integer = false }) {
+        const raw = $(id).value.trim();
+        const value = Number(raw);
+        if (raw === '' || !Number.isFinite(value)) {
+            throw new Error(`${label}に数値を入力してください。`);
+        }
+        if (integer && !Number.isInteger(value)) {
+            throw new Error(`${label}は整数で入力してください。`);
+        }
+        if (value < min || value > max) {
+            throw new Error(`${label}は ${min} 〜 ${max} の範囲で入力してください。`);
+        }
+        return value;
+    }
+
+    // ボタンの二重実行を防ぎ、例外をステータス表示に変える
+    function bindAction(buttonId, statusId, fn) {
+        const btn = $(buttonId);
+        btn.addEventListener('click', async () => {
+            if (btn.disabled) return;
+            btn.disabled = true;
+            try {
+                await fn();
+            } catch (err) {
+                showStatus(statusId, err.message || '処理中にエラーが発生しました。', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    }
+
+    // ===== 画像の読み込み =====
+    function bytesContain(bytes, text, from = 0) {
+        const needle = Array.from(text).map((ch) => ch.charCodeAt(0));
+        outer: for (let i = from; i <= bytes.length - needle.length; i++) {
+            for (let j = 0; j < needle.length; j++) {
+                if (bytes[i + j] !== needle[j]) continue outer;
+            }
+            return i;
+        }
+        return -1;
+    }
+
+    // GIF / APNG / アニメーションWebP かどうかを簡易判定する
+    async function detectAnimated(file) {
+        try {
+            if (!['image/gif', 'image/png', 'image/webp'].includes(file.type)) return false;
+            const limit = 64 * 1024 * 1024;
+            const buf = new Uint8Array(await file.slice(0, Math.min(file.size, limit)).arrayBuffer());
+            if (file.type === 'image/gif') {
+                let count = 0;
+                for (let i = 0; i + 1 < buf.length; i++) {
+                    if (buf[i] === 0x21 && buf[i + 1] === 0xf9 && ++count > 1) return true;
+                }
+                return false;
+            }
+            if (file.type === 'image/png') return bytesContain(buf, 'acTL') !== -1;
+            return bytesContain(buf, 'ANIM') !== -1;
+        } catch {
+            return false;
+        }
+    }
+
+    function loadImage(file) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = async () => {
+                if (!img.naturalWidth || !img.naturalHeight) {
+                    URL.revokeObjectURL(url);
+                    reject(new Error(`「${file.name}」の画像サイズを取得できませんでした。幅・高さが定義されていないSVGの可能性があります。`));
+                    return;
+                }
+                const animated = await detectAnimated(file);
+                resolve({ img, file, url, animated });
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error(`「${file.name}」を読み込めませんでした。対応していない形式（HEIC等）か、ファイルが破損している可能性があります。`));
+            };
+            img.src = url;
+        });
+    }
+
+    function hasSource(inputId) {
+        const input = $(inputId);
+        return Boolean((input && input.files && input.files[0]) || state.shared);
+    }
+
+    // 個別ファイルがあればそれを、なければ共有ソースを返す。失敗は例外にする。
+    async function resolveSource(inputId) {
+        const input = $(inputId);
+        const file = input && input.files && input.files[0];
+        if (file) {
+            const cached = state.localCache.get(inputId);
+            if (cached && cached.file === file) return cached;
+            const src = await loadImage(file);
+            if (cached) URL.revokeObjectURL(cached.url);
+            state.localCache.set(inputId, src);
+            return src;
+        }
+        if (state.shared) return state.shared;
+        throw new Error('画像を選択するか、共有画像ソースを読み込んでください。');
+    }
+
+    function drawOriginalToCanvas(canvasId, src) {
+        const canvas = $(canvasId);
+        const dims = validateDims(src.img.naturalWidth, src.img.naturalHeight);
+        canvas.width = dims.w;
+        canvas.height = dims.h;
+        canvas.getContext('2d').drawImage(src.img, 0, 0);
+    }
+
+    function updateImageInfo(src, outputDims = null) {
+        const el = $('transform-info');
+        let text = `[ファイル名]: ${src.file.name}\n[元の解像度]: ${src.img.naturalWidth} x ${src.img.naturalHeight} px\n[MIMEタイプ]: ${src.file.type || '(不明)'}\n[ファイルサイズ]: ${formatBytes(src.file.size)}`;
+        if (src.animated) text += '\n[アニメーション]: あり（保存時は先頭フレームのみ）';
+        if (outputDims) text += `\n[出力解像度]: ${outputDims.w} x ${outputDims.h} px`;
+        el.textContent = text;
+    }
+
+    function clearCanvas(canvasId) {
+        const canvas = $(canvasId);
+        canvas.width = 300;
+        canvas.height = 150;
+        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // 共有ソース／個別ファイルの変更に合わせてプレビューを更新する
+    async function refreshPreviewFor(inputId) {
+        try {
+            if (inputId === 'transform-file' && hasSource(inputId)) {
+                const src = await resolveSource(inputId);
+                drawOriginalToCanvas('transform-canvas', src);
+                updateImageInfo(src);
+            } else if (inputId === 'filter-file' && hasSource(inputId)) {
+                await applyFilterEffect(true, { silent: true });
+            } else if (inputId === 'trim-file') {
+                await refreshTrim(true);
+            }
+        } catch (err) {
+            // プレビュー更新の失敗は各カードのステータスに出す
+            const statusMap = { 'transform-file': 'transform-status', 'filter-file': 'filter-status', 'trim-file': 'crop-status' };
+            if (statusMap[inputId]) showStatus(statusMap[inputId], err.message, 'error');
+        }
+    }
+
+    async function refreshAllPreviews() {
+        await refreshPreviewFor('transform-file');
+        await refreshPreviewFor('filter-file');
+        await refreshPreviewFor('trim-file');
+    }
+
+    // ===== 共有ソースと個別ファイルの管理 =====
+    function updateSourceState(input) {
+        const entry = sourceStates.get(input.id);
+        if (!entry) return;
+        const file = input.files && input.files[0];
+        if (file) {
+            entry.span.textContent = `個別ファイル使用中: ${file.name}`;
+            entry.btn.hidden = false;
+        } else if (state.shared) {
+            entry.span.textContent = `共有ソース使用中: ${state.shared.file.name}`;
+            entry.btn.hidden = true;
+        } else {
+            entry.span.textContent = '画像未選択（共有ソースも未設定）';
+            entry.btn.hidden = true;
+        }
+    }
+
+    function updateAllSourceStates() {
+        document.querySelectorAll('input[type="file"]').forEach((input) => updateSourceState(input));
+    }
+
+    function clearLocal(input, { refresh = true } = {}) {
+        input.value = '';
+        const cached = state.localCache.get(input.id);
+        if (cached) {
+            URL.revokeObjectURL(cached.url);
+            state.localCache.delete(input.id);
+        }
+        state.localGen.set(input.id, (state.localGen.get(input.id) || 0) + 1);
+        updateSourceState(input);
+        if (refresh) refreshPreviewFor(input.id);
+    }
+
+    function clearAllLocals() {
+        document.querySelectorAll('input[type="file"]').forEach((input) => {
+            if (input.id === 'shared-img' || input.id === 'bulk-files') return;
+            clearLocal(input, { refresh: false });
+        });
+    }
+
+    async function onLocalChange(input) {
+        updateSourceState(input);
+        const file = input.files && input.files[0];
+        if (!file) {
+            refreshPreviewFor(input.id);
+            return;
+        }
+        const gen = (state.localGen.get(input.id) || 0) + 1;
+        state.localGen.set(input.id, gen);
+        try {
+            const src = await loadImage(file);
+            if (state.localGen.get(input.id) !== gen) {
+                URL.revokeObjectURL(src.url);
+                return;
+            }
+            const cached = state.localCache.get(input.id);
+            if (cached) URL.revokeObjectURL(cached.url);
+            state.localCache.set(input.id, src);
+            await refreshPreviewFor(input.id);
+        } catch (err) {
+            if (state.localGen.get(input.id) !== gen) return;
+            const entry = sourceStates.get(input.id);
+            if (entry) entry.span.textContent = `読み込み失敗: ${file.name}`;
+            const statusMap = {
+                'transform-file': 'transform-status', 'compress-file': 'compress-status',
+                'convert-file': 'convert-status', 'filter-file': 'filter-status',
+                'watermark-file': 'watermark-status', 'exif-file': 'exif-status',
+                'ai-file': 'ai-status', 'trim-file': 'crop-status'
+            };
+            if (statusMap[input.id]) showStatus(statusMap[input.id], err.message, 'error');
+        }
+    }
+
+    async function setSharedFile(file) {
+        const gen = ++state.sharedGen;
+        sharedFileChip.style.display = 'inline-flex';
+        sharedFileChip.textContent = `読み込み中: ${file.name}`;
+        try {
+            const src = await loadImage(file);
+            if (gen !== state.sharedGen) {
+                URL.revokeObjectURL(src.url);
+                return;
+            }
+            if (state.shared) URL.revokeObjectURL(state.shared.url);
+            state.shared = src;
+            // 共有ソースを設定したら、各カードの古い個別指定は解除する
+            clearAllLocals();
+            sharedFileChip.textContent = `${file.name}（${formatBytes(file.size)} / ${src.img.naturalWidth}×${src.img.naturalHeight}px）`;
+            sharedClearBtn.hidden = false;
+            updateAllSourceStates();
+            await refreshAllPreviews();
+        } catch (err) {
+            if (gen !== state.sharedGen) return;
+            sharedFileChip.textContent = state.shared
+                ? `読み込み失敗: ${file.name}（前の共有画像を保持中）`
+                : `読み込み失敗: ${file.name}`;
+            showStatus('transform-status', err.message, 'error');
+        }
+    }
+
+    sharedImgInput.addEventListener('change', () => {
+        const file = sharedImgInput.files[0];
+        if (file) setSharedFile(file);
+    });
+
+    sharedClearBtn.addEventListener('click', () => {
+        state.sharedGen++;
+        if (state.shared) URL.revokeObjectURL(state.shared.url);
+        state.shared = null;
+        sharedImgInput.value = '';
+        sharedFileChip.style.display = 'none';
+        sharedClearBtn.hidden = true;
+        updateAllSourceStates();
+        if (!hasSource('transform-file')) {
+            clearCanvas('transform-canvas');
+            $('transform-info').textContent = '画像情報をここに表示します。';
+        }
+        if (!hasSource('filter-file')) clearCanvas('filter-canvas');
+        refreshPreviewFor('trim-file');
+    });
+
+    // ===== タブ切り替え・ラベル関連付け =====
+    navButtons.forEach((button) => {
+        button.setAttribute('aria-pressed', button.classList.contains('active') ? 'true' : 'false');
+        button.addEventListener('click', () => {
+            navButtons.forEach((item) => {
+                item.classList.remove('active');
+                item.setAttribute('aria-pressed', 'false');
+            });
+            button.classList.add('active');
+            button.setAttribute('aria-pressed', 'true');
+            panels.forEach((panel) => panel.classList.toggle('active', panel.dataset.panel === button.dataset.category));
+        });
+    });
+
+    document.querySelectorAll('.field label').forEach((label) => {
+        const control = label.parentElement.querySelector('input, select, textarea');
+        if (control && control.id) label.htmlFor = control.id;
+    });
+
+    // ===== ドラッグ＆ドロップ／貼り付け =====
+    function assignFilesToInput(input, files) {
+        try {
+            const dt = new DataTransfer();
+            files.forEach((file) => dt.items.add(file));
+            input.files = dt.files;
+        } catch {
+            // DataTransferが使えない環境では何もしない
+            return;
+        }
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function setupDropZone(el, onFiles) {
+        if (!el) return;
+        el.classList.add('dropzone');
+        ['dragenter', 'dragover'].forEach((type) => el.addEventListener(type, (e) => {
+            e.preventDefault();
+            el.classList.add('drag-over');
+        }));
+        el.addEventListener('dragleave', (e) => {
+            if (!el.contains(e.relatedTarget)) el.classList.remove('drag-over');
+        });
+        el.addEventListener('drop', (e) => {
+            e.preventDefault();
+            el.classList.remove('drag-over');
+            const files = Array.from(e.dataTransfer.files || []).filter((file) =>
+                file.type.startsWith('image/') || /\.(heic|heif|tiff?|svg|avif)$/i.test(file.name));
+            if (files.length) onFiles(files);
+        });
+    }
+
+    // ブラウザがファイルを開いてしまうのを防ぐ
+    ['dragover', 'drop'].forEach((type) => window.addEventListener(type, (e) => e.preventDefault()));
+
+    setupDropZone(document.querySelector('.source'), (files) => {
+        assignFilesToInput(sharedImgInput, [files[0]]);
+    });
+
+    document.addEventListener('paste', (e) => {
+        const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
+        const item = items.find((i) => i.type.startsWith('image/'));
+        if (!item) return;
+        const blob = item.getAsFile();
+        if (!blob) return;
+        const ext = EXT_MAP[blob.type] || 'png';
+        const file = new File([blob], blob.name || `pasted-image.${ext}`, { type: blob.type });
+        assignFilesToInput(sharedImgInput, [file]);
+    });
+
+    // 各カードのファイル欄に「使用中ソース表示＋解除ボタン」とドロップ対応を付ける
+    document.querySelectorAll('input[type="file"]').forEach((input) => {
+        if (input.id === 'shared-img') return;
+        if (input.id !== 'bulk-files') {
+            const div = document.createElement('div');
+            div.className = 'source-state';
+            const span = document.createElement('span');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'clear-local-btn';
+            btn.textContent = '個別指定を解除';
+            btn.hidden = true;
+            btn.addEventListener('click', () => clearLocal(input));
+            div.append(span, btn);
+            input.after(div);
+            sourceStates.set(input.id, { span, btn });
+            input.addEventListener('change', () => onLocalChange(input));
+            setupDropZone(input.closest('.field') || input.parentElement, (files) => {
+                assignFilesToInput(input, [files[0]]);
+            });
+        }
+        updateSourceState(input);
+    });
+
+    // ===== 1. 変形・整理 =====
+    async function executeTransform(isPreviewOnly) {
+        const src = await resolveSource('transform-file');
+        const targetWidth = readNumber('transform-width', { label: '幅', min: 0, max: MAX_SIDE, integer: true });
+        const targetHeight = readNumber('transform-height', { label: '高さ', min: 0, max: MAX_SIDE, integer: true });
+        const scalePercent = readNumber('transform-scale', { label: '倍率', min: 1, max: 1000 });
+        const aspectMode = $('transform-aspect').value;
+        const rotateAngle = parseInt($('transform-rotate').value, 10) || 0;
+        const flipMode = $('transform-flip').value;
+
+        const naturalW = src.img.naturalWidth;
+        const naturalH = src.img.naturalHeight;
+        let w = naturalW;
+        let h = naturalH;
+        let scaleIgnored = false;
+
+        if (targetWidth > 0 || targetHeight > 0) {
+            // ピクセル指定がある場合は倍率を無視する（併用すると比率が崩れるため）
+            scaleIgnored = scalePercent !== 100;
             if (targetWidth > 0 && targetHeight > 0) {
                 if (aspectMode === 'keep') {
-                    const ratio = Math.min(targetWidth / w, targetHeight / h);
-                    w = w * ratio;
-                    h = h * ratio;
+                    const ratio = Math.min(targetWidth / naturalW, targetHeight / naturalH);
+                    w = naturalW * ratio;
+                    h = naturalH * ratio;
                 } else {
                     w = targetWidth;
                     h = targetHeight;
                 }
             } else if (targetWidth > 0) {
-                h = (targetWidth / img.naturalWidth) * h;
                 w = targetWidth;
-            } else if (targetHeight > 0) {
-                w = (targetHeight / img.naturalHeight) * w;
+                h = naturalH * (targetWidth / naturalW);
+            } else {
                 h = targetHeight;
+                w = naturalW * (targetHeight / naturalH);
             }
-
-            // 回転によるキャンバスサイズのスワップ設定
-            if (rotateAngle === 90 || rotateAngle === 270) {
-                canvas.width = h;
-                canvas.height = w;
-            } else {
-                canvas.width = w;
-                canvas.height = h;
-            }
-
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.save();
-
-            // 回転・反転マトリックス適用
-            ctx.translate(canvas.width / 2, canvas.height / 2);
-            ctx.rotate((rotateAngle * Math.PI) / 180);
-
-            let scaleX = 1;
-            let scaleY = 1;
-            if (flipMode === 'horizontal') scaleX = -1;
-            if (flipMode === 'vertical') scaleY = -1;
-            ctx.scale(scaleX, scaleY);
-
-            ctx.drawImage(img, -w / 2, -h / 2, w, h);
-            ctx.restore();
-
-            if (isPreviewOnlyMode) {
-                showStatus('transform-status', 'プレビューを更新しました。', 'success');
-            } else {
-                canvas.toBlob((blob) => {
-                    triggerDownload(blob, `transformed_${file.name || 'image.png'}`);
-                    showStatus('transform-status', '加工画像をダウンロードしました。', 'success');
-                }, file.type || 'image/png');
-            }
-        });
-    }
-
-    // 2. 圧縮・変換ロジック
-    document.getElementById('compress-run').addEventListener('click', () => {
-        resolveImageSource('compress-file', (img, file) => {
-            if(!img) return showStatus('compress-status', '画像がありません。', 'error');
-            const quality = parseFloat(document.getElementById('compress-quality').value) || 0.75;
-            
-            const canvas = document.createElement('canvas');
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            canvas.getContext('2d').drawImage(img, 0, 0);
-
-            canvas.toBlob((blob) => {
-                triggerDownload(blob, `compressed_${file.name}`);
-                showStatus('compress-status', `圧縮完了: ${(blob.size/1024).toFixed(1)} KB`, 'success');
-            }, file.type, quality);
-        });
-    });
-
-    document.getElementById('convert-run').addEventListener('click', () => {
-        resolveImageSource('convert-file', (img, file) => {
-            if(!img) return showStatus('convert-status', '画像がありません。', 'error');
-            const format = document.getElementById('convert-format').value;
-            
-            const canvas = document.createElement('canvas');
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            canvas.getContext('2d').drawImage(img, 0, 0);
-
-            const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' };
-
-            canvas.toBlob((blob) => {
-                if(!blob || blob.size < 100) {
-                    showStatus('convert-status', 'お使いのブラウザはこの形式へのエンコードをサポートしていません。', 'error');
-                    return;
-                }
-                triggerDownload(blob, `converted_${file.name.split('.')[0]}.${extMap[format]}`);
-                showStatus('convert-status', 'フォーマット変換に成功しました。', 'success');
-            }, format, 0.85);
-        });
-    });
-
-    document.getElementById('sim-run').addEventListener('click', () => {
-        resolveImageSource('compress-file', (img, file) => {
-            if(!img) return showStatus('sim-status', '共有ソースかファイルをセットしてください。', 'error');
-            showStatus('sim-status', `【シミュレート予測】\n元のサイズ: ${(file.size/1024).toFixed(1)} KB\nWebP(品質0.7)時推定: ~${(file.size * 0.35 / 1024).toFixed(1)} KB\nAVIF(品質0.6)時推定: ~${(file.size * 0.2 / 1024).toFixed(1)} KB`, 'info');
-        });
-    });
-
-    // 3. 色・フィルター処理ロジック
-    document.getElementById('filter-preview-btn').addEventListener('click', () => applyFilterEffect(true));
-    document.getElementById('filter-run').addEventListener('click', () => applyFilterEffect(false));
-
-    function applyFilterEffect(isPreviewOnly) {
-        resolveImageSource('filter-file', (img, file) => {
-            if(!img) return showStatus('filter-status', '画像がありません。', 'error');
-            
-            const canvas = document.getElementById('filter-canvas');
-            const ctx = canvas.getContext('2d');
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            ctx.drawImage(img, 0, 0);
-
-            const preset = document.getElementById('filter-preset').value;
-            const b = document.getElementById('f-brightness').value;
-            const c = document.getElementById('f-contrast').value;
-            const s = document.getElementById('f-saturate').value;
-            const blur = document.getElementById('f-blur').value;
-
-            // CSSフィルターをCanvasコンテキストに適用（モダンブラウザ標準）
-            let filterString = `brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
-            if (parseInt(blur) > 0) filterString += ` blur(${blur}px)`;
-            
-            if (preset === 'gray') filterString += ' grayscale(100%)';
-            if (preset === 'sepia') filterString += ' sepia(100%)';
-            if (preset === 'invert') filterString += ' invert(100%)';
-
-            // 一度Canvasをクリアして再描画
-            ctx.clearRect(0,0,canvas.width,canvas.height);
-            ctx.filter = filterString;
-            ctx.drawImage(img, 0, 0);
-            ctx.filter = 'none'; // リセット
-
-            // ピクセル操作系プリセット(モザイク・エッジ抽出)の個別実装
-            if (preset === 'mosaic' || preset === 'edge') {
-                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                const data = imgData.data;
-
-                if (preset === 'mosaic') {
-                    const size = parseInt(document.getElementById('f-mosaic-size').value) || 8;
-                    for (let y = 0; y < canvas.height; y += size) {
-                        for (let x = 0; x < canvas.width; x += size) {
-                            const rIdx = (y * canvas.width + x) * 4;
-                            const r = data[rIdx];
-                            const g = data[rIdx + 1];
-                            const b = data[rIdx + 2];
-                            const a = data[rIdx + 3];
-
-                            ctx.fillStyle = `rgba(${r},${g},${b},${a/255})`;
-                            ctx.fillRect(x, y, size, size);
-                        }
-                    }
-                } else if (preset === 'edge') {
-                    // 簡易ソーベル/ラプラシアン的な輪郭抽出
-                    const w = canvas.width;
-                    const h = canvas.height;
-                    const copy = new Uint8ClampedArray(data);
-                    for (let y = 1; y < h - 1; y++) {
-                        for (let x = 1; x < w - 1; x++) {
-                            const idx = (y * w + x) * 4;
-                            // 周辺ピクセルとの輝度差を計算
-                            const val = copy[idx] * 4 - copy[idx-4] - copy[idx+4] - copy[idx-w*4] - copy[idx+w*4];
-                            data[idx] = data[idx+1] = data[idx+2] = Math.min(255, Math.max(0, val));
-                        }
-                    }
-                    ctx.putImageData(imgData, 0, 0);
-                }
-            }
-
-            if (isPreviewOnly) {
-                showStatus('filter-status', 'フィルター効果を反映しました。', 'success');
-            } else {
-                canvas.toBlob((blob) => {
-                    triggerDownload(blob, `filtered_${file.name}`);
-                    showStatus('filter-status', 'フィルター画像を保存しました。', 'success');
-                }, file.type);
-            }
-        });
-    }
-
-    // 4. 装飾・除去ロジック
-    document.getElementById('watermark-run').addEventListener('click', () => {
-        resolveImageSource('watermark-file', (img, file) => {
-            if(!img) return showStatus('watermark-status', '画像がありません。', 'error');
-            const text = document.getElementById('watermark-text').value || "CONFIDENTIAL";
-            const size = parseInt(document.getElementById('watermark-size').value) || 48;
-            const x = parseInt(document.getElementById('watermark-x').value) || 50;
-            const y = parseInt(document.getElementById('watermark-y').value) || 100;
-            const color = document.getElementById('watermark-color').value;
-
-            const canvas = document.createElement('canvas');
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
-
-            ctx.font = `bold ${size}px sans-serif`;
-            ctx.fillStyle = color;
-            ctx.globalAlpha = 0.6; // 透かし用の半透明
-            ctx.fillText(text, x, y);
-
-            canvas.toBlob((blob) => {
-                triggerDownload(blob, `watermarked_${file.name}`);
-                showStatus('watermark-status', '文字合成が完了しました。', 'success');
-            }, file.type);
-        });
-    });
-
-    document.getElementById('exif-run').addEventListener('click', () => {
-        resolveImageSource('exif-file', (img, file) => {
-            if(!img) return showStatus('exif-status', '画像を選択してください。', 'error');
-            
-            // Canvasを経由してBlobに再エンコードするだけで、埋め込まれていたEXIFは構造上100%消失します
-            const canvas = document.createElement('canvas');
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            canvas.getContext('2d').drawImage(img, 0, 0);
-
-            canvas.toBlob((blob) => {
-                triggerDownload(blob, `cleaned_${file.name}`);
-                showStatus('exif-status', 'EXIF情報およびメタデータを完全にクリアして再保存しました。', 'success');
-            }, 'image/jpeg', 0.9);
-        });
-    });
-
-    document.getElementById('ai-run').addEventListener('click', () => {
-        resolveImageSource('ai-file', (img, file) => {
-            if(!img) return showStatus('ai-status', '画像がありません。', 'error');
-            showStatus('ai-status', 'ローカル環境解析を開始...', 'info');
-            
-            // 擬似透過モック（左上1pxの色を透明色とみなしてクロマキー処理を行う実ロジック例）
-            const canvas = document.createElement('canvas');
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
-            
-            const imgData = ctx.getImageData(0,0,canvas.width,canvas.height);
-            const data = imgData.data;
-            const targetR = data[0], targetG = data[1], targetB = data[2];
-
-            // 簡易背景透過アルゴリズム（近似色を透過）
-            for(let i=0; i<data.length; i+=4) {
-                const r = data[i], g = data[i+1], b = data[i+2];
-                if(Math.abs(r - targetR) < 30 && Math.abs(g - targetG) < 30 && Math.abs(b - targetB) < 30) {
-                    data[i+3] = 0; // アルファチャンネルを0（透明）に
-                }
-            }
-            ctx.putImageData(imgData, 0, 0);
-            
-            canvas.toBlob((blob) => {
-                triggerDownload(blob, `bg_removed_${file.name.split('.')[0]}.png`);
-                showStatus('ai-status', '簡易背景透過マスクをエクスポートしました（PNG出力）。', 'success');
-            }, 'image/png');
-        });
-    });
-
-    // 5. 一括リサイズ＆ZIPエクスポート
-    document.getElementById('bulk-run').addEventListener('click', async () => {
-        const input = document.getElementById('bulk-files');
-        if (!input.files || input.files.length === 0) {
-            return showStatus('bulk-status', '処理する画像を1つ以上選択してください。', 'error');
+        } else {
+            w = naturalW * (scalePercent / 100);
+            h = naturalH * (scalePercent / 100);
         }
 
-        showStatus('bulk-status', '一括リサイズ及びZIP生成を開始します。しばらくお待ちください...', 'info');
-        
-        const zip = new JSZip();
-        const maxWidth = parseInt(document.getElementById('bulk-max-width').value) || 1200;
-        const format = document.getElementById('bulk-format').value;
-        const quality = parseFloat(document.getElementById('bulk-quality').value) || 0.8;
-        const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+        const dims = validateDims(w, h);
+        w = dims.w; h = dims.h;
+        const swapped = rotateAngle === 90 || rotateAngle === 270;
+        const canvas = $('transform-canvas');
+        const outDims = validateDims(swapped ? h : w, swapped ? w : h);
+        canvas.width = outDims.w;
+        canvas.height = outDims.h;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        // 反転は回転後の見た目に対して適用する
+        ctx.scale(flipMode === 'horizontal' ? -1 : 1, flipMode === 'vertical' ? -1 : 1);
+        ctx.rotate((rotateAngle * Math.PI) / 180);
+        ctx.drawImage(src.img, -w / 2, -h / 2, w, h);
+        ctx.restore();
 
+        updateImageInfo(src, outDims);
+        const scaleNote = scaleIgnored ? '\n※幅・高さ指定のため倍率は無視しました。' : '';
+
+        if (isPreviewOnly) {
+            showStatus('transform-status', `プレビューを更新しました（出力 ${outDims.w}×${outDims.h}px）。${scaleNote}`, 'success');
+        } else {
+            const saved = await saveCanvas(canvas, src, 'transformed', preferredType(src.file), 0.92);
+            showStatus('transform-status',
+                `保存しました: ${saved.filename}（${outDims.w}×${outDims.h}px / ${formatBytes(saved.blob.size)}）${scaleNote}${sourceNotes(src, saved)}`,
+                'success');
+        }
+    }
+
+    bindAction('transform-preview', 'transform-status', () => executeTransform(true));
+    bindAction('transform-run', 'transform-status', () => executeTransform(false));
+
+    // ===== 1b. トリミング =====
+    const cropCanvas = $('crop-canvas');
+    let cropDragStart = null;
+
+    function cropAspectRatio() {
+        const value = $('crop-aspect').value;
+        if (value === 'free') return null;
+        const [a, b] = value.split(':').map(Number);
+        return a / b;
+    }
+
+    function clampCrop() {
+        if (!state.trimSrc) return;
+        const iw = state.trimSrc.img.naturalWidth;
+        const ih = state.trimSrc.img.naturalHeight;
+        const c = state.crop;
+        c.w = Math.min(Math.max(1, c.w), iw);
+        c.h = Math.min(Math.max(1, c.h), ih);
+        c.x = Math.min(Math.max(0, c.x), iw - c.w);
+        c.y = Math.min(Math.max(0, c.y), ih - c.h);
+    }
+
+    function syncCropInputs() {
+        $('crop-x').value = Math.round(state.crop.x);
+        $('crop-y').value = Math.round(state.crop.y);
+        $('crop-w').value = Math.round(state.crop.w);
+        $('crop-h').value = Math.round(state.crop.h);
+    }
+
+    function drawTrim() {
+        const ctx = cropCanvas.getContext('2d');
+        if (!state.trimSrc) {
+            cropCanvas.width = 640;
+            cropCanvas.height = 400;
+            ctx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+            ctx.fillStyle = '#a8b7cc';
+            ctx.font = '16px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('共有ソースか個別ファイルで画像を読み込んでください', cropCanvas.width / 2, cropCanvas.height / 2);
+            return;
+        }
+        const img = state.trimSrc.img;
+        const iw = img.naturalWidth;
+        const ih = img.naturalHeight;
+        // プレビューは最大1600pxに縮小して描く（座標は元画像基準で管理）
+        const scale = Math.min(1, 1600 / Math.max(iw, ih));
+        cropCanvas.width = Math.max(1, Math.round(iw * scale));
+        cropCanvas.height = Math.max(1, Math.round(ih * scale));
+        ctx.drawImage(img, 0, 0, cropCanvas.width, cropCanvas.height);
+
+        const c = state.crop;
+        const sx = c.x * scale, sy = c.y * scale, sw = c.w * scale, sh = c.h * scale;
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
+        ctx.fillRect(0, 0, cropCanvas.width, sy);
+        ctx.fillRect(0, sy + sh, cropCanvas.width, cropCanvas.height - sy - sh);
+        ctx.fillRect(0, sy, sx, sh);
+        ctx.fillRect(sx + sw, sy, cropCanvas.width - sx - sw, sh);
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx, sy, sw, sh);
+        // 三分割ガイド
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i <= 2; i++) {
+            ctx.beginPath();
+            ctx.moveTo(sx + (sw * i) / 3, sy);
+            ctx.lineTo(sx + (sw * i) / 3, sy + sh);
+            ctx.moveTo(sx, sy + (sh * i) / 3);
+            ctx.lineTo(sx + sw, sy + (sh * i) / 3);
+            ctx.stroke();
+        }
+    }
+
+    async function refreshTrim(resetCrop) {
+        if (!hasSource('trim-file')) {
+            state.trimSrc = null;
+            drawTrim();
+            return;
+        }
+        const src = await resolveSource('trim-file');
+        const changed = !state.trimSrc || state.trimSrc.file !== src.file;
+        state.trimSrc = src;
+        if (resetCrop || changed || state.crop.w === 0) {
+            state.crop = { x: 0, y: 0, w: src.img.naturalWidth, h: src.img.naturalHeight };
+        }
+        clampCrop();
+        syncCropInputs();
+        drawTrim();
+    }
+
+    function cropPointerPos(e) {
+        const rect = cropCanvas.getBoundingClientRect();
+        const iw = state.trimSrc.img.naturalWidth;
+        const ih = state.trimSrc.img.naturalHeight;
+        return {
+            x: Math.min(Math.max(0, ((e.clientX - rect.left) / rect.width) * iw), iw),
+            y: Math.min(Math.max(0, ((e.clientY - rect.top) / rect.height) * ih), ih)
+        };
+    }
+
+    cropCanvas.addEventListener('pointerdown', (e) => {
+        if (!state.trimSrc) return;
+        cropDragStart = cropPointerPos(e);
+        cropCanvas.setPointerCapture(e.pointerId);
+        state.crop = { x: cropDragStart.x, y: cropDragStart.y, w: 1, h: 1 };
+        drawTrim();
+    });
+
+    cropCanvas.addEventListener('pointermove', (e) => {
+        if (!cropDragStart || !state.trimSrc) return;
+        const pos = cropPointerPos(e);
+        let x = Math.min(cropDragStart.x, pos.x);
+        let y = Math.min(cropDragStart.y, pos.y);
+        let w = Math.max(1, Math.abs(pos.x - cropDragStart.x));
+        let h = Math.max(1, Math.abs(pos.y - cropDragStart.y));
+        const ratio = cropAspectRatio();
+        if (ratio) {
+            h = w / ratio;
+            const ih = state.trimSrc.img.naturalHeight;
+            if (y + h > ih) {
+                h = ih - y;
+                w = h * ratio;
+                if (pos.x < cropDragStart.x) x = cropDragStart.x - w;
+            }
+        }
+        state.crop = { x, y, w, h };
+        clampCrop();
+        syncCropInputs();
+        drawTrim();
+    });
+
+    ['pointerup', 'pointercancel'].forEach((type) => cropCanvas.addEventListener(type, () => {
+        cropDragStart = null;
+    }));
+
+    ['crop-x', 'crop-y', 'crop-w', 'crop-h'].forEach((id) => {
+        $(id).addEventListener('change', () => {
+            if (!state.trimSrc) return;
+            const read = (inputId, fallback) => {
+                const v = Number($(inputId).value);
+                return Number.isFinite(v) ? v : fallback;
+            };
+            state.crop = {
+                x: read('crop-x', 0), y: read('crop-y', 0),
+                w: read('crop-w', 1), h: read('crop-h', 1)
+            };
+            clampCrop();
+            syncCropInputs();
+            drawTrim();
+        });
+    });
+
+    $('crop-aspect').addEventListener('change', () => {
+        if (!state.trimSrc) return;
+        const ratio = cropAspectRatio();
+        if (ratio) {
+            state.crop.h = state.crop.w / ratio;
+            clampCrop();
+            // 高さが収まらなかった場合は比率を保って幅も縮める
+            if (Math.abs(state.crop.w / state.crop.h - ratio) > 0.01) {
+                state.crop.w = state.crop.h * ratio;
+                clampCrop();
+            }
+            syncCropInputs();
+            drawTrim();
+        }
+    });
+
+    $('crop-reset').addEventListener('click', async () => {
         try {
-            for (let i = 0; i < input.files.length; i++) {
-                const file = input.files[i];
-                
-                // 画像ロードプロミス化
-                const img = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const imgObj = new Image();
-                        imgObj.onload = () => resolve(imgObj);
-                        imgObj.onerror = reject;
-                        imgObj.src = e.target.result;
-                    };
-                    reader.readAsDataURL(file);
-                });
-
-                // リサイズ計算
-                let w = img.naturalWidth;
-                let h = img.naturalHeight;
-                if (w > maxWidth) {
-                    h = (maxWidth / w) * h;
-                    w = maxWidth;
-                }
-
-                const canvas = document.createElement('canvas');
-                canvas.width = w;
-                canvas.height = h;
-                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-
-                // Blob化してZIPへ格納
-                const blob = await new Promise(resolve => canvas.toBlob(resolve, format, quality));
-                const cleanName = file.name.split('.')[0];
-                zip.file(`${cleanName}_resized.${extMap[format]}`, blob);
-                
-                showStatus('bulk-status', `進行中: (${i + 1} / ${input.files.length}) ${file.name} を完了`, 'info');
-            }
-
-            const zipContent = await zip.generateAsync({ type: 'blob' });
-            triggerDownload(zipContent, 'bulk_resized_images.zip');
-            showStatus('bulk-status', `すべての画像 (${input.files.length}枚) の一括変換とZIP保存が完了しました！`, 'success');
-
+            await refreshTrim(true);
+            showStatus('crop-status', '選択範囲を画像全体に戻しました。', 'info');
         } catch (err) {
-            showStatus('bulk-status', '一括処理中にエラーが発生しました。ファイル形式を確認してください。', 'error');
-            console.error(err);
+            showStatus('crop-status', err.message, 'error');
         }
     });
+
+    bindAction('crop-run', 'crop-status', async () => {
+        const src = await resolveSource('trim-file');
+        state.trimSrc = src;
+        clampCrop();
+        const c = {
+            x: Math.round(state.crop.x), y: Math.round(state.crop.y),
+            w: Math.round(state.crop.w), h: Math.round(state.crop.h)
+        };
+        if (c.w < 1 || c.h < 1) throw new Error('切り抜き範囲が小さすぎます。ドラッグで範囲を選んでください。');
+        const type = preferredType(src.file);
+        const canvas = makeCanvas(c.w, c.h);
+        const ctx = canvas.getContext('2d');
+        if (type === 'image/jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, c.w, c.h);
+        }
+        ctx.drawImage(src.img, c.x, c.y, c.w, c.h, 0, 0, c.w, c.h);
+        const saved = await saveCanvas(canvas, src, 'trimmed', type, 0.92);
+        showStatus('crop-status',
+            `保存しました: ${saved.filename}（${c.w}×${c.h}px / ${formatBytes(saved.blob.size)}）${sourceNotes(src, saved)}`,
+            'success');
+    });
+
+    drawTrim();
+
+// ===== 2. 圧縮・変換 =====
+bindAction('compress-run', 'compress-status', async () => {
+const src = await resolveSource('compress-file');
+const quality = readNumber('compress-quality', { label: '品質', min: 0.1, max: 1.0});
+const type = preferredType(src.file);
+const canvas = drawSourceToCanvas(src, src.img.naturalWidth, src.img.naturalHeight, type);
+const saved = await saveCanvas(canvas, src, 'compressed', type, quality);
+const diff = src.file.size - saved.blob.size;
+const diffText = diff >= 0
+? `${formatBytes(diff)}（${(diff / src.file.size * 100).toFixed(1)}%）削減`
+: `元より ${formatBytes(-diff)} 大きくなりました`;
+const pngNote = type === 'image/png'
+? '\n※PNGは可逆形式のため品質指定は効かず、サイズが増えることがあります。軽量化したい場合はWebP/JPEGへの変換がおすすめです。'
+: '';
+showStatus('compress-status',
+`保存しました: ${saved.filename}\n${formatBytes(src.file.size)} → ${formatBytes(saved.blob.size)}（${diffText}）${pngNote}${sourceNotes(src, saved)}`,
+diff >= 0? 'success': 'info');
+});
+
+bindAction('convert-run', 'convert-status', async () => {
+const src = await resolveSource('convert-file');
+const format = $('convert-format').value;
+const quality = readNumber('convert-quality', { label: '品質', min: 0.1, max: 1.0});
+const canvas = drawSourceToCanvas(src, src.img.naturalWidth, src.img.naturalHeight, format);
+const saved = await saveCanvas(canvas, src, 'converted', format, quality, { requireExact: true});
+showStatus('convert-status',
+`保存しました: ${saved.filename}（${FORMAT_NAMES[format]} / ${formatBytes(saved.blob.size)}）${sourceNotes(src, saved)}`,
+'success');
+});
+
+// 実際に各形式でエンコードして実測サイズを出す
+bindAction('sim-run', 'sim-status', async () => {
+const src = await resolveSource('compress-file');
+showStatus('sim-status', '実際にエンコードして計測中です（大きな画像では時間がかかります）...', 'info');
+const canvas = drawSourceToCanvas(src, src.img.naturalWidth, src.img.naturalHeight, 'image/png');
+const trials = [
+['image/jpeg', 0.75], ['image/webp', 0.7], ['image/avif', 0.6], ['image/png', undefined]
+];
+const lines = [`元のサイズ: ${formatBytes(src.file.size)}（${src.file.type || '形式不明'}）`];
+for (const [type, quality] of trials) {
+const label = `${FORMAT_NAMES[type]}${quality? `（品質${quality}）`: ''}`;
+try {
+const outCanvas = type === 'image/jpeg'? compositeOnWhite(canvas): canvas;
+const enc = await encodeCanvas(outCanvas, type, quality, { requireExact: true});
+const ratio = (enc.blob.size / src.file.size * 100).toFixed(1);
+lines.push(`${label}: ${formatBytes(enc.blob.size)}（元の${ratio}%）`);
+} catch {
+lines.push(`${label}: このブラウザでは書き出し未対応`);
+}
+}
+showStatus('sim-status', `\n${lines.join('\n')}`, 'info');
+});
+
+// ===== 3. 色・フィルター =====
+function updateFilterValueLabels() {
+$('f-brightness-val').textContent = `${$('f-brightness').value}%`;
+$('f-contrast-val').textContent = `${$('f-contrast').value}%`;
+$('f-saturate-val').textContent = `${$('f-saturate').value}%`;
+}
+
+async function applyFilterEffect(isPreviewOnly, { silent = false} = {}) {
+const src = await resolveSource('filter-file');
+const preset = $('filter-preset').value;
+const blur = readNumber('f-blur', { label: 'ぼかし', min: 0, max: 20});
+const mosaicSize = readNumber('f-mosaic-size', { label: 'モザイクサイズ', min: 1, max: 32, integer: true});
+
+const canvas = $('filter-canvas');
+const dims = validateDims(src.img.naturalWidth, src.img.naturalHeight);
+canvas.width = dims.w;
+canvas.height = dims.h;
+const ctx = canvas.getContext('2d');
+
+let filterString = `brightness(${$('f-brightness').value}%) contrast(${$('f-contrast').value}%) saturate(${$('f-saturate').value}%)`;
+if (blur > 0) filterString += ` blur(${blur}px)`;
+if (preset === 'gray') filterString += ' grayscale(100%)';
+if (preset === 'sepia') filterString += ' sepia(100%)';
+if (preset === 'invert') filterString += ' invert(100%)';
+
+const filterSupported = 'filter' in ctx;
+if (filterSupported) ctx.filter = filterString;
+ctx.drawImage(src.img, 0, 0);
+if (filterSupported) ctx.filter = 'none';
+
+if (preset === 'mosaic') {
+const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+const data = imgData.data;
+for (let by = 0; by < canvas.height; by += mosaicSize) {
+for (let bx = 0; bx < canvas.width; bx += mosaicSize) {
+const bw = Math.min(mosaicSize, canvas.width - bx);
+const bh = Math.min(mosaicSize, canvas.height - by);
+let r = 0, g = 0, b = 0, a = 0;
+for (let y = by; y < by + bh; y++) {
+for (let x = bx; x < bx + bw; x++) {
+const idx = (y * canvas.width + x) * 4;
+r += data[idx]; g += data[idx + 1]; b += data[idx + 2]; a += data[idx + 3];
+}
+}
+const count = bw * bh;
+// 元の絵が透けないよう、一度消してから平均色で塗る
+ctx.clearRect(bx, by, bw, bh);
+ctx.fillStyle = `rgba(${Math.round(r / count)},${Math.round(g / count)},${Math.round(b / count)},${(a / count / 255).toFixed(3)})`;
+ctx.fillRect(bx, by, bw, bh);
+}
+}
+} else if (preset === 'edge') {
+const w = canvas.width;
+const h = canvas.height;
+const imgData = ctx.getImageData(0, 0, w, h);
+const data = imgData.data;
+const lum = new Float32Array(w * h);
+for (let i = 0; i < w * h; i++) {
+const idx = i * 4;
+lum[i] = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+}
+const at = (x, y) => lum[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+for (let y = 0; y < h; y++) {
+for (let x = 0; x < w; x++) {
+const val = 4 * at(x, y) - at(x - 1, y) - at(x + 1, y) - at(x, y - 1) - at(x, y + 1);
+const out = Math.min(255, Math.max(0, val));
+const idx = (y * w + x) * 4;
+data[idx] = data[idx + 1] = data[idx + 2] = out;
+}
+}
+ctx.putImageData(imgData, 0, 0);
+}
+
+const unsupportedNote =!filterSupported && filterString!== 'brightness(100%) contrast(100%) saturate(100%)'
+? '\n※このブラウザはCanvasフィルター未対応のため、明るさ等の効果は反映されていません。'
+: '';
+
+if (isPreviewOnly) {
+if (!silent) showStatus('filter-status', `フィルター効果を反映しました。${unsupportedNote}`, 'success');
+else if (unsupportedNote) showStatus('filter-status', unsupportedNote.trim(), 'info');
+} else {
+const saved = await saveCanvas(canvas, src, 'filtered', preferredType(src.file), 0.92);
+showStatus('filter-status',
+`保存しました: ${saved.filename}（${formatBytes(saved.blob.size)}）${unsupportedNote}${sourceNotes(src, saved)}`,
+'success');
+}
+}
+
+bindAction('filter-preview-btn', 'filter-status', () => applyFilterEffect(true));
+bindAction('filter-run', 'filter-status', () => applyFilterEffect(false));
+
+// スライダー操作でリアルタイムにプレビューへ反映する
+let filterTimer = null;
+['f-brightness', 'f-contrast', 'f-saturate', 'f-blur', 'f-mosaic-size', 'filter-preset'].forEach((id) => {
+$(id).addEventListener('input', () => {
+updateFilterValueLabels();
+if (!hasSource('filter-file')) return;
+clearTimeout(filterTimer);
+filterTimer = setTimeout(() => {
+applyFilterEffect(true, { silent: true}).catch((err) => {
+showStatus('filter-status', err.message, 'error');
+});
+}, 150);
+});
+});
+updateFilterValueLabels();
+
+    // ===== 4. 装飾・除去 =====
+    $('watermark-opacity').addEventListener('input', () => {
+        $('watermark-opacity-val').textContent = `${$('watermark-opacity').value}%`;
+    });
+
+    bindAction('watermark-run', 'watermark-status', async () => {
+        const src = await resolveSource('watermark-file');
+        const text = $('watermark-text').value;
+        if (!text) throw new Error('合成文字列を入力してください。');
+        const size = readNumber('watermark-size', { label: 'サイズ', min: 1, max: 1000, integer: true });
+        const x = readNumber('watermark-x', { label: 'X座標', min: -100000, max: 100000, integer: true });
+        const y = readNumber('watermark-y', { label: 'Y座標', min: -100000, max: 100000, integer: true });
+        const opacity = readNumber('watermark-opacity', { label: '不透明度', min: 0, max: 100 });
+        const color = $('watermark-color').value;
+
+        const type = preferredType(src.file);
+        const canvas = drawSourceToCanvas(src, src.img.naturalWidth, src.img.naturalHeight, type);
+        const ctx = canvas.getContext('2d');
+        ctx.font = `bold ${size}px sans-serif`;
+        const textWidth = ctx.measureText(text).width;
+        const iw = canvas.width;
+        const ih = canvas.height;
+        if (x >= iw || x + textWidth <= 0 || y <= 0 || y - size >= ih) {
+            throw new Error(`文字が画像の外にあります（画像は ${iw}×${ih}px、文字幅は約${Math.round(textWidth)}px）。座標を見直してください。`);
+        }
+        const clipped = x < 0 || x + textWidth > iw || y - size < 0 || y > ih;
+
+        ctx.fillStyle = color;
+        ctx.globalAlpha = opacity / 100;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = Math.max(2, size / 12);
+        ctx.shadowOffsetX = 2;
+        ctx.shadowOffsetY = 2;
+        ctx.fillText(text, x, y);
+        ctx.globalAlpha = 1;
+
+        const saved = await saveCanvas(canvas, src, 'watermarked', type, 0.92);
+        showStatus('watermark-status',
+            `保存しました: ${saved.filename}（${formatBytes(saved.blob.size)}）${clipped ? '\n※文字の一部が画像の外にはみ出しています。' : ''}${sourceNotes(src, saved)}`,
+            'success');
+    });
+
+    bindAction('exif-run', 'exif-status', async () => {
+        const src = await resolveSource('exif-file');
+        // Canvas再エンコードでEXIF等のメタデータは消える。形式は元を維持する。
+        const type = preferredType(src.file);
+        const canvas = drawSourceToCanvas(src, src.img.naturalWidth, src.img.naturalHeight, type);
+        const saved = await saveCanvas(canvas, src, 'cleaned', type, 0.92);
+        showStatus('exif-status',
+            `保存しました: ${saved.filename}（${FORMAT_NAMES[saved.type]} / ${formatBytes(saved.blob.size)}）\nEXIF・撮影位置などのメタデータを除去しました。※カラープロファイルも除去されるため、色味がわずかに変わることがあります。${sourceNotes(src, saved)}`,
+            'success');
+    });
+
+    bindAction('ai-run', 'ai-status', async () => {
+        const src = await resolveSource('ai-file');
+        const tolerance = readNumber('ai-tolerance', { label: '許容誤差', min: 1, max: 100, integer: true });
+        const canvas = drawSourceToCanvas(src, src.img.naturalWidth, src.img.naturalHeight, 'image/png');
+        const w = canvas.width;
+        const h = canvas.height;
+        if (w * h > 40000000) {
+            throw new Error('画像が大きすぎます（4000万画素超）。先にリサイズしてから実行してください。');
+        }
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+
+        // 四隅の色を背景色の候補にする
+        const cornerIdx = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + (w - 1)) * 4];
+        const corners = cornerIdx.map((idx) => [data[idx], data[idx + 1], data[idx + 2]]);
+        const isBackgroundLike = (idx, tol) => {
+            if (data[idx + 3] < 10) return true;
+            return corners.some(([r, g, b]) =>
+                Math.abs(data[idx] - r) <= tol &&
+                Math.abs(data[idx + 1] - g) <= tol &&
+                Math.abs(data[idx + 2] - b) <= tol);
+        };
+
+        // 画像の境界からつながっている背景だけを透過する（被写体内部の同系色は残す）
+        const visited = new Uint8Array(w * h);
+        const stack = [];
+        const pushIfBackground = (x, y) => {
+            if (x < 0 || y < 0 || x >= w || y >= h) return;
+            const p = y * w + x;
+            if (visited[p]) return;
+            visited[p] = 1;
+            if (isBackgroundLike(p * 4, tolerance)) stack.push(p);
+        };
+        for (let x = 0; x < w; x++) { pushIfBackground(x, 0); pushIfBackground(x, h - 1); }
+        for (let y = 0; y < h; y++) { pushIfBackground(0, y); pushIfBackground(w - 1, y); }
+
+        let removed = 0;
+        while (stack.length) {
+            const p = stack.pop();
+            data[p * 4 + 3] = 0;
+            removed++;
+            const x = p % w;
+            const y = (p / w) | 0;
+            pushIfBackground(x - 1, y);
+            pushIfBackground(x + 1, y);
+            pushIfBackground(x, y - 1);
+            pushIfBackground(x, y + 1);
+        }
+
+        // 境界のフリンジ（背景色の縁取り）を半透明にしてなじませる
+        const fringeTol = Math.round(tolerance * 1.5);
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const p = y * w + x;
+                if (data[p * 4 + 3] === 0) continue;
+                const nearRemoved =
+                    (x > 0 && data[(p - 1) * 4 + 3] === 0) ||
+                    (x < w - 1 && data[(p + 1) * 4 + 3] === 0) ||
+                    (y > 0 && data[(p - w) * 4 + 3] === 0) ||
+                    (y < h - 1 && data[(p + w) * 4 + 3] === 0);
+                if (nearRemoved && isBackgroundLike(p * 4, fringeTol)) {
+                    data[p * 4 + 3] = Math.min(data[p * 4 + 3], 128);
+                }
+            }
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        const saved = await saveCanvas(canvas, src, 'bg_removed', 'image/png', undefined, { requireExact: true });
+        const ratio = (removed / (w * h) * 100).toFixed(1);
+        let warning = '';
+        if (removed === 0) warning = '\n※背景らしい領域が見つかりませんでした。許容誤差を上げてみてください。';
+        else if (removed / (w * h) > 0.95) warning = '\n※画像のほとんどが透過されました。被写体まで消えている場合は許容誤差を下げてください。';
+        showStatus('ai-status',
+            `保存しました: ${saved.filename}（PNG / ${formatBytes(saved.blob.size)}、背景${ratio}%を透過）${warning}${sourceNotes(src, saved)}`,
+            'success');
+    });
+
+    // ===== 5. 一括リサイズ＆ZIP =====
+    const bulkInput = $('bulk-files');
+    const bulkList = $('bulk-list');
+
+    function renderBulkList() {
+        if (!state.bulkFiles.length) {
+            bulkList.textContent = 'ファイル未選択（ドラッグ＆ドロップでも追加できます）';
+            return;
+        }
+        const names = state.bulkFiles.map((f) => f.name);
+        const shown = names.slice(0, 10).join('、');
+        bulkList.textContent = `${names.length}枚選択中: ${shown}${names.length > 10 ? ` ほか${names.length - 10}枚` : ''}`;
+    }
+
+    function addBulkFiles(files, { replace = false } = {}) {
+        if (replace) {
+            state.bulkFiles = [...files];
+        } else {
+            const key = (f) => `${f.name}|${f.size}|${f.lastModified}`;
+            const existing = new Set(state.bulkFiles.map(key));
+            files.forEach((file) => {
+                if (!existing.has(key(file))) state.bulkFiles.push(file);
+            });
+        }
+        renderBulkList();
+    }
+
+    bulkInput.addEventListener('change', () => {
+        addBulkFiles(Array.from(bulkInput.files || []), { replace: true });
+    });
+
+    setupDropZone(bulkInput.closest('.card'), (files) => addBulkFiles(files));
+
+    $('bulk-clear').addEventListener('click', () => {
+        state.bulkFiles = [];
+        bulkInput.value = '';
+        renderBulkList();
+        showStatus('bulk-status', '選択をクリアしました。', 'info');
+    });
+
+    bindAction('bulk-run', 'bulk-status', async () => {
+        const files = [...state.bulkFiles];
+        if (!files.length) throw new Error('処理する画像を1つ以上選択してください。');
+        if (typeof JSZip === 'undefined') {
+            throw new Error('ZIPライブラリ（JSZip）を読み込めませんでした。ネットワーク接続を確認して再読み込みしてください。');
+        }
+        const maxWidth = readNumber('bulk-max-width', { label: 'リサイズ最大幅', min: 1, max: MAX_SIDE, integer: true });
+        const maxHeight = readNumber('bulk-max-height', { label: 'リサイズ最大高さ', min: 0, max: MAX_SIDE, integer: true });
+        const format = $('bulk-format').value;
+        const quality = readNumber('bulk-quality', { label: '保存品質', min: 0.1, max: 1.0 });
+
+        // 形式対応を先に確認して、全部処理してから失敗するのを防ぐ
+        await encodeCanvas(makeCanvas(1, 1), format, quality, { requireExact: true });
+
+        const zip = new JSZip();
+        const usedNames = new Set();
+        const failures = [];
+        let successes = 0;
+
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            showStatus('bulk-status', `処理中: (${i + 1} / ${files.length}) ${file.name}`, 'info');
+            let src = null;
+            try {
+                src = await loadImage(file);
+                let w = src.img.naturalWidth;
+                let h = src.img.naturalHeight;
+                let ratio = 1;
+                if (w > maxWidth) ratio = Math.min(ratio, maxWidth / w);
+                if (maxHeight > 0 && h > maxHeight) ratio = Math.min(ratio, maxHeight / h);
+                w = Math.max(1, Math.round(w * ratio));
+                h = Math.max(1, Math.round(h * ratio));
+                const canvas = drawSourceToCanvas(src, w, h, format);
+                const enc = await encodeCanvas(canvas, format, quality, { requireExact: true });
+                // 同名ファイルは (2), (3) を付けて上書きを防ぐ
+                let name = `${baseName(file.name)}_resized.${enc.ext}`;
+                for (let n = 2; usedNames.has(name); n++) {
+                    name = `${baseName(file.name)}_resized (${n}).${enc.ext}`;
+                }
+                usedNames.add(name);
+                zip.file(name, enc.blob);
+                successes++;
+            } catch (err) {
+                failures.push(`${file.name}: ${err.message}`);
+            } finally {
+                if (src) URL.revokeObjectURL(src.url);
+            }
+        }
+
+        if (!successes) {
+            throw new Error(`すべての画像の処理に失敗しました。\n${failures.join('\n')}`);
+        }
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        triggerDownload(zipBlob, 'bulk_resized_images.zip');
+        const failureNote = failures.length
+            ? `\n※${failures.length}枚は失敗しました:\n${failures.join('\n')}`
+            : '';
+        showStatus('bulk-status',
+            `${successes}枚の一括変換とZIP保存が完了しました（${formatBytes(zipBlob.size)}）。${failureNote}`,
+            failures.length ? 'info' : 'success');
+    });
+
+    renderBulkList();
+    updateAllSourceStates();
 </script>
 </body>
 </html>
