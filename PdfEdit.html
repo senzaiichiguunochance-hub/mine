@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>多機能PDF編集</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js" integrity="sha384-lrb5efVIYR2lZw+OsuztHZzP9wpGNrhui+0VlpiHb/iPcZSCDT3CeETsL9EMQ8ih" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
     <style>
         :root {
             --bg: #07111f;
@@ -569,8 +569,47 @@
             .hero, .viewer, .cards, .nav, .hero-grid, .row-2, .row-3 { grid-template-columns: 1fr; }
             .section-head, .topbar { flex-direction: column; align-items: start; }
         }
+
+        button:disabled { opacity: 0.55; cursor: wait; transform: none !important; }
+        button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 3px solid rgba(125, 211, 252, 0.75);
+            outline-offset: 2px;
+        }
+        .library-warning {
+            margin-bottom: 18px;
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: rgba(248, 113, 113, 0.16);
+            border: 1px solid rgba(248, 113, 113, 0.45);
+            line-height: 1.65;
+        }
+        .effective-file {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .small-btn {
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.07);
+            color: var(--text);
+            cursor: pointer;
+            font: inherit;
+            font-size: 12px;
+        }
+        .small-btn:hover { background: rgba(125, 211, 252, 0.18); }
+        .source-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+        .list { white-space: pre-wrap; }
+        .text-preview.compact { min-height: 120px; max-height: 260px; margin-top: 12px; font-size: 13px; }
+        .signature-pad { height: auto; aspect-ratio: 900 / 240; max-height: 240px; }
     </style>
-<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <div class="app">
@@ -583,7 +622,7 @@
             <div class="eyebrow">PDF WORKBENCH</div>
             <h1>PDFの抽出・閲覧・編集・生成を一つにまとめたワークベンチ</h1>
             <p class="lead">
-                PDFの読み取り、CSV / Excel 書き出し、全文抽出、ページ画像化、結合、分割、回転、削除、注釈、署名、透かし、HTML→PDF、画像→PDF、圧縮までを
+                PDFの読み取り、CSV / Excel 書き出し、全文抽出、ページ画像化、結合、分割、回転、削除、注釈、署名、透かし、HTML→PDF、画像→PDF、軽量化までを
                 ひとつの画面に整理しました。共有ソースを使えば、各機能を切り替えながら同じPDFをすぐ扱えます。
             </p>
             <div class="hero-grid">
@@ -601,7 +640,8 @@
                 <input type="file" id="shared-pdf" accept="application/pdf">
                 <input type="password" id="shared-password" placeholder="パスワードがあるPDFの場合は入力" style="min-width:240px; flex:1 1 240px;">
             </div>
-            <div class="source-note">このPDFは共有ソースとして保持され、各カテゴリの機能から再利用できます。</div>
+            <div class="source-note">このPDFは共有ソースとして保持され、各カテゴリの機能から再利用できます。共有ソースを設定すると各カードの個別PDFは解除されます。パスワードは共有ソース用です。パスワード付きPDFを編集する場合は、見た目を保つためページを画像化してから編集します。</div>
+            <div class="source-actions"><button type="button" id="shared-clear" class="small-btn">共有ソースを解除</button></div>
             <div id="shared-file-chip" class="file-chip" style="display:none;"></div>
         </aside>
     </div>
@@ -612,7 +652,7 @@
         <button data-category="edit">3. 編集・整理<small>結合 / 分割 / 回転 / 削除</small></button>
         <button data-category="annotate">4. 注釈・署名<small>注釈 / 署名 / 透かし</small></button>
         <button data-category="create">5. 生成<small>HTML→PDF / 画像→PDF</small></button>
-        <button data-category="secure">6. セキュリティ・圧縮<small>ソース反映 / 軽量化</small></button>
+        <button data-category="secure">6. 共有・圧縮<small>共有ソース / 軽量化</small></button>
     </nav>
 
     <section class="panel category active" data-panel="extract">
@@ -637,6 +677,7 @@
                 <p>PDF内の文字だけを抽出して、TXTとして保存します。内容確認や検索用の下処理に便利です。</p>
                 <div class="field"><label>対象PDF</label><input type="file" id="text-pdf" accept="application/pdf"></div>
                 <div class="action"><button id="text-run">TXTを書き出す</button><button id="text-copy" type="button">抽出結果をコピー</button></div>
+                <div class="text-preview compact" id="text-preview">抽出結果の先頭がここに表示されます。</div>
                 <div class="status" id="text-status"></div>
             </article>
 
@@ -689,7 +730,7 @@
         <div class="cards">
             <article class="card">
                 <h3>PDFの結合</h3>
-                <p>複数のPDFを順番にまとめて1つのファイルにします。共有ソースも利用できます。</p>
+                <p>複数のPDFを順番にまとめて1つのファイルにします。共有ソースの追加や、同じPDFの複数回追加もできます。しおり・フォーム等は引き継がれない場合があります。</p>
                 <div class="field"><label>結合するPDF（選択するたびリストに追加されます）</label><input type="file" id="merge-files" accept="application/pdf" multiple></div>
                 <div class="field">
                     <label>結合順（ドラッグ、または▲▼で並び替え）</label>
@@ -697,7 +738,7 @@
                         <div class="order-empty">PDFを選択すると、ここに一覧が追加されます。</div>
                     </div>
                 </div>
-                <div class="action"><button id="merge-run">結合して保存</button></div>
+                <div class="action"><button id="merge-add-shared" type="button">共有ソースを追加</button><button id="merge-clear" type="button">リストを空にする</button><button id="merge-run">結合して保存</button></div>
                 <div class="status" id="merge-status"></div>
             </article>
 
@@ -713,7 +754,7 @@
 
             <article class="card">
                 <h3>回転・削除</h3>
-                <p>ページ番号を指定して、回転や削除を行います。作業前に共有ソースを確認しておくと便利です。</p>
+                <p>ページ番号を指定して、現在の向きからの相対回転や削除を行います。署名済みPDFを編集すると、デジタル署名は無効になります。</p>
                 <div class="field"><label>対象PDF</label><input type="file" id="edit-pdf" accept="application/pdf"></div>
                 <div class="row-2">
                     <div class="field"><label>ページ番号</label><input type="text" id="edit-pages" placeholder="例: 2,4-6"></div>
@@ -735,7 +776,7 @@
         <div class="cards">
             <article class="card">
                 <h3>注釈を追加</h3>
-                <p>任意のページに短いメモを載せます。色付きの枠で視認しやすくしています。</p>
+                <p>任意のページに短いメモを載せます。日本語も使えます。X・YはPDF座標（左下が原点）で、Yは注釈枠の下端です。</p>
                 <div class="field"><label>対象PDF</label><input type="file" id="annotate-pdf" accept="application/pdf"></div>
                 <div class="row-3">
                     <div class="field"><label>ページ</label><input type="number" id="annotate-page" min="1" value="1"></div>
@@ -750,7 +791,7 @@
 
             <article class="card">
                 <h3>署名を貼り込む</h3>
-                <p>キャンバスに手書きで署名し、指定ページへ画像として重ねます。</p>
+                <p>キャンバスに手書きで署名し、指定ページへ画像として重ねます。X・YはPDF座標（左下が原点）です。</p>
                 <div class="field"><label>対象PDF</label><input type="file" id="signature-pdf" accept="application/pdf"></div>
                 <div class="row-3">
                     <div class="field"><label>ページ</label><input type="number" id="signature-page" min="1" value="1"></div>
@@ -764,7 +805,7 @@
 
             <article class="card">
                 <h3>透かしを追加</h3>
-                <p>PDF全ページに半透明の文字を重ねます。配布用の下書き管理にも使えます。</p>
+                <p>PDF全ページの中央に半透明の文字を重ねます。日本語も使えます。配布用の下書き管理にも使えます。</p>
                 <div class="field"><label>対象PDF</label><input type="file" id="watermark-pdf" accept="application/pdf"></div>
                 <div class="field"><label>透かし文字</label><input type="text" id="watermark-text" placeholder="CONFIDENTIAL"></div>
                 <div class="row-3">
@@ -788,7 +829,7 @@
         <div class="cards">
             <article class="card">
                 <h3>HTML → PDF</h3>
-                <p>入力したHTMLをそのままプレビューし、画像化してPDFにします。</p>
+                <p>入力したHTMLを安全化してプレビューし、画像化してPDFにします。スクリプト・イベント属性・styleタグは除去されます。</p>
                 <div class="field"><label>HTML</label><textarea id="html-input" rows="8" placeholder="<h1>見出し</h1><p>本文</p>"></textarea></div>
                 <div class="action"><button id="html-preview-run">プレビュー更新</button><button id="html-pdf-run">PDFを保存</button></div>
                 <div class="status" id="html-status"></div>
@@ -802,7 +843,7 @@
 
             <article class="card">
                 <h3>画像 → PDF</h3>
-                <p>複数画像を1つのPDFへまとめます。ページ中央へ配置し、余白も指定できます。</p>
+                <p>複数画像を1つのPDFへまとめます。EXIFの向きを反映し、縦長・横長に合わせてページ中央へ配置します。</p>
                 <div class="field"><label>画像ファイル</label><input type="file" id="image-files" accept="image/png,image/jpeg,image/jpg" multiple></div>
                 <div class="field"><label>余白</label><input type="number" id="image-margin" value="24"></div>
                 <div class="action"><button id="image-pdf-run">PDFを作成</button></div>
@@ -814,7 +855,7 @@
     <section class="panel category" data-panel="secure">
         <div class="section-head">
             <div>
-                <h2>セキュリティ・圧縮</h2>
+                <h2>共有・圧縮</h2>
                 <p class="section-desc">共有ソースへの反映と、画像再構成による軽量化をまとめています。</p>
             </div>
         </div>
@@ -830,10 +871,10 @@
 
             <article class="card">
                 <h3>PDFの軽量化</h3>
-                <p>各ページを再レンダリングして、サイズを抑えたPDFを作成します。印刷前の最適化にも使えます。</p>
+                <p>各ページを画像化して軽量化します。ページサイズは維持しますが、文字・リンク・フォームは失われ、設定によっては元より大きくなることがあります。</p>
                 <div class="field"><label>対象PDF</label><input type="file" id="compress-pdf" accept="application/pdf"></div>
                 <div class="row-2">
-                    <div class="field"><label>縮小倍率</label><input type="number" id="compress-scale" value="1.2" step="0.1"></div>
+                    <div class="field"><label>描画倍率（ページサイズは維持）</label><input type="number" id="compress-scale" value="1.2" step="0.1"></div>
                     <div class="field"><label>JPEG品質</label><input type="number" id="compress-quality" value="0.72" step="0.01" min="0.1" max="1"></div>
                 </div>
                 <div class="action"><button id="compress-run">軽量版を保存</button></div>
@@ -850,72 +891,131 @@
 </div>
 
 <script>
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+function initPdfEdit() {
+    'use strict';
 
-    const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
-    const { jsPDF } = window.jspdf;
-
-    const sharedPdfInput = document.getElementById('shared-pdf');
-    const sharedPasswordInput = document.getElementById('shared-password');
-    const sharedFileChip = document.getElementById('shared-file-chip');
+    const $ = id => document.getElementById(id);
     const navButtons = Array.from(document.querySelectorAll('#category-nav button'));
     const panels = Array.from(document.querySelectorAll('.category'));
+
+    function setupNavigation() {
+        navButtons.forEach(button => {
+            button.setAttribute('aria-pressed', button.classList.contains('active') ? 'true' : 'false');
+            button.addEventListener('click', () => {
+                navButtons.forEach(item => {
+                    item.classList.remove('active');
+                    item.setAttribute('aria-pressed', 'false');
+                });
+                button.classList.add('active');
+                button.setAttribute('aria-pressed', 'true');
+                panels.forEach(panel => panel.classList.toggle('active', panel.dataset.panel === button.dataset.category));
+            });
+        });
+    }
+    setupNavigation();
+
+    const missingCoreLibraries = [];
+    if (!window.pdfjsLib) missingCoreLibraries.push('PDF.js');
+    if (!window.PDFLib) missingCoreLibraries.push('pdf-lib');
+    if (!window.jspdf || !window.jspdf.jsPDF) missingCoreLibraries.push('jsPDF');
+    if (missingCoreLibraries.length) {
+        const warning = document.createElement('div');
+        warning.className = 'library-warning';
+        warning.setAttribute('role', 'alert');
+        warning.textContent = `必要なライブラリを読み込めませんでした（${missingCoreLibraries.join(' / ')}）。通信環境を確認して再読み込みしてください。カテゴリ切替だけは利用できます。`;
+        document.querySelector('.app').prepend(warning);
+        return;
+    }
+
+    const pdfScript = Array.from(document.scripts).reverse().find(script => /pdf\.min\.js(?:\?|$)/.test(script.src));
+    pdfjsLib.GlobalWorkerOptions.workerSrc = pdfScript
+        ? pdfScript.src.replace(/pdf\.min\.js(?:\?.*)?$/, 'pdf.worker.min.js')
+        : 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+
+    const { PDFDocument, degrees } = PDFLib;
+    const { jsPDF } = window.jspdf;
+
+    const sharedPdfInput = $('shared-pdf');
+    const sharedPasswordInput = $('shared-password');
+    const sharedFileChip = $('shared-file-chip');
+    const singlePdfInputIds = [
+        'convert-pdf', 'text-pdf', 'image-pdf', 'viewer-pdf', 'split-pdf', 'edit-pdf',
+        'annotate-pdf', 'signature-pdf', 'watermark-pdf', 'compress-pdf'
+    ];
+    const statusIds = [
+        'convert-status', 'text-status', 'image-status', 'viewer-status', 'merge-status',
+        'split-status', 'edit-status', 'annotate-status', 'signature-status',
+        'watermark-status', 'html-status', 'image-pdf-status', 'secure-status', 'compress-status'
+    ];
 
     const state = {
         sharedFile: null,
         sharedPassword: '',
-        viewerPdf: null,
+        sharedPageCount: null,
+        sharedValidationToken: 0,
         viewerDoc: null,
+        viewerDocFile: null,
+        viewerDocPassword: null,
         viewerPage: 1,
-        viewerScale: 1.2,
         viewerSearchTerm: '',
+        viewerToken: 0,
+        viewerRenderTask: null,
         signatureHasInk: false,
         mergeFiles: [],
-        mergeDragIndex: null,
+        mergeDragIndex: null
     };
 
-    const statusMap = new Map();
-    const fileMap = new Map();
+    const effectiveFileUi = new Map();
+    let sharedPasswordTimer = null;
 
-    function setupStatus(id) {
-        const el = document.getElementById(id);
-        statusMap.set(id, el);
-        return el;
+    function setupAccessibility() {
+        document.querySelectorAll('.field').forEach(field => {
+            const label = field.querySelector(':scope > label');
+            const control = field.querySelector(':scope > input, :scope > select, :scope > textarea');
+            if (label && control && control.id) label.htmlFor = control.id;
+        });
+        statusIds.forEach(id => {
+            const el = $(id);
+            if (el) {
+                el.setAttribute('role', 'status');
+                el.setAttribute('aria-live', 'polite');
+            }
+        });
+        const signatureCanvas = $('signature-canvas');
+        if (signatureCanvas) signatureCanvas.setAttribute('aria-label', '署名を描く欄');
+        const viewerCanvas = $('viewer-canvas');
+        if (viewerCanvas) viewerCanvas.setAttribute('aria-label', 'PDFページ表示欄');
     }
 
     function showStatus(id, message, type = 'info') {
-        const el = statusMap.get(id) || setupStatus(id);
+        const el = $(id);
+        if (!el) return;
         el.textContent = message;
         el.className = `status show ${type}`;
     }
 
-    function updateSharedChip() {
-        if (!state.sharedFile) {
-            sharedFileChip.style.display = 'none';
-            sharedFileChip.textContent = '';
-            return;
-        }
-        const size = state.sharedFile.size / 1024 / 1024;
-        sharedFileChip.style.display = 'inline-flex';
-        sharedFileChip.textContent = `${state.sharedFile.name} ・ ${size >= 1 ? `${size.toFixed(2)} MB` : `${(state.sharedFile.size / 1024).toFixed(1)} KB`}`;
+    function showError(id, error, fallback) {
+        console.error(error);
+        const detail = error && error.message ? `\n${error.message}` : '';
+        showStatus(id, `${fallback}${detail}`, 'error');
     }
 
-    function setSharedSource(file, password = '') {
-        state.sharedFile = file || null;
-        state.sharedPassword = password || '';
-        updateSharedChip();
-    }
-
-    function bindFileState(inputId) {
-        const input = document.getElementById(inputId);
-        fileMap.set(inputId, input);
-        return input;
-    }
-
-    function getSelectedFile(inputId, fallbackShared = true) {
-        const localInput = fileMap.get(inputId) || document.getElementById(inputId);
-        if (localInput && localInput.files && localInput.files[0]) return localInput.files[0];
-        return fallbackShared ? state.sharedFile : null;
+    function bindBusyClick(id, handler) {
+        const button = $(id);
+        if (!button) return;
+        button.addEventListener('click', async event => {
+            if (button.disabled) return;
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            try {
+                await handler(event);
+            } catch (error) {
+                console.error(error);
+            } finally {
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+            }
+        });
     }
 
     function formatFileSize(bytes) {
@@ -923,14 +1023,564 @@
         return size >= 1 ? `${size.toFixed(2)} MB` : `${(bytes / 1024).toFixed(1)} KB`;
     }
 
-    function renderMergeOrderList() {
-        const container = document.getElementById('merge-order-list');
-        container.innerHTML = '';
+    function updateSharedChip(extra = '') {
+        if (!state.sharedFile) {
+            sharedFileChip.style.display = 'none';
+            sharedFileChip.textContent = '';
+            return;
+        }
+        const pages = state.sharedPageCount ? ` ・ ${state.sharedPageCount}ページ` : '';
+        sharedFileChip.style.display = 'inline-flex';
+        sharedFileChip.textContent = `${state.sharedFile.name} ・ ${formatFileSize(state.sharedFile.size)}${pages}${extra}`;
+    }
 
+    function sameFileIdentity(a, b) {
+        return Boolean(a && b && a.name === b.name && a.size === b.size && a.lastModified === b.lastModified);
+    }
+
+    function isSharedFile(file) {
+        return file === state.sharedFile || sameFileIdentity(file, state.sharedFile);
+    }
+
+    function passwordForFile(file) {
+        return isSharedFile(file) ? state.sharedPassword : '';
+    }
+
+    function getSelectedFile(inputId, fallbackShared = true) {
+        const input = $(inputId);
+        if (input && input.files && input.files[0]) return input.files[0];
+        return fallbackShared ? state.sharedFile : null;
+    }
+
+    function updateEffectiveFiles() {
+        singlePdfInputIds.forEach(inputId => {
+            const ui = effectiveFileUi.get(inputId);
+            if (!ui) return;
+            const input = $(inputId);
+            const localFile = input && input.files && input.files[0];
+            if (localFile) {
+                ui.text.textContent = `使用中: このカードのPDF（${localFile.name}）`;
+                ui.clearButton.style.display = '';
+            } else if (state.sharedFile) {
+                ui.text.textContent = `使用中: 共有ソース（${state.sharedFile.name}）`;
+                ui.clearButton.style.display = 'none';
+            } else {
+                ui.text.textContent = '使用中: 未選択';
+                ui.clearButton.style.display = 'none';
+            }
+        });
+    }
+
+    function setupEffectiveFileUi() {
+        singlePdfInputIds.forEach(inputId => {
+            const input = $(inputId);
+            if (!input) return;
+            const wrapper = document.createElement('div');
+            wrapper.className = 'effective-file';
+            const text = document.createElement('span');
+            const clearButton = document.createElement('button');
+            clearButton.type = 'button';
+            clearButton.className = 'small-btn';
+            clearButton.textContent = '共有ソースに戻す';
+            clearButton.addEventListener('click', () => {
+                input.value = '';
+                updateEffectiveFiles();
+                if (inputId === 'viewer-pdf') {
+                    resetViewerState();
+                    if (state.sharedFile) renderViewer();
+                    else clearViewerDisplay();
+                }
+            });
+            wrapper.append(text, clearButton);
+            input.insertAdjacentElement('afterend', wrapper);
+            effectiveFileUi.set(inputId, { text, clearButton });
+            input.addEventListener('change', updateEffectiveFiles);
+        });
+        updateEffectiveFiles();
+    }
+
+    function clearLocalPdfInputs() {
+        singlePdfInputIds.forEach(inputId => {
+            const input = $(inputId);
+            if (input) input.value = '';
+        });
+        updateEffectiveFiles();
+    }
+
+    async function destroyPdfJsDocument(doc) {
+        if (!doc) return;
+        try {
+            await doc.destroy();
+        } catch (error) {
+            console.warn('PDFドキュメントの破棄に失敗しました。', error);
+        }
+    }
+
+    async function loadPdfJsDocument(file, password = '') {
+        const buffer = await file.arrayBuffer();
+        try {
+            return await pdfjsLib.getDocument({ data: buffer, password: password || undefined }).promise;
+        } catch (error) {
+            if (/password|encrypted/i.test(error && error.message ? error.message : '')) {
+                throw new Error('パスワード付きPDFを開けませんでした。共有ソースに登録し、正しいパスワードを入力してください。');
+            }
+            throw new Error(`PDFを開けませんでした。ファイルが壊れていないか確認してください。${error && error.message ? `（${error.message}）` : ''}`);
+        }
+    }
+
+    async function validateSharedSource(report = false) {
+        const token = ++state.sharedValidationToken;
+        if (!state.sharedFile) {
+            state.sharedPageCount = null;
+            updateSharedChip();
+            return false;
+        }
+        state.sharedPageCount = null;
+        updateSharedChip(' ・ 確認中');
+        let doc = null;
+        try {
+            doc = await loadPdfJsDocument(state.sharedFile, state.sharedPassword);
+            if (token !== state.sharedValidationToken) return false;
+            state.sharedPageCount = doc.numPages;
+            updateSharedChip();
+            if (report) {
+                showStatus('secure-status', `共有ソースに ${state.sharedFile.name}（${doc.numPages}ページ）を設定しました。各カードの個別PDFは解除され、共有ソースが使われます。`, 'success');
+            }
+            return true;
+        } catch (error) {
+            if (token !== state.sharedValidationToken) return false;
+            updateSharedChip(' ・ 開けません');
+            showError('secure-status', error, '共有ソースを設定しましたが、PDFを開けませんでした。パスワードを確認してください。');
+            return false;
+        } finally {
+            await destroyPdfJsDocument(doc);
+        }
+    }
+
+    async function setSharedSource(file, password = '', report = true) {
+        state.sharedFile = file || null;
+        state.sharedPassword = password || '';
+        state.sharedPageCount = null;
+        clearLocalPdfInputs();
+        resetViewerState();
+        clearViewerDisplay();
+        updateSharedChip();
+        updateEffectiveFiles();
+        if (state.sharedFile) await validateSharedSource(report);
+    }
+
+    function sanitizeName(name, fallback) {
+        let base = String(name || '').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').trim();
+        base = base.replace(/[. ]+$/g, '').slice(0, 100).replace(/[. ]+$/g, '');
+        if (!base || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(base)) base = fallback;
+        return base;
+    }
+
+    function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function escapeCsvCell(text) {
+        let value = String(text ?? '');
+        if (/^[\t\r ]*[=+\-@]/.test(value)) value = `'${value}`;
+        value = value.replace(/"/g, '""');
+        return /[",\n\r]/.test(value) ? `"${value}"` : value;
+    }
+
+    function readNumber(id, options = {}) {
+        const {
+            label = '数値',
+            min = -Infinity,
+            max = Infinity,
+            integer = false,
+            fallback = NaN
+        } = options;
+        const raw = $(id).value.trim();
+        const value = raw === '' ? fallback : Number(raw);
+        if (!Number.isFinite(value) || (integer && !Number.isInteger(value)) || value < min || value > max) {
+            const range = Number.isFinite(min) && Number.isFinite(max)
+                ? `${min}〜${max}`
+                : Number.isFinite(min) ? `${min}以上` : `${max}以下`;
+            throw new Error(`${label}は${integer ? '整数で' : ''}${range}の範囲で入力してください。`);
+        }
+        return value;
+    }
+
+    function parsePageNumbers(text, maxPages) {
+        const source = String(text || '').trim();
+        if (!source) throw new Error('ページ番号を入力してください。');
+        const result = new Set();
+        source.split(',').map(token => token.trim()).filter(Boolean).forEach(token => {
+            const rangeMatch = token.match(/^(\d+)\s*-\s*(\d+)$/);
+            const singleMatch = token.match(/^\d+$/);
+            if (!rangeMatch && !singleMatch) {
+                throw new Error(`ページ指定「${token}」が正しくありません。例: 2,4-6`);
+            }
+            const start = rangeMatch ? Number(rangeMatch[1]) : Number(token);
+            const end = rangeMatch ? Number(rangeMatch[2]) : start;
+            if (start > end) throw new Error(`ページ範囲「${token}」は小さい順に指定してください。`);
+            if (start < 1 || end > maxPages) {
+                throw new Error(`ページ指定「${token}」が範囲外です。このPDFは${maxPages}ページです。`);
+            }
+            for (let page = start; page <= end; page += 1) result.add(page);
+        });
+        if (!result.size) throw new Error('対象ページがありません。');
+        return Array.from(result).sort((a, b) => a - b);
+    }
+
+    function groupTextRows(items) {
+        const entries = items
+            .filter(item => item && typeof item.str === 'string' && item.str.trim())
+            .map(item => ({
+                text: item.str.trim(),
+                x: item.transform ? item.transform[4] : 0,
+                y: item.transform ? item.transform[5] : 0,
+                height: Math.max(1, item.height || (item.transform ? Math.hypot(item.transform[2], item.transform[3]) : 0) || 10)
+            }))
+            .sort((a, b) => b.y - a.y || a.x - b.x);
+
+        const rows = [];
+        entries.forEach(entry => {
+            const last = rows[rows.length - 1];
+            const tolerance = last ? Math.max(2, Math.min(entry.height, last.height) * 0.6) : 0;
+            if (!last || Math.abs(entry.y - last.y) > tolerance) {
+                rows.push({ y: entry.y, height: entry.height, items: [entry] });
+            } else {
+                const count = last.items.length;
+                last.y = (last.y * count + entry.y) / (count + 1);
+                last.height = Math.max(last.height, entry.height);
+                last.items.push(entry);
+            }
+        });
+
+        return rows.map(row => row.items.sort((a, b) => a.x - b.x).map(entry => entry.text));
+    }
+
+    async function extractPdfText(file, password = '', onProgress = null) {
+        const pdf = await loadPdfJsDocument(file, password);
+        try {
+            const pages = [];
+            for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+                const page = await pdf.getPage(pageNumber);
+                try {
+                    const text = await page.getTextContent();
+                    const rows = groupTextRows(text.items);
+                    const lines = rows.map(cells => cells.join(' '));
+                    pages.push({ pageNumber, rows, lines, raw: lines.join('\n') });
+                } finally {
+                    page.cleanup();
+                }
+                if (onProgress) onProgress(pageNumber, pdf.numPages);
+            }
+            return pages;
+        } finally {
+            await destroyPdfJsDocument(pdf);
+        }
+    }
+
+    function formatExtractedText(pages) {
+        return pages.map(page => [`--- Page ${page.pageNumber} ---`, ...page.lines].join('\n')).join('\n\n');
+    }
+
+    async function exportCsvOrExcel(file, format, password = '', onProgress = null) {
+        const pages = await extractPdfText(file, password, onProgress);
+        const rowCount = pages.reduce((sum, page) => sum + page.rows.length, 0);
+        if (format === 'csv') {
+            const lines = [];
+            pages.forEach(page => {
+                lines.push(escapeCsvCell(`Page ${page.pageNumber}`));
+                if (page.rows.length) {
+                    page.rows.forEach(row => lines.push(row.map(escapeCsvCell).join(',')));
+                } else {
+                    lines.push('');
+                }
+                lines.push('');
+            });
+            triggerDownload(
+                new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }),
+                `${sanitizeName(file.name, 'pdf')}.csv`
+            );
+            return rowCount;
+        }
+
+        if (!window.XLSX) throw new Error('Excel変換ライブラリを読み込めませんでした。再読み込みしてください。');
+        const workbook = XLSX.utils.book_new();
+        pages.forEach(page => {
+            const rows = page.rows.length ? page.rows : [['']];
+            const sheet = XLSX.utils.aoa_to_sheet(rows);
+            XLSX.utils.book_append_sheet(workbook, sheet, `P${page.pageNumber}`.slice(0, 31));
+        });
+        const data = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+        triggerDownload(
+            new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+            `${sanitizeName(file.name, 'pdf')}.xlsx`
+        );
+        return rowCount;
+    }
+
+    async function exportTextFile(file, password = '', onProgress = null) {
+        const pages = await extractPdfText(file, password, onProgress);
+        const text = formatExtractedText(pages);
+        triggerDownload(
+            new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8;' }),
+            `${sanitizeName(file.name, 'pdf')}.txt`
+        );
+        return text;
+    }
+
+    function canvasToBlob(canvas, type, quality) {
+        return new Promise((resolve, reject) => {
+            canvas.toBlob(blob => {
+                if (blob) resolve(blob);
+                else reject(new Error('画像の生成に失敗しました。倍率を下げて再試行してください。'));
+            }, type, quality);
+        });
+    }
+
+    async function exportPageImages(file, scale = 2, password = '', onProgress = null) {
+        if (!window.JSZip) throw new Error('ZIPライブラリを読み込めませんでした。再読み込みしてください。');
+        const pdf = await loadPdfJsDocument(file, password);
+        try {
+            const zip = new JSZip();
+            for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+                const page = await pdf.getPage(pageNumber);
+                try {
+                    const viewport = page.getViewport({ scale });
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d', { alpha: false });
+                    canvas.width = Math.ceil(viewport.width);
+                    canvas.height = Math.ceil(viewport.height);
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+                    zip.file(`page_${String(pageNumber).padStart(3, '0')}.png`, await canvasToBlob(canvas, 'image/png'));
+                } finally {
+                    page.cleanup();
+                }
+                if (onProgress) onProgress(pageNumber, pdf.numPages);
+            }
+            triggerDownload(await zip.generateAsync({ type: 'blob' }), `${sanitizeName(file.name, 'pdf')}_images.zip`);
+        } finally {
+            await destroyPdfJsDocument(pdf);
+        }
+    }
+
+    function clearViewerDisplay() {
+        const canvas = $('viewer-canvas');
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        $('viewer-text').textContent = 'PDFを開くと、ここにページのテキストが表示されます。';
+        $('viewer-search-results').textContent = '検索結果はここに表示されます。';
+    }
+
+    async function resetViewerState() {
+        state.viewerToken += 1;
+        if (state.viewerRenderTask) {
+            try { state.viewerRenderTask.cancel(); } catch (error) { console.warn(error); }
+            state.viewerRenderTask = null;
+        }
+        const oldDoc = state.viewerDoc;
+        state.viewerDoc = null;
+        state.viewerDocFile = null;
+        state.viewerDocPassword = null;
+        state.viewerPage = 1;
+        state.viewerSearchTerm = '';
+        if ($('viewer-page')) $('viewer-page').value = '1';
+        if ($('viewer-search')) $('viewer-search').value = '';
+        await destroyPdfJsDocument(oldDoc);
+    }
+
+    async function getViewerDocument(file, password) {
+        if (state.viewerDoc && state.viewerDocFile === file && state.viewerDocPassword === password) {
+            return state.viewerDoc;
+        }
+        const oldDoc = state.viewerDoc;
+        state.viewerDoc = null;
+        state.viewerDocFile = null;
+        state.viewerDocPassword = null;
+        await destroyPdfJsDocument(oldDoc);
+        const doc = await loadPdfJsDocument(file, password);
+        state.viewerDoc = doc;
+        state.viewerDocFile = file;
+        state.viewerDocPassword = password;
+        return doc;
+    }
+
+    function highlightText(text, term) {
+        if (!term) return escapeHtml(text);
+        const lowerText = text.toLowerCase();
+        const lowerTerm = term.toLowerCase();
+        let result = '';
+        let index = 0;
+        while (index < text.length) {
+            const found = lowerText.indexOf(lowerTerm, index);
+            if (found === -1) {
+                result += escapeHtml(text.slice(index));
+                break;
+            }
+            result += escapeHtml(text.slice(index, found));
+            result += `<mark>${escapeHtml(text.slice(found, found + term.length))}</mark>`;
+            index = found + term.length;
+        }
+        return result;
+    }
+
+    function normalizeSearchText(text) {
+        return String(text).toLowerCase().replace(/\s+/g, '');
+    }
+
+    async function renderViewer() {
+        const token = ++state.viewerToken;
+        if (state.viewerRenderTask) {
+            try { state.viewerRenderTask.cancel(); } catch (error) { console.warn(error); }
+            state.viewerRenderTask = null;
+        }
+
+        const sourceFile = getSelectedFile('viewer-pdf', true);
+        if (!sourceFile) {
+            showStatus('viewer-status', '閲覧するPDFを選択してください。', 'error');
+            return false;
+        }
+
+        try {
+            const scale = readNumber('viewer-scale', { label: '倍率', min: 0.5, max: 4, fallback: 1.2 });
+            const requestedPage = readNumber('viewer-page', { label: 'ページ', min: 1, integer: true, fallback: 1 });
+            const password = passwordForFile(sourceFile);
+            const pdf = await getViewerDocument(sourceFile, password);
+            if (token !== state.viewerToken) return false;
+
+            state.viewerPage = Math.max(1, Math.min(requestedPage, pdf.numPages));
+            $('viewer-page').value = String(state.viewerPage);
+            $('viewer-page').max = String(pdf.numPages);
+
+            const page = await pdf.getPage(state.viewerPage);
+            try {
+                const viewport = page.getViewport({ scale });
+                const canvas = $('viewer-canvas');
+                const ctx = canvas.getContext('2d', { alpha: false });
+                canvas.width = Math.ceil(viewport.width);
+                canvas.height = Math.ceil(viewport.height);
+                state.viewerRenderTask = page.render({ canvasContext: ctx, viewport });
+                await state.viewerRenderTask.promise;
+                if (token !== state.viewerToken) return false;
+
+                const text = await page.getTextContent();
+                const rows = groupTextRows(text.items);
+                const plain = rows.map(cells => cells.join(' ')).join('\n');
+                $('viewer-text').innerHTML = highlightText(plain, state.viewerSearchTerm)
+                    || 'このページには抽出できるテキストが見つかりませんでした。';
+            } finally {
+                if (token === state.viewerToken) state.viewerRenderTask = null;
+                page.cleanup();
+            }
+
+            if (state.viewerSearchTerm) {
+                const normalizedTerm = normalizeSearchText(state.viewerSearchTerm);
+                const matches = [];
+                for (let i = 1; i <= pdf.numPages; i += 1) {
+                    const searchPage = await pdf.getPage(i);
+                    try {
+                        const pageText = await searchPage.getTextContent();
+                        const raw = pageText.items.map(item => item.str || '').join('');
+                        if (normalizeSearchText(raw).includes(normalizedTerm)) matches.push(`Page ${i} に一致`);
+                    } finally {
+                        searchPage.cleanup();
+                    }
+                    if (token !== state.viewerToken) return false;
+                }
+                $('viewer-search-results').textContent = matches.length
+                    ? matches.join('\n')
+                    : '一致するページは見つかりませんでした。';
+            } else {
+                $('viewer-search-results').textContent = '検索語を入力して「検索」を押すと、ページごとの一致を表示します。';
+            }
+
+            showStatus('viewer-status', `ページ ${state.viewerPage} / ${pdf.numPages} を表示しました。`, 'success');
+            return true;
+        } catch (error) {
+            if (token !== state.viewerToken || (error && error.name === 'RenderingCancelledException')) return false;
+            showError('viewer-status', error, 'PDFの表示に失敗しました。');
+            return false;
+        }
+    }
+
+    async function searchViewer() {
+        const term = $('viewer-search').value.trim();
+        state.viewerSearchTerm = term;
+        if (!term) {
+            showStatus('viewer-status', '検索語を入力してください。', 'error');
+            return;
+        }
+        const ok = await renderViewer();
+        if (ok) showStatus('viewer-status', `「${term}」を検索しました。`, 'success');
+    }
+
+    async function rasterizePdfToPdfLib(file, password, onProgress = null) {
+        const pdf = await loadPdfJsDocument(file, password);
+        try {
+            const out = await PDFDocument.create();
+            for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+                const page = await pdf.getPage(pageNumber);
+                try {
+                    const baseViewport = page.getViewport({ scale: 1 });
+                    const renderViewport = page.getViewport({ scale: 2 });
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d', { alpha: false });
+                    canvas.width = Math.ceil(renderViewport.width);
+                    canvas.height = Math.ceil(renderViewport.height);
+                    await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
+                    const jpeg = await canvasToBlob(canvas, 'image/jpeg', 0.92);
+                    const image = await out.embedJpg(await jpeg.arrayBuffer());
+                    const pageOut = out.addPage([baseViewport.width, baseViewport.height]);
+                    pageOut.drawImage(image, { x: 0, y: 0, width: baseViewport.width, height: baseViewport.height });
+                } finally {
+                    page.cleanup();
+                }
+                if (onProgress) onProgress(pageNumber, pdf.numPages);
+            }
+            return out;
+        } finally {
+            await destroyPdfJsDocument(pdf);
+        }
+    }
+
+    async function loadPdfLibDocument(file, onProgress = null) {
+        const buffer = await file.arrayBuffer();
+        try {
+            return await PDFDocument.load(buffer);
+        } catch (error) {
+            if (/encrypt|password/i.test(error && error.message ? error.message : '')) {
+                const password = passwordForFile(file);
+                if (!password) {
+                    throw new Error('パスワード付きPDFです。共有ソースに登録し、パスワードを入力してから編集してください。');
+                }
+                return rasterizePdfToPdfLib(file, password, onProgress);
+            }
+            throw new Error(`PDFを編集用に開けませんでした。${error && error.message ? `（${error.message}）` : ''}`);
+        }
+    }
+
+    function renderMergeOrderList() {
+        const container = $('merge-order-list');
+        container.innerHTML = '';
         if (!state.mergeFiles.length) {
             const empty = document.createElement('div');
             empty.className = 'order-empty';
-            empty.textContent = 'PDFを選択すると、ここに一覧が追加されます。';
+            empty.textContent = 'PDFを選択すると、ここに一覧が追加されます。同じPDFを複数回入れることもできます。';
             container.appendChild(empty);
             return;
         }
@@ -944,11 +1594,9 @@
             const handle = document.createElement('span');
             handle.className = 'order-handle';
             handle.textContent = '⠿';
-
             const badge = document.createElement('span');
             badge.className = 'order-index';
             badge.textContent = String(index + 1);
-
             const name = document.createElement('span');
             name.className = 'order-name';
             name.title = file.name;
@@ -956,27 +1604,26 @@
 
             const actions = document.createElement('div');
             actions.className = 'order-actions';
-
             const upBtn = document.createElement('button');
             upBtn.type = 'button';
             upBtn.textContent = '▲';
             upBtn.title = '上へ移動';
             upBtn.disabled = index === 0;
             upBtn.addEventListener('click', () => moveMergeFile(index, index - 1));
-
             const downBtn = document.createElement('button');
             downBtn.type = 'button';
             downBtn.textContent = '▼';
             downBtn.title = '下へ移動';
             downBtn.disabled = index === state.mergeFiles.length - 1;
             downBtn.addEventListener('click', () => moveMergeFile(index, index + 1));
-
             const removeBtn = document.createElement('button');
             removeBtn.type = 'button';
             removeBtn.textContent = '×';
             removeBtn.title = 'リストから外す';
-            removeBtn.addEventListener('click', () => removeMergeFile(index));
-
+            removeBtn.addEventListener('click', () => {
+                state.mergeFiles.splice(index, 1);
+                renderMergeOrderList();
+            });
             actions.append(upBtn, downBtn, removeBtn);
             item.append(handle, badge, name, actions);
 
@@ -993,16 +1640,13 @@
                 event.preventDefault();
                 item.classList.add('drag-over');
             });
-            item.addEventListener('dragleave', () => {
-                item.classList.remove('drag-over');
-            });
+            item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
             item.addEventListener('drop', event => {
                 event.preventDefault();
                 item.classList.remove('drag-over');
                 if (state.mergeDragIndex === null || state.mergeDragIndex === index) return;
                 moveMergeFile(state.mergeDragIndex, index);
             });
-
             container.appendChild(item);
         });
     }
@@ -1014,385 +1658,394 @@
         renderMergeOrderList();
     }
 
-    function mergeFileKey(file) {
-        return `${file.name}__${file.size}__${file.lastModified}`;
-    }
-
-    function removeMergeFile(index) {
-        state.mergeFiles.splice(index, 1);
-        renderMergeOrderList();
-    }
-
-    function triggerDownload(blob, filename) {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-
-    function sanitizeName(name, fallback) {
-        return (name || fallback).replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_');
-    }
-
-    function escapeXml(text) {
-        return String(text)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&apos;');
-    }
-
-    function escapeCsvCell(text) {
-        const value = String(text ?? '').replace(/"/g, '""');
-        return /[",\n\r]/.test(value) ? `"${value}"` : value;
-    }
-
-    function parsePageNumbers(text, maxPages) {
-        const result = new Set();
-        String(text || '').split(',').map(token => token.trim()).filter(Boolean).forEach(token => {
-            if (token.includes('-')) {
-                const [startRaw, endRaw] = token.split('-').map(value => value.trim());
-                const start = Number(startRaw);
-                const end = Number(endRaw);
-                if (!Number.isFinite(start) || !Number.isFinite(end)) return;
-                const begin = Math.max(1, Math.min(start, end));
-                const finish = Math.min(maxPages, Math.max(start, end));
-                for (let page = begin; page <= finish; page += 1) result.add(page);
-            } else {
-                const page = Number(token);
-                if (Number.isFinite(page) && page >= 1 && page <= maxPages) result.add(page);
-            }
-        });
-        return Array.from(result).sort((a, b) => a - b);
-    }
-
-    function groupTextRows(items) {
-        const rows = [];
-        const sorted = items
-            .filter(item => item.str && item.str.trim())
-            .map(item => ({ text: item.str.trim(), x: item.transform[4], y: Math.round(item.transform[5] / 6) * 6 }))
-            .sort((a, b) => b.y - a.y || a.x - b.x);
-
-        let currentY = null;
-        for (const item of sorted) {
-            if (currentY === null || Math.abs(item.y - currentY) > 5) {
-                rows.push([]);
-                currentY = item.y;
-            }
-            rows[rows.length - 1].push(item);
-        }
-
-        return rows.map(row => row.sort((a, b) => a.x - b.x).map(entry => escapeCsvCell(entry.text)).join(',')).filter(Boolean);
-    }
-
-    async function loadPdfJsDocument(file, password = '') {
-        const buffer = await file.arrayBuffer();
-        return await pdfjsLib.getDocument({ data: buffer, password: password || undefined }).promise;
-    }
-
-    async function loadPdfLibDocument(file) {
-        const buffer = await file.arrayBuffer();
-        return await PDFDocument.load(buffer);
-    }
-
-    async function extractPdfText(file, password = '') {
-        const pdf = await loadPdfJsDocument(file, password);
-        const pages = [];
-        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-            const page = await pdf.getPage(pageNumber);
-            const text = await page.getTextContent();
-            const lines = groupTextRows(text.items);
-            pages.push({ pageNumber, lines, raw: text.items.map(item => item.str).join(' ') });
-        }
-        return pages;
-    }
-
-    async function exportCsvOrExcel(file, format, password = '') {
-        const pages = await extractPdfText(file, password);
-        if (format === 'csv') {
-            const lines = [];
-            pages.forEach(page => {
-                lines.push(escapeCsvCell(`Page ${page.pageNumber}`));
-                if (page.lines.length) {
-                    page.lines.forEach(line => lines.push(line));
-                } else {
-                    lines.push('');
-                }
-                lines.push('');
-            });
-            const csv = lines.join('\n');
-            triggerDownload(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }), `${sanitizeName(file.name, 'pdf')}.csv`);
-            return pages.reduce((sum, page) => sum + page.lines.length, 0);
-        }
-
-        const workbook = XLSX.utils.book_new();
-        pages.forEach(page => {
-            const rows = page.lines.length
-                ? page.lines.map(line => line.split(',').map(cell => cell.replace(/^"|"$/g, '').replace(/""/g, '"')))
-                : [['']];
-            const sheet = XLSX.utils.aoa_to_sheet(rows);
-            XLSX.utils.book_append_sheet(workbook, sheet, `P${page.pageNumber}`.slice(0, 31));
-        });
-
-        const data = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-        triggerDownload(new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${sanitizeName(file.name, 'pdf')}.xlsx`);
-        return pages.reduce((sum, page) => sum + page.lines.length, 0);
-    }
-
-    async function exportTextFile(file, password = '') {
-        const pages = await extractPdfText(file, password);
-        const text = pages.map(page => [`--- Page ${page.pageNumber} ---`, ...page.lines].join('\n')).join('\n\n');
-        triggerDownload(new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8;' }), `${sanitizeName(file.name, 'pdf')}.txt`);
-        return text;
-    }
-
-    async function exportPageImages(file, scale = 2, password = '') {
-        const pdf = await loadPdfJsDocument(file, password);
-        const zip = new JSZip();
-        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-            const page = await pdf.getPage(pageNumber);
-            const viewport = page.getViewport({ scale });
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d', { alpha: false });
-            canvas.width = Math.ceil(viewport.width);
-            canvas.height = Math.ceil(viewport.height);
-            await page.render({ canvasContext: ctx, viewport }).promise;
-            const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-            zip.file(`page_${String(pageNumber).padStart(3, '0')}.png`, pngBlob);
-        }
-        triggerDownload(await zip.generateAsync({ type: 'blob' }), `${sanitizeName(file.name, 'pdf')}_images.zip`);
-    }
-
-    async function renderViewer() {
-        const canvas = document.getElementById('viewer-canvas');
-        const ctx = canvas.getContext('2d');
-        const pageInput = document.getElementById('viewer-page');
-        const scaleInput = document.getElementById('viewer-scale');
-        const textBox = document.getElementById('viewer-text');
-        const resultBox = document.getElementById('viewer-search-results');
-        const sourceFile = getSelectedFile('viewer-pdf', true);
-
-        if (!sourceFile) {
-            showStatus('viewer-status', '閲覧するPDFを選択してください。', 'error');
-            return;
-        }
-
-        state.viewerPdf = sourceFile;
-        state.viewerScale = Number(scaleInput.value) || 1.2;
-
-        try {
-            const pdf = await loadPdfJsDocument(sourceFile, state.sharedPassword || '');
-            state.viewerDoc = pdf;
-            state.viewerPage = Math.max(1, Math.min(Number(pageInput.value) || 1, pdf.numPages));
-            pageInput.value = state.viewerPage;
-            pageInput.max = pdf.numPages;
-
-            const page = await pdf.getPage(state.viewerPage);
-            const viewport = page.getViewport({ scale: state.viewerScale });
-            canvas.width = Math.ceil(viewport.width);
-            canvas.height = Math.ceil(viewport.height);
-            await page.render({ canvasContext: ctx, viewport }).promise;
-
-            const text = await page.getTextContent();
-            const plain = text.items.map(item => item.str).join(' ').replace(/\s+/g, ' ').trim();
-            const highlighted = state.viewerSearchTerm
-                ? plain.replace(new RegExp(escapeRegExp(state.viewerSearchTerm), 'gi'), match => `<mark>${escapeXml(match)}</mark>`)
-                : escapeXml(plain);
-
-            textBox.innerHTML = highlighted || 'このページには抽出できるテキストが見つかりませんでした。';
-
-            if (state.viewerSearchTerm) {
-                const matches = [];
-                for (let i = 1; i <= pdf.numPages; i += 1) {
-                    const pageText = await (await pdf.getPage(i)).getTextContent();
-                    const raw = pageText.items.map(item => item.str).join(' ');
-                    if (raw.toLowerCase().includes(state.viewerSearchTerm.toLowerCase())) {
-                        matches.push(`Page ${i} に一致`);
-                    }
-                }
-                resultBox.innerHTML = matches.length ? matches.join('<br>') : '一致するページは見つかりませんでした。';
-            } else {
-                resultBox.textContent = '検索語を入力して「検索」を押すと、ページごとの一致を表示します。';
-            }
-
-            showStatus('viewer-status', `ページ ${state.viewerPage} / ${pdf.numPages} を表示しました。`, 'success');
-        } catch (error) {
-            showStatus('viewer-status', 'PDFの表示に失敗しました。パスワードやファイル内容を確認してください。', 'error');
-            throw error;
-        }
-    }
-
-    function escapeRegExp(text) {
-        return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    }
-
-    async function searchViewer() {
-        const term = document.getElementById('viewer-search').value.trim();
-        state.viewerSearchTerm = term;
-        if (!term) {
-            showStatus('viewer-status', '検索語を入力してください。', 'error');
-            return;
-        }
-        await renderViewer();
-        showStatus('viewer-status', `「${term}」を検索しました。`, 'success');
-    }
-
-    async function mergePdfFiles(files) {
+    async function mergePdfFiles(files, onProgress = null) {
         const merged = await PDFDocument.create();
-        for (const file of files) {
-            const buffer = await file.arrayBuffer();
-            const doc = await PDFDocument.load(buffer);
-            const copied = await merged.copyPages(doc, doc.getPageIndices());
-            copied.forEach(page => merged.addPage(page));
+        for (let i = 0; i < files.length; i += 1) {
+            const file = files[i];
+            try {
+                const doc = await loadPdfLibDocument(file);
+                const copied = await merged.copyPages(doc, doc.getPageIndices());
+                copied.forEach(page => merged.addPage(page));
+            } catch (error) {
+                throw new Error(`${file.name} を結合できませんでした。${error.message || ''}`);
+            }
+            if (onProgress) onProgress(i + 1, files.length);
         }
+        if (!merged.getPageCount()) throw new Error('結合できるページがありません。');
         return merged.save();
     }
 
-    async function splitPdfFile(file, mode, rangesText) {
-        const buffer = await file.arrayBuffer();
-        const doc = await PDFDocument.load(buffer);
-        const pages = doc.getPageIndices().map(index => index + 1);
+    async function splitPdfFile(file, mode, rangesText, onProgress = null) {
+        if (!window.JSZip) throw new Error('ZIPライブラリを読み込めませんでした。再読み込みしてください。');
+        const doc = await loadPdfLibDocument(file);
         const zip = new JSZip();
+        const usedNames = new Set();
+        const uniqueName = base => {
+            let candidate = `${base}.pdf`;
+            let suffix = 2;
+            while (usedNames.has(candidate)) {
+                candidate = `${base}_${suffix}.pdf`;
+                suffix += 1;
+            }
+            usedNames.add(candidate);
+            return candidate;
+        };
 
         if (mode === 'each') {
-            for (const pageNumber of pages) {
+            const pageCount = doc.getPageCount();
+            for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
                 const splitDoc = await PDFDocument.create();
                 const [copied] = await splitDoc.copyPages(doc, [pageNumber - 1]);
                 splitDoc.addPage(copied);
-                zip.file(`page_${String(pageNumber).padStart(3, '0')}.pdf`, await splitDoc.save());
+                zip.file(uniqueName(`page_${String(pageNumber).padStart(3, '0')}`), await splitDoc.save());
+                if (onProgress) onProgress(pageNumber, pageCount);
             }
         } else {
-            const groups = String(rangesText || '').split(',').map(v => v.trim()).filter(Boolean);
-            for (const group of groups) {
+            const groups = String(rangesText || '').split(',').map(value => value.trim()).filter(Boolean);
+            if (!groups.length) throw new Error('分割範囲を入力してください。例: 1-3,5,8-10');
+            for (let i = 0; i < groups.length; i += 1) {
+                const group = groups[i];
                 const selected = parsePageNumbers(group, doc.getPageCount());
-                if (!selected.length) continue;
                 const splitDoc = await PDFDocument.create();
                 const copied = await splitDoc.copyPages(doc, selected.map(page => page - 1));
                 copied.forEach(page => splitDoc.addPage(page));
-                zip.file(`range_${group.replace(/[^0-9\-]+/g, '_')}.pdf`, await splitDoc.save());
+                zip.file(uniqueName(`range_${group.replace(/[^0-9-]+/g, '_')}`), await splitDoc.save());
+                if (onProgress) onProgress(i + 1, groups.length);
             }
         }
-
-        return await zip.generateAsync({ type: 'blob' });
+        if (!usedNames.size) throw new Error('分割結果がありません。範囲を確認してください。');
+        return zip.generateAsync({ type: 'blob' });
     }
 
     async function rotatePdfPages(file, pageText, angle) {
         const doc = await loadPdfLibDocument(file);
         const targets = parsePageNumbers(pageText, doc.getPageCount());
-        targets.forEach(pageNumber => doc.getPage(pageNumber - 1).setRotation(degrees(Number(angle))));
-        return await doc.save();
+        targets.forEach(pageNumber => {
+            const page = doc.getPage(pageNumber - 1);
+            const current = page.getRotation().angle || 0;
+            page.setRotation(degrees((current + Number(angle)) % 360));
+        });
+        return doc.save();
     }
 
     async function deletePdfPages(file, pageText) {
         const doc = await loadPdfLibDocument(file);
         const targets = parsePageNumbers(pageText, doc.getPageCount()).sort((a, b) => b - a);
+        if (targets.length >= doc.getPageCount()) {
+            throw new Error('全ページは削除できません。少なくとも1ページ残してください。');
+        }
         targets.forEach(pageNumber => doc.removePage(pageNumber - 1));
-        return await doc.save();
+        return doc.save();
+    }
+
+    function getPageForEdit(doc, pageNumber) {
+        if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > doc.getPageCount()) {
+            throw new Error(`ページは1〜${doc.getPageCount}の整数で指定してください。`);
+        }
+        return doc.getPage(pageNumber - 1);
+    }
+
+    function createAnnotationImage(text, widthPt) {
+        const scale = 3;
+        const fontSize = 14;
+        const padding = 10;
+        const lineHeight = 19;
+        const measureCanvas = document.createElement('canvas');
+        const measureCtx = measureCanvas.getContext('2d');
+        measureCtx.font = `700 ${fontSize * scale}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
+        const maxTextWidth = (widthPt - padding * 2) * scale;
+        const lines = [];
+        String(text).split(/\r?\n/).forEach(paragraph => {
+            let line = '';
+            Array.from(paragraph).forEach(char => {
+                if (line && measureCtx.measureText(line + char).width > maxTextWidth) {
+                    lines.push(line);
+                    line = char;
+                } else {
+                    line += char;
+                }
+            });
+            lines.push(line);
+        });
+
+        const heightPt = padding * 2 + lines.length * lineHeight;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(widthPt * scale);
+        canvas.height = Math.ceil(heightPt * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(0.5, 0.5, widthPt - 1, heightPt - 1, 6);
+        else ctx.rect(0.5, 0.5, widthPt - 1, heightPt - 1);
+        ctx.fillStyle = 'rgba(255, 255, 204, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(77, 102, 26, 0.9)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.font = `700 ${fontSize}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
+        ctx.fillStyle = '#1f2e4d';
+        ctx.textBaseline = 'top';
+        lines.forEach((line, index) => ctx.fillText(line, padding, padding + index * lineHeight));
+        return { dataUrl: canvas.toDataURL('image/png'), heightPt };
     }
 
     async function addAnnotation(file, pageNumber, text, x, y, width) {
         const doc = await loadPdfLibDocument(file);
-        const page = doc.getPage(Math.max(0, Math.min(pageNumber - 1, doc.getPageCount() - 1)));
-        const font = await doc.embedFont(StandardFonts.HelveticaBold);
-        page.drawRectangle({ x, y: y - 8, width, height: 38, borderWidth: 1, color: rgb(1, 1, 0.8), borderColor: rgb(0.3, 0.4, 0.1), opacity: 0.65 });
-        page.drawText(text, { x: x + 10, y, size: 14, font, color: rgb(0.12, 0.18, 0.3) });
-        return await doc.save();
+        const page = getPageForEdit(doc, pageNumber);
+        const pageSize = page.getSize();
+        const annotation = createAnnotationImage(text, width);
+        if (x < 0 || y < 0 || x + width > pageSize.width || y + annotation.heightPt > pageSize.height) {
+            throw new Error(`注釈がページ外に出ます。このページは ${Math.round(pageSize.width)}×${Math.round(pageSize.height)}pt、注釈の高さは約${Math.ceil(annotation.heightPt)}ptです。X・Y・幅を調整してください。`);
+        }
+        const pngBytes = await fetch(annotation.dataUrl).then(response => response.arrayBuffer());
+        const image = await doc.embedPng(pngBytes);
+        page.drawImage(image, { x, y, width, height: annotation.heightPt });
+        return doc.save();
     }
 
     async function stampSignature(file, pageNumber, x, y, signatureDataUrl) {
         const doc = await loadPdfLibDocument(file);
-        const page = doc.getPage(Math.max(0, Math.min(pageNumber - 1, doc.getPageCount() - 1)));
+        const page = getPageForEdit(doc, pageNumber);
+        const pageSize = page.getSize();
         const pngBytes = await fetch(signatureDataUrl).then(response => response.arrayBuffer());
         const image = await doc.embedPng(pngBytes);
-        const ratio = image.width / image.height;
-        const width = 220;
-        const height = width / ratio;
+        const width = Math.min(220, pageSize.width - x);
+        if (x < 0 || y < 0 || width < 40) throw new Error('署名の位置がページ外です。X・Yを調整してください。');
+        const height = width * image.height / image.width;
+        if (y + height > pageSize.height) throw new Error('署名がページの上端を超えます。Yを小さくしてください。');
         page.drawImage(image, { x, y, width, height });
-        return await doc.save();
+        return doc.save();
+    }
+
+    function createWatermarkImage(text, size, opacity) {
+        const scale = 3;
+        const measureCanvas = document.createElement('canvas');
+        const measureCtx = measureCanvas.getContext('2d');
+        measureCtx.font = `700 ${size * scale}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
+        const textWidthPt = measureCtx.measureText(text).width / scale;
+        const widthPt = Math.ceil(textWidthPt + 20);
+        const heightPt = Math.ceil(size * 1.5);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(widthPt * scale);
+        canvas.height = Math.ceil(heightPt * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+        ctx.font = `700 ${size}px "Hiragino Sans", "Noto Sans JP", sans-serif`;
+        ctx.fillStyle = `rgba(90, 90, 90, ${opacity})`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, widthPt / 2, heightPt / 2);
+        return { dataUrl: canvas.toDataURL('image/png'), widthPt, heightPt };
     }
 
     async function addWatermark(file, text, size, angle, opacity) {
         const doc = await loadPdfLibDocument(file);
-        const font = await doc.embedFont(StandardFonts.HelveticaBold);
+        const watermark = createWatermarkImage(text, size, opacity);
+        const pngBytes = await fetch(watermark.dataUrl).then(response => response.arrayBuffer());
+        const image = await doc.embedPng(pngBytes);
+        const radians = angle * Math.PI / 180;
+        const cos = Math.cos(radians);
+        const sin = Math.sin(radians);
         doc.getPages().forEach(page => {
-            const { width, height } = page.getSize();
-            page.drawText(text, { x: width * 0.15, y: height * 0.45, size, font, color: rgb(0.5, 0.5, 0.5), opacity, rotate: degrees(angle) });
+            const pageSize = page.getSize();
+            const fitScale = Math.min(
+                1,
+                (pageSize.width * 1.15) / watermark.widthPt,
+                (pageSize.height * 1.15) / watermark.heightPt
+            );
+            const drawWidth = watermark.widthPt * fitScale;
+            const drawHeight = watermark.heightPt * fitScale;
+            const centerX = pageSize.width / 2;
+            const centerY = pageSize.height / 2;
+            const x = centerX - (drawWidth / 2 * cos - drawHeight / 2 * sin);
+            const y = centerY - (drawWidth / 2 * sin + drawHeight / 2 * cos);
+            page.drawImage(image, {
+                x,
+                y,
+                width: drawWidth,
+                height: drawHeight,
+                rotate: degrees(angle)
+            });
         });
-        return await doc.save();
+        return doc.save();
+    }
+
+    function sanitizeHtml(html) {
+        const parsed = new DOMParser().parseFromString(html, 'text/html');
+        const forbiddenTags = new Set([
+            'script', 'style', 'link', 'meta', 'base', 'title', 'iframe', 'object', 'embed',
+            'form', 'input', 'textarea', 'select', 'option', 'button', 'video', 'audio',
+            'source', 'track', 'canvas', 'foreignobject', 'animate', 'set'
+        ]);
+        Array.from(parsed.body.querySelectorAll('*')).forEach(element => {
+            const tag = element.tagName.toLowerCase();
+            if (forbiddenTags.has(tag)) {
+                element.remove();
+                return;
+            }
+            Array.from(element.attributes).forEach(attribute => {
+                const name = attribute.name.toLowerCase();
+                const value = attribute.value || '';
+                if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction' || name === 'xlink:href') {
+                    element.removeAttribute(attribute.name);
+                    return;
+                }
+                if (['href', 'src', 'action', 'poster'].includes(name)
+                    && /^\s*(javascript|vbscript|data\s*:\s*text\/html)/i.test(value)) {
+                    element.removeAttribute(attribute.name);
+                    return;
+                }
+                if (name === 'style' && /(expression\s*\(|javascript\s*:|vbscript\s*:|behavior\s*:|-moz-binding|@import|url\s*\()/i.test(value)) {
+                    element.removeAttribute(attribute.name);
+                }
+            });
+            if (tag === 'a' && element.getAttribute('target') === '_blank') {
+                element.setAttribute('rel', 'noopener noreferrer');
+            }
+        });
+        return parsed.body.innerHTML;
+    }
+
+    async function waitForPreviewImages(preview) {
+        const images = Array.from(preview.querySelectorAll('img'));
+        await Promise.all(images.map(image => {
+            if (image.complete) return Promise.resolve();
+            return new Promise(resolve => {
+                const timer = setTimeout(resolve, 5000);
+                image.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+                image.addEventListener('error', () => { clearTimeout(timer); resolve(); }, { once: true });
+            });
+        }));
     }
 
     async function htmlToPdf() {
-        const html = document.getElementById('html-input').value.trim();
+        if (!window.html2canvas) throw new Error('HTML描画ライブラリを読み込めませんでした。再読み込みしてください。');
+        const html = $('html-input').value.trim();
         if (!html) throw new Error('HTMLを入力してください。');
-        const preview = document.getElementById('html-preview');
-        preview.innerHTML = html;
+        const preview = $('html-preview');
+        preview.innerHTML = sanitizeHtml(html);
+        await waitForPreviewImages(preview);
         const canvas = await html2canvas(preview, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-        const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: canvas.width > canvas.height ? 'landscape' : 'portrait' });
+        const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
         const pageWidth = pdf.internal.pageSize.getWidth();
         const pageHeight = pdf.internal.pageSize.getHeight();
-        const imgWidth = pageWidth;
-        const imgHeight = canvas.height * imgWidth / canvas.width;
+        const margin = 36;
+        const contentWidth = pageWidth - margin * 2;
+        const contentHeight = pageHeight - margin * 2;
+        const imgHeight = canvas.height * contentWidth / canvas.width;
         const imgData = canvas.toDataURL('image/png');
-        let y = 0;
-        pdf.addImage(imgData, 'PNG', 0, y, imgWidth, imgHeight);
-        while (imgHeight + y > pageHeight) {
-            y -= pageHeight;
-            pdf.addPage();
-            pdf.addImage(imgData, 'PNG', 0, y, imgWidth, imgHeight);
+        let offset = 0;
+        while (offset < imgHeight - 0.5) {
+            pdf.addImage(imgData, 'PNG', margin, margin - offset, contentWidth, imgHeight);
+            offset += contentHeight;
+            if (offset < imgHeight - 0.5) pdf.addPage();
         }
         pdf.save('html_to_pdf.pdf');
     }
 
-    async function imagesToPdf(files, margin) {
-        const pdf = await PDFDocument.create();
-        for (const file of files) {
-            const bytes = await file.arrayBuffer();
-            const image = file.type === 'image/png' ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
-            const pageWidth = 595.28;
-            const pageHeight = 841.89;
-            const maxWidth = pageWidth - margin * 2;
-            const maxHeight = pageHeight - margin * 2;
-            const scale = Math.min(maxWidth / image.width, maxHeight / image.height);
-            const width = image.width * scale;
-            const height = image.height * scale;
-            const page = pdf.addPage([pageWidth, pageHeight]);
-            page.drawImage(image, { x: (pageWidth - width) / 2, y: (pageHeight - height) / 2, width, height });
+    async function normalizeImage(file) {
+        const bytes = await file.arrayBuffer();
+        const header = new Uint8Array(bytes.slice(0, 8));
+        const isPng = header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4e && header[3] === 0x47;
+        const isJpeg = header[0] === 0xff && header[1] === 0xd8;
+        if (!isPng && !isJpeg) throw new Error(`${file.name} はPNGまたはJPEGではありません。`);
+        const type = isPng ? 'png' : 'jpg';
+
+        if (window.createImageBitmap) {
+            let bitmap = null;
+            try {
+                bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+                const maxDimension = 3000;
+                const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                const blob = await canvasToBlob(canvas, isPng ? 'image/png' : 'image/jpeg', 0.92);
+                return { bytes: await blob.arrayBuffer(), type, width: canvas.width, height: canvas.height };
+            } catch (error) {
+                console.warn('画像の向き補正に失敗したため、元画像を使います。', error);
+            } finally {
+                if (bitmap && bitmap.close) bitmap.close();
+            }
         }
-        return await pdf.save();
+        return { bytes, type, width: null, height: null };
     }
 
-    async function compressPdf(file, scale, quality) {
-        const pdf = await loadPdfJsDocument(file, state.sharedPassword || '');
-        const out = await PDFDocument.create();
-        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-            const page = await pdf.getPage(pageNumber);
-            const viewport = page.getViewport({ scale });
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d', { alpha: false });
-            canvas.width = Math.ceil(viewport.width);
-            canvas.height = Math.ceil(viewport.height);
-            await page.render({ canvasContext: ctx, viewport }).promise;
-            const jpeg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
-            if (!jpeg) throw new Error('JPEGの生成に失敗しました。');
-            const image = await out.embedJpg(await jpeg.arrayBuffer());
-            const pageSize = [viewport.width, viewport.height];
-            const pageOut = out.addPage(pageSize);
-            pageOut.drawImage(image, { x: 0, y: 0, width: pageSize[0], height: pageSize[1] });
+    async function imagesToPdf(files, margin, onProgress = null) {
+        const pdf = await PDFDocument.create();
+        for (let i = 0; i < files.length; i += 1) {
+            const file = files[i];
+            try {
+                const normalized = await normalizeImage(file);
+                const image = normalized.type === 'png'
+                    ? await pdf.embedPng(normalized.bytes)
+                    : await pdf.embedJpg(normalized.bytes);
+                const imageWidth = normalized.width || image.width;
+                const imageHeight = normalized.height || image.height;
+                const landscape = imageWidth > imageHeight;
+                const pageWidth = landscape ? 841.89 : 595.28;
+                const pageHeight = landscape ? 595.28 : 841.89;
+                const maxWidth = pageWidth - margin * 2;
+                const maxHeight = pageHeight - margin * 2;
+                if (maxWidth <= 0 || maxHeight <= 0) throw new Error('余白が大きすぎます。');
+                const scale = Math.min(maxWidth / imageWidth, maxHeight / imageHeight);
+                const width = imageWidth * scale;
+                const height = imageHeight * scale;
+                const page = pdf.addPage([pageWidth, pageHeight]);
+                page.drawImage(image, {
+                    x: (pageWidth - width) / 2,
+                    y: (pageHeight - height) / 2,
+                    width,
+                    height
+                });
+            } catch (error) {
+                throw new Error(`${file.name} をPDF化できませんでした。${error.message || ''}`);
+            }
+            if (onProgress) onProgress(i + 1, files.length);
         }
-        return await out.save();
+        return pdf.save();
+    }
+
+    async function compressPdf(file, scale, quality, onProgress = null) {
+        const pdf = await loadPdfJsDocument(file, passwordForFile(file));
+        try {
+            const out = await PDFDocument.create();
+            for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+                const page = await pdf.getPage(pageNumber);
+                try {
+                    const baseViewport = page.getViewport({ scale: 1 });
+                    const renderViewport = page.getViewport({ scale });
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d', { alpha: false });
+                    canvas.width = Math.ceil(renderViewport.width);
+                    canvas.height = Math.ceil(renderViewport.height);
+                    await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
+                    const jpeg = await canvasToBlob(canvas, 'image/jpeg', quality);
+                    const image = await out.embedJpg(await jpeg.arrayBuffer());
+                    const pageOut = out.addPage([baseViewport.width, baseViewport.height]);
+                    pageOut.drawImage(image, { x: 0, y: 0, width: baseViewport.width, height: baseViewport.height });
+                } finally {
+                    page.cleanup();
+                }
+                if (onProgress) onProgress(pageNumber, pdf.numPages);
+            }
+            return out.save();
+        } finally {
+            await destroyPdfJsDocument(pdf);
+        }
     }
 
     function updateViewerPage(delta) {
-        const pageInput = document.getElementById('viewer-page');
-        pageInput.value = Math.max(1, Number(pageInput.value || 1) + delta);
-        renderViewer().catch(() => {});
+        const current = Number($('viewer-page').value) || 1;
+        const max = state.viewerDoc ? state.viewerDoc.numPages : Infinity;
+        $('viewer-page').value = String(Math.max(1, Math.min(current + delta, max)));
+        renderViewer();
     }
 
     function bindSignaturePad() {
-        const canvas = document.getElementById('signature-canvas');
+        const canvas = $('signature-canvas');
         const ctx = canvas.getContext('2d');
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -1403,21 +2056,27 @@
 
         const pointFromEvent = event => {
             const rect = canvas.getBoundingClientRect();
-            const pointer = event.touches ? event.touches[0] : event;
             return {
-                x: (pointer.clientX - rect.left) * (canvas.width / rect.width),
-                y: (pointer.clientY - rect.top) * (canvas.height / rect.height)
+                x: (event.clientX - rect.left) * (canvas.width / rect.width),
+                y: (event.clientY - rect.top) * (canvas.height / rect.height)
             };
         };
-
-        const start = event => {
-            drawing = true;
-            state.signatureHasInk = true;
-            lastPoint = pointFromEvent(event);
-            event.preventDefault();
+        const drawDot = point => {
+            ctx.beginPath();
+            ctx.arc(point.x, point.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+            ctx.fillStyle = ctx.strokeStyle;
+            ctx.fill();
         };
 
-        const move = event => {
+        canvas.addEventListener('pointerdown', event => {
+            drawing = true;
+            lastPoint = pointFromEvent(event);
+            drawDot(lastPoint);
+            state.signatureHasInk = true;
+            canvas.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        });
+        canvas.addEventListener('pointermove', event => {
             if (!drawing) return;
             const point = pointFromEvent(event);
             ctx.beginPath();
@@ -1426,276 +2085,376 @@
             ctx.stroke();
             lastPoint = point;
             event.preventDefault();
-        };
-
+        });
         const end = event => {
             drawing = false;
             lastPoint = null;
-            event.preventDefault();
+            if (event.pointerId !== undefined && canvas.hasPointerCapture(event.pointerId)) {
+                canvas.releasePointerCapture(event.pointerId);
+            }
         };
-
-        canvas.addEventListener('mousedown', start);
-        canvas.addEventListener('mousemove', move);
-        window.addEventListener('mouseup', end);
-        canvas.addEventListener('touchstart', start, { passive: false });
-        canvas.addEventListener('touchmove', move, { passive: false });
-        canvas.addEventListener('touchend', end, { passive: false });
-
-        document.getElementById('signature-clear').addEventListener('click', () => {
+        canvas.addEventListener('pointerup', end);
+        canvas.addEventListener('pointercancel', end);
+        $('signature-clear').addEventListener('click', () => {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             state.signatureHasInk = false;
         });
     }
 
-    navButtons.forEach(button => button.addEventListener('click', () => {
-        navButtons.forEach(item => item.classList.remove('active'));
-        button.classList.add('active');
-        panels.forEach(panel => panel.classList.toggle('active', panel.dataset.panel === button.dataset.category));
-    }));
+    async function copyTextWithFallback(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return;
+        }
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand('copy');
+        textarea.remove();
+        if (!ok) throw new Error('クリップボードへコピーできませんでした。');
+    }
 
-    ['convert-pdf', 'text-pdf', 'image-pdf', 'viewer-pdf', 'merge-files', 'split-pdf', 'edit-pdf', 'annotate-pdf', 'signature-pdf', 'watermark-pdf', 'secure-pdf', 'compress-pdf', 'image-files'].forEach(bindFileState);
-    ['convert-status', 'text-status', 'image-status', 'viewer-status', 'merge-status', 'split-status', 'edit-status', 'annotate-status', 'signature-status', 'watermark-status', 'html-status', 'image-pdf-status', 'secure-status', 'compress-status'].forEach(setupStatus);
-
-    sharedPdfInput.addEventListener('change', () => {
+    sharedPdfInput.addEventListener('change', async () => {
         const file = sharedPdfInput.files[0] || null;
-        setSharedSource(file, sharedPasswordInput.value.trim());
-        if (file) showStatus('secure-status', `共有ソースに ${file.name} を設定しました。`, 'success');
+        await setSharedSource(file, sharedPasswordInput.value, true);
     });
 
-    sharedPasswordInput.addEventListener('change', () => {
-        state.sharedPassword = sharedPasswordInput.value.trim();
-        if (state.sharedFile) setSharedSource(state.sharedFile, state.sharedPassword);
+    sharedPasswordInput.addEventListener('input', () => {
+        state.sharedPassword = sharedPasswordInput.value;
+        resetViewerState();
+        clearViewerDisplay();
+        clearTimeout(sharedPasswordTimer);
+        sharedPasswordTimer = setTimeout(() => {
+            if (state.sharedFile) validateSharedSource(false);
+        }, 500);
     });
 
-    document.getElementById('convert-run').addEventListener('click', async () => {
+    $('shared-clear').addEventListener('click', async () => {
+        sharedPdfInput.value = '';
+        sharedPasswordInput.value = '';
+        await setSharedSource(null, '', false);
+        showStatus('secure-status', '共有ソースを解除しました。', 'info');
+    });
+
+    bindBusyClick('convert-run', async () => {
         const file = getSelectedFile('convert-pdf');
-        const format = document.getElementById('convert-format').value;
+        const format = $('convert-format').value;
         if (!file) return showStatus('convert-status', 'PDFファイルを選択してください。', 'error');
         showStatus('convert-status', '抽出を実行中です。', 'info');
         try {
-            const count = await exportCsvOrExcel(file, format, state.sharedPassword || '');
+            const count = await exportCsvOrExcel(file, format, passwordForFile(file), (current, total) => {
+                showStatus('convert-status', `抽出中です。${current} / ${total}ページ`, 'info');
+            });
             showStatus('convert-status', `変換が完了しました。${count} 行を出力しました。`, 'success');
         } catch (error) {
-            showStatus('convert-status', 'CSV / Excel 変換に失敗しました。PDFの構造やパスワードを確認してください。', 'error');
+            showError('convert-status', error, 'CSV / Excel 変換に失敗しました。');
         }
     });
 
-    document.getElementById('text-run').addEventListener('click', async () => {
+    bindBusyClick('text-run', async () => {
         const file = getSelectedFile('text-pdf');
         if (!file) return showStatus('text-status', 'PDFファイルを選択してください。', 'error');
         showStatus('text-status', 'テキストを抽出中です。', 'info');
         try {
-            const text = await exportTextFile(file, state.sharedPassword || '');
-            document.getElementById('viewer-text').textContent = text.slice(0, 1200) || '抽出テキストは空でした。';
+            const text = await exportTextFile(file, passwordForFile(file), (current, total) => {
+                showStatus('text-status', `抽出中です。${current} / ${total}ページ`, 'info');
+            });
+            $('text-preview').textContent = text.slice(0, 4000) || '抽出テキストは空でした。';
             showStatus('text-status', 'テキストファイルを保存しました。', 'success');
         } catch (error) {
-            showStatus('text-status', 'テキスト抽出に失敗しました。', 'error');
+            showError('text-status', error, 'テキスト抽出に失敗しました。');
         }
     });
 
-    document.getElementById('text-copy').addEventListener('click', async () => {
+    bindBusyClick('text-copy', async () => {
         const file = getSelectedFile('text-pdf');
         if (!file) return showStatus('text-status', 'PDFファイルを選択してください。', 'error');
         try {
-            const pages = await extractPdfText(file, state.sharedPassword || '');
-            await navigator.clipboard.writeText(pages.map(page => page.lines.join('\n')).join('\n\n'));
+            const pages = await extractPdfText(file, passwordForFile(file));
+            const text = formatExtractedText(pages);
+            await copyTextWithFallback(text);
+            $('text-preview').textContent = text.slice(0, 4000) || '抽出テキストは空でした。';
             showStatus('text-status', '抽出結果をクリップボードへコピーしました。', 'success');
         } catch (error) {
-            showStatus('text-status', '抽出結果のコピーに失敗しました。', 'error');
+            showError('text-status', error, '抽出結果のコピーに失敗しました。');
         }
     });
 
-    document.getElementById('image-run').addEventListener('click', async () => {
+    bindBusyClick('image-run', async () => {
         const file = getSelectedFile('image-pdf');
         if (!file) return showStatus('image-status', 'PDFファイルを選択してください。', 'error');
         showStatus('image-status', 'ページ画像を作成中です。', 'info');
         try {
-            await exportPageImages(file, Number(document.getElementById('image-scale').value || 2), state.sharedPassword || '');
+            const scale = readNumber('image-scale', { label: '画像倍率', min: 0.5, max: 3, fallback: 1.5 });
+            await exportPageImages(file, scale, passwordForFile(file), (current, total) => {
+                showStatus('image-status', `画像化中です。${current} / ${total}ページ`, 'info');
+            });
             showStatus('image-status', 'ZIPファイルを書き出しました。', 'success');
         } catch (error) {
-            showStatus('image-status', 'ページ画像の抽出に失敗しました。', 'error');
+            showError('image-status', error, 'ページ画像の抽出に失敗しました。');
         }
     });
 
-    document.getElementById('viewer-pdf').addEventListener('change', () => renderViewer().catch(() => {}));
-    document.getElementById('viewer-render').addEventListener('click', () => renderViewer().catch(() => {}));
-    document.getElementById('viewer-prev').addEventListener('click', () => updateViewerPage(-1));
-    document.getElementById('viewer-next').addEventListener('click', () => updateViewerPage(1));
-    document.getElementById('viewer-search-run').addEventListener('click', () => searchViewer().catch(() => {}));
-    document.getElementById('viewer-scale').addEventListener('change', () => renderViewer().catch(() => {}));
+    $('viewer-pdf').addEventListener('change', async () => {
+        await resetViewerState();
+        updateEffectiveFiles();
+        if (getSelectedFile('viewer-pdf', true)) renderViewer();
+        else clearViewerDisplay();
+    });
+    bindBusyClick('viewer-render', renderViewer);
+    $('viewer-prev').addEventListener('click', () => updateViewerPage(-1));
+    $('viewer-next').addEventListener('click', () => updateViewerPage(1));
+    bindBusyClick('viewer-search-run', searchViewer);
+    $('viewer-scale').addEventListener('change', renderViewer);
+    $('viewer-page').addEventListener('change', renderViewer);
 
-    document.getElementById('merge-files').addEventListener('change', event => {
-        const picked = Array.from(event.target.files || []);
-        const existingKeys = new Set(state.mergeFiles.map(mergeFileKey));
-        picked.forEach(file => {
-            const key = mergeFileKey(file);
-            if (!existingKeys.has(key)) {
-                state.mergeFiles.push(file);
-                existingKeys.add(key);
-            }
-        });
+    $('merge-files').addEventListener('change', event => {
+        Array.from(event.target.files || []).forEach(file => state.mergeFiles.push(file));
         event.target.value = '';
         renderMergeOrderList();
     });
+    $('merge-add-shared').addEventListener('click', () => {
+        if (!state.sharedFile) {
+            showStatus('merge-status', '共有ソースが未設定です。', 'error');
+            return;
+        }
+        state.mergeFiles.push(state.sharedFile);
+        renderMergeOrderList();
+        showStatus('merge-status', '共有ソースを結合リストへ追加しました。', 'success');
+    });
+    $('merge-clear').addEventListener('click', () => {
+        state.mergeFiles = [];
+        renderMergeOrderList();
+        showStatus('merge-status', '結合リストを空にしました。', 'info');
+    });
 
-    document.getElementById('merge-run').addEventListener('click', async () => {
+    bindBusyClick('merge-run', async () => {
         const files = state.mergeFiles.length ? state.mergeFiles : (state.sharedFile ? [state.sharedFile] : []);
         if (!files.length) return showStatus('merge-status', '結合するPDFを選択してください。', 'error');
         showStatus('merge-status', 'PDFを結合中です。', 'info');
         try {
-            const bytes = await mergePdfFiles(files);
+            const bytes = await mergePdfFiles(files, (current, total) => {
+                showStatus('merge-status', `結合中です。${current} / ${total}ファイル`, 'info');
+            });
             triggerDownload(new Blob([bytes], { type: 'application/pdf' }), 'merged.pdf');
-            showStatus('merge-status', '結合PDFを保存しました。', 'success');
+            showStatus('merge-status', '結合PDFを保存しました。しおり・フォーム等は引き継がれない場合があります。', 'success');
         } catch (error) {
-            showStatus('merge-status', 'PDFの結合に失敗しました。', 'error');
+            showError('merge-status', error, 'PDFの結合に失敗しました。');
         }
     });
 
-    document.getElementById('split-run').addEventListener('click', async () => {
+    bindBusyClick('split-run', async () => {
         const file = getSelectedFile('split-pdf');
         if (!file) return showStatus('split-status', 'PDFファイルを選択してください。', 'error');
         showStatus('split-status', '分割中です。', 'info');
         try {
-            const blob = await splitPdfFile(file, document.getElementById('split-mode').value, document.getElementById('split-ranges').value);
+            const blob = await splitPdfFile(file, $('split-mode').value, $('split-ranges').value, (current, total) => {
+                showStatus('split-status', `分割中です。${current} / ${total}`, 'info');
+            });
             triggerDownload(blob, `${sanitizeName(file.name, 'pdf')}_split.zip`);
-            showStatus('split-status', '分割ファイルをZIPで保存しました。', 'success');
+            showStatus('split-status', '分割ファイルをZIPで保存しました。しおり・フォーム等は引き継がれない場合があります。', 'success');
         } catch (error) {
-            showStatus('split-status', 'PDFの分割に失敗しました。', 'error');
+            showError('split-status', error, 'PDFの分割に失敗しました。');
         }
     });
 
-    document.getElementById('rotate-run').addEventListener('click', async () => {
+    bindBusyClick('rotate-run', async () => {
         const file = getSelectedFile('edit-pdf');
         if (!file) return showStatus('edit-status', 'PDFファイルを選択してください。', 'error');
         showStatus('edit-status', 'ページを回転中です。', 'info');
         try {
-            const bytes = await rotatePdfPages(file, document.getElementById('edit-pages').value, document.getElementById('edit-rotate').value);
+            const bytes = await rotatePdfPages(file, $('edit-pages').value, $('edit-rotate').value);
             triggerDownload(new Blob([bytes], { type: 'application/pdf' }), `${sanitizeName(file.name, 'pdf')}_rotated.pdf`);
-            showStatus('edit-status', '回転PDFを保存しました。', 'success');
+            showStatus('edit-status', '現在の向きから相対回転したPDFを保存しました。', 'success');
         } catch (error) {
-            showStatus('edit-status', 'ページ回転に失敗しました。', 'error');
+            showError('edit-status', error, 'ページ回転に失敗しました。');
         }
     });
 
-    document.getElementById('delete-run').addEventListener('click', async () => {
+    bindBusyClick('delete-run', async () => {
         const file = getSelectedFile('edit-pdf');
         if (!file) return showStatus('edit-status', 'PDFファイルを選択してください。', 'error');
         showStatus('edit-status', 'ページを削除中です。', 'info');
         try {
-            const bytes = await deletePdfPages(file, document.getElementById('edit-pages').value);
+            const bytes = await deletePdfPages(file, $('edit-pages').value);
             triggerDownload(new Blob([bytes], { type: 'application/pdf' }), `${sanitizeName(file.name, 'pdf')}_deleted.pdf`);
             showStatus('edit-status', '削除後のPDFを保存しました。', 'success');
         } catch (error) {
-            showStatus('edit-status', 'ページ削除に失敗しました。', 'error');
+            showError('edit-status', error, 'ページ削除に失敗しました。');
         }
     });
 
-    document.getElementById('annotate-run').addEventListener('click', async () => {
+    bindBusyClick('annotate-run', async () => {
         const file = getSelectedFile('annotate-pdf');
         if (!file) return showStatus('annotate-status', 'PDFファイルを選択してください。', 'error');
-        const text = document.getElementById('annotate-text').value.trim();
+        const text = $('annotate-text').value.trim();
         if (!text) return showStatus('annotate-status', '注釈テキストを入力してください。', 'error');
         showStatus('annotate-status', '注釈を追加しています。', 'info');
         try {
-            const bytes = await addAnnotation(file, Number(document.getElementById('annotate-page').value || 1), text, Number(document.getElementById('annotate-x').value || 40), Number(document.getElementById('annotate-y').value || 720), Number(document.getElementById('annotate-w').value || 280));
+            const bytes = await addAnnotation(
+                file,
+                readNumber('annotate-page', { label: 'ページ', min: 1, integer: true, fallback: 1 }),
+                text,
+                readNumber('annotate-x', { label: 'X', min: 0, max: 5000, fallback: 40 }),
+                readNumber('annotate-y', { label: 'Y', min: 0, max: 5000, fallback: 720 }),
+                readNumber('annotate-w', { label: '幅', min: 40, max: 5000, fallback: 280 })
+            );
             triggerDownload(new Blob([bytes], { type: 'application/pdf' }), `${sanitizeName(file.name, 'pdf')}_annotated.pdf`);
             showStatus('annotate-status', '注釈付きPDFを保存しました。', 'success');
         } catch (error) {
-            showStatus('annotate-status', '注釈の追加に失敗しました。', 'error');
+            showError('annotate-status', error, '注釈の追加に失敗しました。');
         }
     });
 
-    document.getElementById('signature-run').addEventListener('click', async () => {
+    bindBusyClick('signature-run', async () => {
         const file = getSelectedFile('signature-pdf');
         if (!file) return showStatus('signature-status', 'PDFファイルを選択してください。', 'error');
         if (!state.signatureHasInk) return showStatus('signature-status', '署名を描いてから実行してください。', 'error');
-        const canvas = document.getElementById('signature-canvas');
         showStatus('signature-status', 'サインを貼り込んでいます。', 'info');
         try {
-            const bytes = await stampSignature(file, Number(document.getElementById('signature-page').value || 1), Number(document.getElementById('signature-x').value || 50), Number(document.getElementById('signature-y').value || 60), canvas.toDataURL('image/png'));
+            const bytes = await stampSignature(
+                file,
+                readNumber('signature-page', { label: 'ページ', min: 1, integer: true, fallback: 1 }),
+                readNumber('signature-x', { label: 'X', min: 0, max: 5000, fallback: 50 }),
+                readNumber('signature-y', { label: 'Y', min: 0, max: 5000, fallback: 60 }),
+                $('signature-canvas').toDataURL('image/png')
+            );
             triggerDownload(new Blob([bytes], { type: 'application/pdf' }), `${sanitizeName(file.name, 'pdf')}_signed.pdf`);
             showStatus('signature-status', '署名入りPDFを保存しました。', 'success');
         } catch (error) {
-            showStatus('signature-status', '署名の貼り込みに失敗しました。', 'error');
+            showError('signature-status', error, '署名の貼り込みに失敗しました。');
         }
     });
 
-    document.getElementById('watermark-run').addEventListener('click', async () => {
+    bindBusyClick('watermark-run', async () => {
         const file = getSelectedFile('watermark-pdf');
         if (!file) return showStatus('watermark-status', 'PDFファイルを選択してください。', 'error');
-        const text = document.getElementById('watermark-text').value.trim();
+        const text = $('watermark-text').value.trim();
         if (!text) return showStatus('watermark-status', '透かし文字を入力してください。', 'error');
         showStatus('watermark-status', '透かしを追加しています。', 'info');
         try {
-            const bytes = await addWatermark(file, text, Number(document.getElementById('watermark-size').value || 56), Number(document.getElementById('watermark-angle').value || -35), Number(document.getElementById('watermark-opacity').value || 0.16));
+            const bytes = await addWatermark(
+                file,
+                text,
+                readNumber('watermark-size', { label: 'サイズ', min: 8, max: 200, fallback: 56 }),
+                readNumber('watermark-angle', { label: '角度', min: -180, max: 180, fallback: -35 }),
+                readNumber('watermark-opacity', { label: '不透明度', min: 0.01, max: 1, fallback: 0.16 })
+            );
             triggerDownload(new Blob([bytes], { type: 'application/pdf' }), `${sanitizeName(file.name, 'pdf')}_watermarked.pdf`);
             showStatus('watermark-status', '透かし入りPDFを保存しました。', 'success');
         } catch (error) {
-            showStatus('watermark-status', '透かしの追加に失敗しました。', 'error');
+            showError('watermark-status', error, '透かしの追加に失敗しました。');
         }
     });
 
-    document.getElementById('html-preview-run').addEventListener('click', () => {
-        const html = document.getElementById('html-input').value.trim();
-        const preview = document.getElementById('html-preview');
+    $('html-preview-run').addEventListener('click', () => {
+        const html = $('html-input').value.trim();
+        const preview = $('html-preview');
         if (!html) {
             preview.innerHTML = '<div style="color:#475569;">HTMLを入力してください。</div>';
             showStatus('html-status', 'HTMLを入力してください。', 'error');
             return;
         }
-        preview.innerHTML = html;
-        showStatus('html-status', 'プレビューを更新しました。', 'success');
+        preview.innerHTML = sanitizeHtml(html);
+        showStatus('html-status', '安全化したHTMLでプレビューを更新しました。スクリプト・イベント属性・styleタグは除去されます。', 'success');
     });
 
-    document.getElementById('html-pdf-run').addEventListener('click', async () => {
+    bindBusyClick('html-pdf-run', async () => {
+        showStatus('html-status', 'HTMLからPDFを生成中です。', 'info');
         try {
-            showStatus('html-status', 'HTMLからPDFを生成中です。', 'info');
             await htmlToPdf();
             showStatus('html-status', 'HTMLからPDFを保存しました。', 'success');
         } catch (error) {
-            showStatus('html-status', 'HTML ➔ PDF の変換に失敗しました。', 'error');
+            showError('html-status', error, 'HTML ➔ PDF の変換に失敗しました。');
         }
     });
 
-    document.getElementById('image-pdf-run').addEventListener('click', async () => {
-        const files = Array.from(document.getElementById('image-files').files);
+    bindBusyClick('image-pdf-run', async () => {
+        const files = Array.from($('image-files').files);
         if (!files.length) return showStatus('image-pdf-status', '画像ファイルを選択してください。', 'error');
         showStatus('image-pdf-status', '画像をPDFに変換中です。', 'info');
         try {
-            const bytes = await imagesToPdf(files, Number(document.getElementById('image-margin').value || 24));
+            const margin = readNumber('image-margin', { label: '余白', min: 0, max: 200, fallback: 24 });
+            const bytes = await imagesToPdf(files, margin, (current, total) => {
+                showStatus('image-pdf-status', `変換中です。${current} / ${total}枚`, 'info');
+            });
             triggerDownload(new Blob([bytes], { type: 'application/pdf' }), 'images_to_pdf.pdf');
-            showStatus('image-pdf-status', '画像PDFを保存しました。', 'success');
+            showStatus('image-pdf-status', '画像PDFを保存しました。EXIFの向きと縦横に合わせて配置しました。', 'success');
         } catch (error) {
-            showStatus('image-pdf-status', '画像 ➔ PDF の変換に失敗しました。', 'error');
+            showError('image-pdf-status', error, '画像 ➔ PDF の変換に失敗しました。');
         }
     });
 
-    document.getElementById('secure-load').addEventListener('click', () => {
-        const file = document.getElementById('secure-pdf').files[0] || null;
-        const password = document.getElementById('secure-password').value.trim();
+    bindBusyClick('secure-load', async () => {
+        const file = $('secure-pdf').files[0] || null;
+        const password = $('secure-password').value;
         if (!file) return showStatus('secure-status', 'PDFファイルを選択してください。', 'error');
-        setSharedSource(file, password);
         sharedPdfInput.value = '';
         sharedPasswordInput.value = password;
-        showStatus('secure-status', '共有ソースへ反映しました。以降の抽出・閲覧でこのPDFを使えます。', 'success');
+        await setSharedSource(file, password, true);
     });
 
-    document.getElementById('compress-run').addEventListener('click', async () => {
+    bindBusyClick('compress-run', async () => {
         const file = getSelectedFile('compress-pdf');
         if (!file) return showStatus('compress-status', 'PDFファイルを選択してください。', 'error');
         showStatus('compress-status', '軽量化を実行中です。', 'info');
         try {
-            const bytes = await compressPdf(file, Number(document.getElementById('compress-scale').value || 1.2), Number(document.getElementById('compress-quality').value || 0.72));
+            const scale = readNumber('compress-scale', { label: '描画倍率', min: 0.3, max: 3, fallback: 1.2 });
+            const quality = readNumber('compress-quality', { label: 'JPEG品質', min: 0.1, max: 1, fallback: 0.72 });
+            const bytes = await compressPdf(file, scale, quality, (current, total) => {
+                showStatus('compress-status', `軽量化中です。${current} / ${total}ページ`, 'info');
+            });
             triggerDownload(new Blob([bytes], { type: 'application/pdf' }), `${sanitizeName(file.name, 'pdf')}_compressed.pdf`);
-            showStatus('compress-status', '軽量版PDFを保存しました。', 'success');
+            const comparison = bytes.length > file.size
+                ? '元のPDFより大きくなりました。倍率や品質を下げてください。'
+                : '元のPDFより小さくなりました。';
+            showStatus(
+                'compress-status',
+                `軽量版PDFを保存しました。${formatFileSize(file.size)} → ${formatFileSize(bytes.length)}。${comparison} ページサイズは維持していますが、文字・リンク・フォームは画像化で失われます。`,
+                bytes.length > file.size ? 'info' : 'success'
+            );
         } catch (error) {
-            showStatus('compress-status', 'PDFの軽量化に失敗しました。', 'error');
+            showError('compress-status', error, 'PDFの軽量化に失敗しました。');
         }
     });
 
+    setupAccessibility();
+    setupEffectiveFileUi();
     bindSignaturePad();
     updateSharedChip();
     renderMergeOrderList();
+
+}
+
+function loadFallbackScript(src) {
+    return new Promise(resolve => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => resolve(true);
+        script.onerror = () => resolve(false);
+        document.head.appendChild(script);
+    });
+}
+
+async function bootstrapPdfEdit() {
+    const fallbacks = [
+        [() => window.pdfjsLib, 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.4.120/build/pdf.min.js'],
+        [() => window.PDFLib, 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'],
+        [() => window.JSZip, 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'],
+        [() => window.XLSX, 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'],
+        [() => window.jspdf && window.jspdf.jsPDF, 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'],
+        [() => window.html2canvas, 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js']
+    ];
+    for (const [isLoaded, src] of fallbacks) {
+        if (!isLoaded()) await loadFallbackScript(src);
+    }
+    initPdfEdit();
+}
+
+bootstrapPdfEdit();
 </script>
 </body>
 </html>
