@@ -41,7 +41,7 @@
   .subtitle{text-align:center;font-size:11px;color:var(--text-muted);margin-bottom:10px}
 
   /* スコアボード */
-  .scoreboard{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px;table-layout:fixed}
+  .scoreboard{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0 8px;table-layout:fixed}
   .scoreboard th,.scoreboard td{border:1px solid var(--sub-border);text-align:center;padding:3px 0;background:#fff}
   .scoreboard th{background:var(--sub-bg);color:var(--text-muted);font-weight:700}
   .scoreboard th.team,.scoreboard td.team{width:52px;font-weight:900;font-size:12px}
@@ -193,6 +193,7 @@
   .modal .btn-primary{margin-top:10px}
   .modal .btn-secondary{width:100%;margin-top:8px}
   .modal button:disabled{opacity:.45;cursor:default}
+  .modal .music-name{font-size:12px;color:var(--text-muted);margin-top:6px;word-break:break-all}
   .final-score{font-size:30px;font-weight:900;margin:8px 0}
   @media (prefers-reduced-motion:reduce){
     .cell.pop,.result-main,.cutin-img{animation:none}
@@ -207,6 +208,27 @@
 <div class="container">
   <h1>⚾ ターン制ベースボール</h1>
   <div class="subtitle">ilikebaseball｜マスを選んで読み合う、カードゲーム風野球（9回制・対CPU）</div>
+
+  <div class="prompt" id="prompt">読み込み中…</div>
+
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="5×5盤面"></div>
+    <div class="result-banner" id="resultBanner" role="button" aria-label="結果表示。タップで次へ">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub" id="resultSub"></div>
+      <div class="result-skip">タップで次へ ▶</div>
+    </div>
+  </div>
+  <div class="zone-caption"><span class="b">■ 外周＝ボールゾーン</span><span class="z">■ 中央3×3＝ストライクゾーン</span></div>
+
+  <div id="pitchArea"></div>
+
+  <button class="btn-primary" id="confirmBtn">スタート</button>
+
+  <div class="btn-row">
+    <button class="btn-secondary" id="soundBtn" aria-pressed="true">🔊 音ON</button>
+    <button class="btn-secondary" id="newGameBtn">🔄 新規ゲーム</button>
+  </div>
 
   <table class="scoreboard" id="scoreboard" aria-label="スコアボード"></table>
 
@@ -227,28 +249,6 @@
       <div class="base bh"></div>
     </div>
   </div>
-
-  <div class="prompt" id="prompt">読み込み中…</div>
-
-  <div class="board-wrap">
-    <div class="board" id="board" role="grid" aria-label="5×5盤面"></div>
-    <div class="result-banner" id="resultBanner" role="button" aria-label="結果表示。タップで次へ">
-      <div class="result-main" id="resultMain"></div>
-      <div class="result-sub" id="resultSub"></div>
-      <div class="result-skip">タップで次へ ▶</div>
-    </div>
-  </div>
-  <div class="zone-caption"><span class="b">■ 外周＝ボールゾーン</span><span class="z">■ 中央3×3＝ストライクゾーン</span></div>
-
-  <div id="pitchArea"></div>
-
-  <button class="btn-primary" id="confirmBtn">スタート</button>
-
-  <div class="btn-row">
-    <button class="btn-secondary" id="soundBtn">🔊 効果音ON</button>
-    <button class="btn-secondary" id="newGameBtn">🔄 新規ゲーム</button>
-  </div>
-
   <div class="log-box">
     <div class="log-title">📋 試合ログ</div>
     <ul id="logList"><li class="empty">まだ投球がありません</li></ul>
@@ -272,6 +272,7 @@
       <p>走者はヒットの塁打数だけ進みます（単打1つ、二塁打2つ、三塁打3つ、本塁打は全員生還）。四球は押し出される走者だけ進みます。アウト・ファールでは走者はそのままです。</p>
       <p>9回裏に後攻が勝ち越すとサヨナラで即終了します（本塁打以外は勝ち越しに必要な得点まで加算）。9回表終了時点で後攻がリードしていれば裏はありません。</p>
       <p>CPUは強さのないランダムです（投球の狙いは中央3×3内、球種は7種から均等）。打撃では選球眼があり、ボール球は75%、ストライクは15%の確率で見逃します。CPUも打席ごとに通常／強打をランダムに選び（打席の間は同じモードで、選ぶマスは1球ごとに中央3×3内からランダムに選び直します）、通常は3マス、強打は1マスを狙います。試合は1球ごとに自動保存され、次回起動時に続きから再開できます。</p>
+      <p><b>音</b>：音のON/OFFは起動画面でもゲーム中でも切り替えられ、前回の状態が保存されて次回もそのまま復元されます。起動画面で好きな音楽ファイルを選ぶと、音ONのときにBGMとしてループ再生されます（最初のタップ以降に再生開始）。選んだ音楽はブラウザ内に保存され、次回起動時も復元されます。音楽を選んでいなければ効果音だけが鳴ります。HTMLと同じ階層の <b>sound/</b> フォルダに <b>hit.mp3</b>（ヒット・2塁打・3塁打・ホームラン）と <b>strike.mp3</b>（三振）を置くと、音ONのときにその場面で1回だけ再生されます（置かなければ合成の効果音が鳴ります）。</p>
       <p>カットイン画像は、このHTMLと同じ階層のフォルダに置きます。<b>common/</b> には playball.png（試合開始）、gameset.png（試合終了）、game01.png〜game09.png と omote.png／ura.png（各回の表裏開始時に2枚並べて表示）を置きます。<b>team1/</b>（先攻チーム）と <b>team2/</b>（後攻チーム）には hit001.png〜hit009.png と pit001.png〜pit009.png を置くと、ヒットでは攻撃側チームのhit系、三振では守備側チームのpit系がカットイン表示されます。選ばれるのは置いてある画像の中からだけなので、例えば hit003.png だけ置けばヒットのたびにそれが表示され、hit001.png と hit005.png だけならその2枚から等確率で選ばれます。該当フォルダに1枚もない場合は表示されず、そのまま進行します。</p>
     </div>
   </details>
@@ -285,9 +286,14 @@
   <div class="modal">
     <h2>⚾ ターン制ベースボール</h2>
     <p>マスを選んで読み合う9回制の対CPU戦。<br>先攻・後攻はランダムで決まります。</p>
+    <button class="btn-primary" id="startNewBtn">🆕 新規ゲーム</button>
     <div class="save-summary" id="saveSummary" style="display:none"></div>
-    <button class="btn-primary" id="continueBtn">▶ 続きから</button>
-    <button class="btn-secondary" id="startNewBtn">🆕 新規ゲーム</button>
+    <button class="btn-secondary" id="continueBtn">▶ 続きから</button>
+    <button class="btn-secondary" id="startSoundBtn" aria-pressed="true">🔊 音ON</button>
+    <button class="btn-secondary" id="musicSelectBtn">🎵 音楽ファイルを選択</button>
+    <input type="file" id="musicFileInput" accept="audio/*" style="display:none">
+    <div class="music-name" id="musicName">BGM：未選択</div>
+    <button class="btn-secondary" id="musicDeleteBtn" style="display:none">🗑 音楽を削除</button>
   </div>
 </div>
 
@@ -746,8 +752,200 @@ function addLog(text){
   if(state.log.length > 40) state.log.length = 40;
 }
 
-/* ===== 効果音 ===== */
+/* ===== 効果音とBGM =====
+   音ON/OFFは起動モーダル（#startSoundBtn）とゲーム中（#soundBtn）の
+   両方で切り替えられ、表示は常に同期する。状態は SOUND_KEY に保存し、
+   次回起動時に復元する（初期値ON）。
+   BGMは起動モーダルでユーザーが選んだ音楽ファイルをループ再生する。
+   選んだファイル本体は IndexedDB に保存し、次回起動時に復元する
+   （localStorageは容量不足のため使わない）。
+   自動再生制限のため、再生開始は最初のユーザー操作以降。
+   音楽未選択・保存失敗・再生不可の場合は効果音のみで進行する。
+   場面効果音mp3: sound/hit.mp3（ヒット・2塁打・3塁打・本塁打）と
+   sound/strike.mp3（三振）があれば音ON時に1回だけ再生し、無ければ
+   合成効果音を鳴らす。存在は起動時にプローブして判定する。 */
 var audioCtx = null;
+var bgmAudio = null;
+var bgmObjectUrl = null;
+var bgmFileName = ""; /* 選択中の音楽ファイル名（未選択は空） */
+var bgmPlayFailed = false; /* 再生できない形式と分かったら再試行しない */
+var musicTouched = false; /* 復元完了前にユーザーが選択/削除したら復元で上書きしない */
+var userInteracted = false; /* 自動再生制限: 最初の操作まではBGMを鳴らさない */
+var MUSIC_DB_NAME = "ilikebaseball_music";
+var MUSIC_STORE = "music";
+var MUSIC_KEY = "bgm";
+function syncSoundButtons(){
+  var label = soundOn ? "🔊 音ON" : "🔇 音OFF";
+  ["soundBtn", "startSoundBtn"].forEach(function(id){
+    var btn = $(id);
+    if(btn){
+      btn.textContent = label;
+      btn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    }
+  });
+}
+function setMusicMessage(msg){
+  var el = $("musicName");
+  if(el) el.textContent = msg;
+}
+function syncMusicUi(){
+  var del = $("musicDeleteBtn");
+  if(del) del.style.display = bgmFileName ? "" : "none";
+  setMusicMessage(bgmFileName ? "BGM：" + bgmFileName : "BGM：未選択");
+}
+/* --- IndexedDB（音楽ファイル本体の保存/復元/削除） --- */
+function musicDbOpen(cb){
+  try{
+    if(!window.indexedDB){ cb(null); return; }
+    var req = window.indexedDB.open(MUSIC_DB_NAME, 1);
+    req.onupgradeneeded = function(){
+      try{ req.result.createObjectStore(MUSIC_STORE); }catch(e){}
+    };
+    req.onsuccess = function(){ cb(req.result); };
+    req.onerror = function(){ cb(null); };
+    req.onblocked = function(){ cb(null); };
+  }catch(e){ cb(null); }
+}
+function musicDbSave(record, cb){
+  musicDbOpen(function(db){
+    if(!db){ cb(false); return; }
+    try{
+      var tx = db.transaction(MUSIC_STORE, "readwrite");
+      tx.objectStore(MUSIC_STORE).put(record, MUSIC_KEY);
+      tx.oncomplete = function(){ try{ db.close(); }catch(e){} cb(true); };
+      tx.onerror = tx.onabort = function(){ try{ db.close(); }catch(e){} cb(false); };
+    }catch(e){ try{ db.close(); }catch(e2){} cb(false); }
+  });
+}
+function musicDbLoad(cb){ /* cb(record|null, failed) */
+  musicDbOpen(function(db){
+    if(!db){ cb(null, true); return; }
+    try{
+      var req = db.transaction(MUSIC_STORE, "readonly").objectStore(MUSIC_STORE).get(MUSIC_KEY);
+      req.onsuccess = function(){ try{ db.close(); }catch(e){} cb(req.result || null, false); };
+      req.onerror = function(){ try{ db.close(); }catch(e){} cb(null, true); };
+    }catch(e){ try{ db.close(); }catch(e2){} cb(null, true); }
+  });
+}
+function musicDbDelete(cb){
+  musicDbOpen(function(db){
+    if(!db){ cb(false); return; }
+    try{
+      var tx = db.transaction(MUSIC_STORE, "readwrite");
+      tx.objectStore(MUSIC_STORE).delete(MUSIC_KEY);
+      tx.oncomplete = function(){ try{ db.close(); }catch(e){} cb(true); };
+      tx.onerror = tx.onabort = function(){ try{ db.close(); }catch(e){} cb(false); };
+    }catch(e){ try{ db.close(); }catch(e2){} cb(false); }
+  });
+}
+/* --- BGM再生制御 --- */
+function clearBgmSource(){
+  if(bgmAudio){ try{ bgmAudio.pause(); }catch(e){} bgmAudio = null; }
+  if(bgmObjectUrl){
+    try{ URL.revokeObjectURL(bgmObjectUrl); }catch(e){}
+    bgmObjectUrl = null;
+  }
+  bgmFileName = "";
+  bgmPlayFailed = false;
+}
+function setBgmSource(blob, name){
+  clearBgmSource();
+  bgmFileName = name || "";
+  if(blob){
+    try{
+      bgmObjectUrl = URL.createObjectURL(blob);
+      bgmAudio = new Audio(bgmObjectUrl);
+      bgmAudio.loop = true;
+      bgmAudio.volume = 0.45;
+      bgmAudio.preload = "auto";
+      bgmAudio.addEventListener("error", function(){
+        bgmPlayFailed = true;
+        setMusicMessage("⚠ この音楽は再生できませんでした：" + bgmFileName);
+      });
+    }catch(e){
+      bgmAudio = null;
+      bgmPlayFailed = true;
+      syncMusicUi();
+      setMusicMessage("⚠ この音楽は再生できませんでした：" + bgmFileName);
+      return;
+    }
+  }
+  syncMusicUi();
+  updateBgm();
+}
+function updateBgm(){
+  try{
+    if(soundOn && userInteracted && bgmAudio && !bgmPlayFailed && !document.hidden){
+      var promise = bgmAudio.play();
+      if(promise && promise.catch){
+        promise.catch(function(){
+          /* 読み込み失敗（再生できない形式等）なら以後は試行しない。
+             自動再生制限による拒否は次の操作で再試行する */
+          if(bgmAudio && bgmAudio.error){
+            bgmPlayFailed = true;
+            setMusicMessage("⚠ この音楽は再生できませんでした：" + bgmFileName);
+          }
+        });
+      }
+    }else if(bgmAudio){
+      bgmAudio.pause();
+    }
+  }catch(e){ bgmPlayFailed = true; }
+}
+function onMusicFileSelected(file){
+  if(!file) return;
+  musicTouched = true;
+  userInteracted = true; /* ファイル選択自体がユーザー操作 */
+  setBgmSource(file, file.name || "選択した音楽");
+  musicDbSave({blob:file, name:file.name || "", type:file.type || ""}, function(ok){
+    if(!ok && bgmFileName){
+      setMusicMessage("BGM：" + bgmFileName + "（保存できなかったため次回は復元されません）");
+    }
+  });
+}
+function deleteMusic(){
+  musicTouched = true;
+  userInteracted = true;
+  clearBgmSource();
+  syncMusicUi();
+  musicDbDelete(function(ok){
+    if(!ok && !bgmFileName){
+      setMusicMessage("BGM：未選択（保存データの削除に失敗しました）");
+    }
+  });
+}
+function restoreMusic(){
+  musicDbLoad(function(record, failed){
+    if(musicTouched) return; /* すでにユーザーが選択/削除済み */
+    if(record && record.blob){
+      setBgmSource(record.blob, record.name || "保存した音楽");
+    }else if(failed){
+      setMusicMessage("BGM：未選択（このブラウザでは音楽を保存できません）");
+    }else{
+      syncMusicUi();
+    }
+  });
+}
+function toggleSound(){
+  userInteracted = true; /* ボタン操作自体がユーザー操作 */
+  soundOn = !soundOn;
+  try{ localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); }catch(e){}
+  syncSoundButtons();
+  updateBgm();
+  if(soundOn) playTone(880,.08,"sine",.06);
+  render();
+}
+/* 最初の操作でBGM再生を開始する（音ONの場合） */
+["pointerdown", "click", "keydown"].forEach(function(type){
+  document.addEventListener(type, function(){
+    if(!userInteracted){
+      userInteracted = true;
+      updateBgm();
+    }
+  });
+});
+/* タブが裏に回ったらBGMを止め、戻って音ONなら再開する */
+document.addEventListener("visibilitychange", updateBgm);
 function playTone(freq, dur, type, vol, delay){
   if(!soundOn) return;
   try{
@@ -762,7 +960,7 @@ function playTone(freq, dur, type, vol, delay){
     o.start(t); o.stop(t + dur);
   }catch(e){}
 }
-function playResultSound(kind, playerIsBatter){
+function playSynthResultSound(kind, playerIsBatter){
   var goodForPlayer = playerIsBatter
     ? ["hit","double","triple","hr","walk","ball"].indexOf(kind) >= 0
     : ["out","strikeout","strike","foul"].indexOf(kind) >= 0;
@@ -770,6 +968,77 @@ function playResultSound(kind, playerIsBatter){
   else if(goodForPlayer){ playTone(784,.12,"triangle",.09); playTone(1046,.16,"triangle",.09,.1); }
   else if(kind === "ball" || kind === "foul"){ playTone(440,.1,"sine",.05); }
   else{ playTone(220,.18,"sawtooth",.05); }
+}
+/* --- 場面効果音mp3（sound/hit.mp3 / sound/strike.mp3） ---
+   起動時にプローブして存在を判定する。あれば1回だけ再生して合成音と
+   二重に鳴らさず、無ければ（または再生に失敗したら）合成音へ
+   フォールバックする。判定結果を保持するので404は繰り返さない。 */
+var SE_FILES = { hit:"sound/hit.mp3", strikeout:"sound/strike.mp3" };
+var seState = {
+  hit:       { status:"unknown", audio:null, pendingFail:null },
+  strikeout: { status:"unknown", audio:null, pendingFail:null }
+};
+function ensureSeAudio(key){
+  var entry = seState[key];
+  if(entry.audio) return entry.audio;
+  try{
+    var audio = new Audio(SE_FILES[key]);
+    audio.loop = false;
+    audio.volume = 0.9;
+    audio.preload = "auto";
+    audio.addEventListener("canplay", function(){ entry.status = "ok"; });
+    audio.addEventListener("error", function(){
+      entry.status = "missing";
+      if(entry.pendingFail){ var f = entry.pendingFail; entry.pendingFail = null; f(); }
+    });
+    entry.audio = audio;
+  }catch(e){
+    entry.status = "missing";
+    entry.audio = null;
+  }
+  return entry.audio;
+}
+function probeSeFiles(){
+  ensureSeAudio("hit");
+  ensureSeAudio("strikeout");
+}
+function playSeMp3(key, fallback){
+  if(!soundOn) return;
+  var entry = seState[key];
+  if(entry.status === "missing"){ fallback(); return; }
+  var audio = ensureSeAudio(key);
+  if(!audio){ fallback(); return; }
+  var settled = false;
+  function fail(){
+    if(settled) return;
+    settled = true;
+    entry.pendingFail = null;
+    if(entry.status !== "ok") entry.status = "missing";
+    fallback();
+  }
+  entry.pendingFail = fail;
+  try{
+    audio.loop = false;
+    try{ audio.currentTime = 0; }catch(e){}
+    var promise = audio.play();
+    if(promise && promise.then){
+      promise.then(function(){
+        settled = true;
+        entry.pendingFail = null;
+        entry.status = "ok";
+      }, fail);
+    }else{
+      settled = true;
+      entry.pendingFail = null;
+    }
+  }catch(e){ fail(); }
+}
+function playResultSound(kind, playerIsBatter){
+  if(!soundOn) return;
+  var fallback = function(){ playSynthResultSound(kind, playerIsBatter); };
+  if(["hit","double","triple","hr"].indexOf(kind) >= 0) playSeMp3("hit", fallback);
+  else if(kind === "strikeout") playSeMp3("strikeout", fallback);
+  else fallback();
 }
 
 /* ===== カットイン =====
@@ -1320,16 +1589,22 @@ function render(){
       return "<li>" + l.replace(/&/g,"&amp;").replace(/</g,"&lt;") + "</li>";
     }).join("");
   }
-  $("soundBtn").textContent = soundOn ? "🔊 効果音ON" : "🔇 効果音OFF";
+  syncSoundButtons();
 }
 
 /* ===== ボタン類 ===== */
-$("soundBtn").addEventListener("click", function(){
-  soundOn = !soundOn;
-  try{ localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); }catch(e){}
-  if(soundOn) playTone(880,.08,"sine",.06);
-  render();
+$("soundBtn").addEventListener("click", toggleSound);
+$("startSoundBtn").addEventListener("click", toggleSound);
+$("musicSelectBtn").addEventListener("click", function(){
+  userInteracted = true;
+  $("musicFileInput").click();
 });
+$("musicFileInput").addEventListener("change", function(e){
+  var file = e.target.files && e.target.files[0];
+  onMusicFileSelected(file);
+  e.target.value = ""; /* 同じファイルを選び直せるようにする */
+});
+$("musicDeleteBtn").addEventListener("click", deleteMusic);
 $("newGameBtn").addEventListener("click", function(){
   if(phase === "anim" || phase === "scene") return;
   if(state && !state.finished && state.pitchCount > 0) show($("confirmOverlay"));
@@ -1343,6 +1618,9 @@ $("startNewBtn").addEventListener("click", startNewGame);
 
 /* ===== 起動 ===== */
 (function init(){
+  syncMusicUi();
+  probeSeFiles(); /* 効果音mp3（sound/hit.mp3・sound/strike.mp3）の存在確認 */
+  restoreMusic(); /* 保存済みBGMがあれば復元（再生は最初の操作以降） */
   preloadCutIns(); /* 開始画面の間に全49枚を読み込んで存在を確認する（hit/pitは存在するファイルだけが候補になる） */
   var saved = loadSave();
   /* 背景表示用に保存済み or ダミー新規を表示 */
