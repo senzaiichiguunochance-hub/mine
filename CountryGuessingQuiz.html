@@ -1,25 +1,24 @@
 <!DOCTYPE html>
-<!-- CountryGuessingQuiz バグ修正版（2026-12-13）
-     元の CountryGuessingQuiz.html をベースに、バグ修正だけを入れたものです。
-     見た目・レイアウト・出題モード・移動（flyTo）の仕組みは元のまま変えていません。
-     直した点：
-     1. 紙吹雪のCDNが読めなくても「次の問題へ」が出なくならないようにした
-     2. 読み込み失敗時に「もう一度読み込む」ボタンが押せるようにした
-     3. 小さい画面でパネルが切れるとき、パネル内をスクロールできるようにした
-     4. クリックとタイマー切れが同時に起きても2回採点されないようにした
-     5. 前問のハイライト（青・赤）が次の問題に残らないようにした
-     6. 不正解の選択肢も同じ地域・難易度のプールから出すようにした
-     7. レベル変更で選んでいた地域が無効になったら「全世界」に戻すようにした
-     8. 人口が無いデータで「undefined 人」と出ていたのを「不明」にした
-     9. 旗が読めないときは壊れた画像アイコンを隠すようにした
-     10. 結果画面のボタン名を「タイトルに戻る」に直した
-     11. 「メニューに戻る」リンクが開始画面の裏に隠れないようにした
-     12. スコア・使用済み国のリセットと localStorage の保護を入れた
-     [v2] 右上に Japan47Quiz.html と同じ見た目のボタンを付けた：
-     「メニューに戻る」（menu.htmlへ）と、その下にオレンジの「ゲーム開始画面に戻る」。
-     「ゲーム開始画面に戻る」は Japan47 の goToTitle() と同じ動きで、
-     タイマーを止めて地図を全体表示に戻し、リロードせずに開始画面に戻る。
-     結果画面の「タイトルに戻る」ボタンも同じ動きにした。
+<!-- CountryGuessingQuiz 全部入り版（2026-12-13）
+     ベース：CountryGuessingQuiz-bugfix-2026-12-13-v2.html（バグ修正12件＋右上ナビ付き）
+     追加した13項目（2026-12-13 の提案どおり）：
+     1. 出題モード：旗→国名 / 国名→旗
+     2. 制限時間 10/15/20秒/なし、問題数 5/10/20問
+     3. 一時停止（ボタン・Pキー・タブを隠したとき自動）
+     4. コンボ表示（得点に入るコンボ倍率も表示）
+     5. ヒントの日本語化（地方・通貨）
+     6. 残り秒数表示・残り少ないと赤・進捗ドット
+     7. 旗を大きく・選択肢のタップ範囲を広く
+     8. 結果画面：正解数・正答率・最大コンボ・合計時間
+     9. 間違えた国だけ復習
+     10. ハイスコアを難易度・地域・モード・時間・問題数ごとに保存
+     11. 人口を REST Countries から取得（取れなければ「不明」）
+     12. キーボード 1〜4 / Enter / P（効果音はなし）
+     [v4] 効果音を削除：開始画面のチェックボックスと音の処理をすべて除いた。
+     結果画面のボタン名を「タイトルに戻る」→「ゲーム開始画面に戻る」にした。
+     13. データのキャッシュ（IndexedDB）：2回目以降は高速起動、裏で更新
+     変えていないこと：地図の移動は元の flyTo のまま（renderer padding 10.0、経度コピーも元のまま）。
+     見た目も元の中央パネルのまま。左パネル・下部シートにはしていない。
 -->
 <html lang="ja">
 <head>
@@ -31,27 +30,50 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <style>
-        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #1a252f; margin: 0; overflow: hidden; height: 100vh; color: #ecf0f1; text-align: center; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #1a252f; margin: 0; overflow: hidden; height: 100vh; height: 100dvh; color: #ecf0f1; text-align: center; }
         #map { position: fixed; inset: 0; background: #1a252f; z-index: 0; }
         .ui-panel { position: relative; max-width: 480px; margin: 15px auto; background: rgba(44,62,80,0.95); padding: 20px; border-radius: 15px; backdrop-filter: blur(10px); box-shadow: 0 8px 32px rgba(0,0,0,0.5); z-index: 10; max-height: calc(100vh - 30px); max-height: calc(100dvh - 30px); overflow-y: auto; }
-        #start-menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(26, 37, 47, 0.95); z-index: 1000; }
-        .menu-content { background: #34495e; padding: 30px; border-radius: 20px; width: 90%; max-width: 400px; }
+        #start-menu { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(26, 37, 47, 0.95); z-index: 1000; overflow-y: auto; padding: 16px 0; }
+        .menu-content { background: #34495e; padding: 30px; border-radius: 20px; width: 90%; max-width: 400px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
         label { display: block; text-align: left; margin-bottom: 5px; font-weight: bold; font-size: 0.9em; color: #bdc3c7; }
-        select { width: 100%; padding: 12px; margin: 0 0 20px 0; border-radius: 8px; background: #2c3e50; color: white; border: 1px solid #3498db; font-size: 16px; }
-        #timer-container { width: 100%; background: #1a252f; height: 8px; border-radius: 4px; margin: 10px 0; overflow: hidden; }
+        select { width: 100%; padding: 12px; margin: 0 0 12px 0; border-radius: 8px; background: #2c3e50; color: white; border: 1px solid #3498db; font-size: 16px; }
+        #timer-container { width: 100%; background: #1a252f; height: 8px; border-radius: 4px; margin: 10px 0 4px; overflow: hidden; }
         #timer-bar { width: 100%; height: 100%; background: #2ecc71; transition: width 0.1s linear; }
-        #flag-img { width: 120px; border-radius: 4px; box-shadow: 0 4px 8px rgba(0,0,0,0.5); margin-bottom: 10px; }
-        
+        #timer-bar.low { background: #e74c3c; }
+        #timer-text { font-size: 0.85em; color: #bdc3c7; font-weight: bold; }
+        #timer-text.low { color: #e74c3c; }
+        #flag-img { width: 160px; border-radius: 4px; box-shadow: 0 4px 8px rgba(0,0,0,0.5); margin-bottom: 10px; }
+        #question-name { font-size: 1.6em; font-weight: bold; margin: 6px 0 10px; }
+        #progress-dots { display: flex; gap: 5px; justify-content: center; margin: 8px 0 2px; flex-wrap: wrap; }
+        #progress-dots .dot { width: 10px; height: 10px; border-radius: 50%; background: #7f8c8d; }
+        #progress-dots .dot.current { background: #f1c40f; }
+        #progress-dots .dot.correct { background: #2ecc71; }
+        #progress-dots .dot.wrong { background: #e74c3c; }
+        .combo-line { font-weight: bold; color: #f39c12; }
+        .combo-line.hot { color: #e74c3c; }
+        #pause-btn { background: #7f8c8d; padding: 6px 14px; font-size: 12px; margin-top: 6px; }
+        #pause-overlay { display: none; position: absolute; inset: 0; background: rgba(26,37,47,0.92); border-radius: 15px; z-index: 20; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+        #pause-overlay p { font-size: 1.3em; font-weight: bold; margin: 0; }
+
         .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 0.8em; margin-bottom: 10px; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 8px; }
         .info-item { text-align: left; color: #bdc3c7; }
         .info-item span { color: #fff; font-weight: bold; }
 
         .options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .options button { min-height: 56px; font-size: 16px; }
+        .options button.flag-option { padding: 8px; }
+        .options button.flag-option img { height: 64px; width: auto; max-width: 100%; border-radius: 4px; pointer-events: none; }
         button { padding: 12px; font-size: 14px; border: none; border-radius: 8px; cursor: pointer; background: #3498db; color: #fff; transition: 0.2s; }
         button:hover:not(:disabled) { background: #2980b9; transform: translateY(-2px); }
         button:disabled { background: #7f8c8d; cursor: not-allowed; opacity: 0.6; }
+        .options button:disabled { opacity: 0.85; }
         .btn-start { background: #2ecc71; width: 100%; font-size: 18px; font-weight: bold; }
-        #result-screen { display: none; position: fixed; inset: 0; background: rgba(44, 62, 80, 0.98); z-index: 100; flex-direction: column; align-items: center; justify-content: center; }
+        #result-screen { display: none; position: fixed; inset: 0; background: rgba(44, 62, 80, 0.98); z-index: 100; flex-direction: column; align-items: center; justify-content: center; overflow-y: auto; padding: 20px 12px; }
+        #result-stats { background: rgba(255,255,255,0.08); border-radius: 12px; padding: 14px 20px; margin: 12px 0; font-size: 0.95em; line-height: 1.9; text-align: left; }
+        #wrong-list { max-width: 420px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px; }
+        .wrong-chip { background: #fdecea; color: #c0392b; border: 1px solid #f5b7b1; border-radius: 20px; padding: 4px 10px; font-size: 0.85em; font-weight: bold; }
+        .result-btn { padding: 12px 24px; border-radius: 30px; font-size: 1em; font-weight: bold; margin: 4px; min-height: 48px; }
+        #review-btn { background: #2ecc71; display: none; }
         .top-nav { position: absolute; top: 15px; right: 15px; z-index: 1001; display: flex; flex-direction: column; gap: 8px; }
         .nav-btn { font-size: 12px; color: #fff; text-decoration: none; background: rgba(52, 73, 94, 0.85); padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.2); transition: 0.2s; min-height: 32px; }
         .nav-btn:hover { background: #34495e; transform: scale(1.05); }
@@ -76,14 +98,15 @@
 <div id="start-menu">
     <div class="menu-content">
         <h2 style="margin-top:0;">🌍 クイズ設定</h2>
+        <p id="loading-msg" style="color:#3498db; font-size: 0.9em;">準備中...</p>
         <label>1. 難易度を選択:</label>
-        <select id="level-select" onchange="updateRegionOptions()">
+        <select id="level-select" onchange="updateRegionOptions(); updateHighScoreDisplay();">
             <option value="1">Level 1: 有名な大国のみ</option>
             <option value="2">Level 2: 標準</option>
             <option value="3" selected>Level 3: 全ての国</option>
         </select>
         <label>2. 地域を選択:</label>
-        <select id="region-select">
+        <select id="region-select" onchange="updateHighScoreDisplay()">
             <option value="all">全世界</option>
             <option value="Asia">アジア</option>
             <option value="Europe">ヨーロッパ</option>
@@ -91,17 +114,45 @@
             <option value="Americas">南北アメリカ</option>
             <option value="Oceania">オセアニア</option>
         </select>
+        <label>3. 出題モード:</label>
+        <select id="mode-select" onchange="updateHighScoreDisplay()">
+            <option value="1">旗 → 国名</option>
+            <option value="2">国名 → 旗</option>
+        </select>
+        <label>4. 制限時間:</label>
+        <select id="time-select" onchange="updateHighScoreDisplay()">
+            <option value="10" selected>10秒</option>
+            <option value="15">15秒</option>
+            <option value="20">20秒</option>
+            <option value="0">なし（じっくり）</option>
+        </select>
+        <label>5. 問題数:</label>
+        <select id="count-select" onchange="updateHighScoreDisplay()">
+            <option value="5">5問</option>
+            <option value="10" selected>10問</option>
+            <option value="20">20問</option>
+        </select>
+        <div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px; margin-bottom: 12px; text-align: left; font-size: 0.9em;">
+            ハイスコア（この設定）: <span id="best-score" style="color:#f1c40f; font-weight:bold; font-size:1.2em;">0</span>
+        </div>
         <button id="start-btn" class="btn-start" onclick="startGame()" disabled>読み込み中...</button>
     </div>
 </div>
 
 <div class="ui-panel" id="main-ui" style="display:none;">
     <div style="font-size: 0.9em; margin-bottom: 5px;">
-        <span id="display-mode" style="color:#3498db; font-weight:bold;"></span> 第 <span id="q-count">1</span> / 10 問
+        <span id="display-mode" style="color:#3498db; font-weight:bold;"></span> 第 <span id="q-count">1</span> / <span id="q-total">10</span> 問
+        <span class="combo-line" id="combo-line" style="margin-left: 8px;">🔥 コンボ <span id="combo-count">0</span>連続</span>
     </div>
+    <div id="progress-dots"></div>
     <div id="timer-container"><div id="timer-bar"></div></div>
-    <img id="flag-img" src="">
-    
+    <div id="timer-text">残り 10.0秒</div>
+    <button id="pause-btn" onclick="togglePause()">⏸ 一時停止（P）</button>
+    <div id="question-area">
+        <img id="flag-img" src="">
+        <div id="question-name" style="display:none;"></div>
+    </div>
+
     <div class="info-grid">
         <div class="info-item">📍 首都: <span id="info-capital">-</span></div>
         <div class="info-item">🗺 地方: <span id="info-subregion">-</span></div>
@@ -110,19 +161,30 @@
     </div>
 
     <div id="score-info" style="font-size: 1.1em; margin-bottom: 5px;">
-        Score: <span id="current-score">0</span> 
+        Score: <span id="current-score">0</span>
         <span style="font-size: 0.8em; color: #bdc3c7; margin-left: 10px;">(High Score: <span id="high-score">0</span>)</span>
     </div>
     <div class="options" id="options-container"></div>
     <div id="result-text" style="margin-top:10px; font-weight:bold; height:24px;"></div>
     <button id="next-btn" style="display:none; width:100%; background:#2ecc71; margin-top:10px;">次の問題へ</button>
+    <div id="pause-overlay">
+        <p>⏸ 一時停止中</p>
+        <button onclick="togglePause()" style="background:#2ecc71; padding: 12px 28px; font-size: 16px;">▶ 再開する</button>
+    </div>
 </div>
 
 <div id="result-screen">
-    <h1 style="font-size: 2.5em;">結果発表</h1>
+    <h1 style="font-size: 2.5em; margin: 0;">結果発表</h1>
+    <div id="review-done" style="color:#2ecc71; font-weight:bold; margin-top: 8px; display:none;">🎉 復習完了！</div>
     <div id="final-score" style="font-size: 4em; color: #f1c40f;">0</div>
+    <div id="result-stats"></div>
     <div id="new-record-msg" style="color: #2ecc71; font-weight: bold; margin-bottom: 20px; display: none;">✨ NEW RECORD! ✨</div>
-    <button onclick="goToTitle()" style="padding: 15px 40px; background:#2ecc71;">タイトルに戻る</button>
+    <div id="wrong-list"></div>
+    <div>
+        <button id="review-btn" class="result-btn" onclick="startReview()">間違えた国だけもう一度</button>
+        <button class="result-btn" onclick="startGame()" style="background:#2ecc71;">もう一度</button>
+        <button onclick="goToTitle()" class="result-btn" style="background:#3498db;">ゲーム開始画面に戻る</button>
+    </div>
 </div>
 
 <script>
@@ -131,12 +193,117 @@ let stats = { q: 1, score: 0, combo: 0 };
 let timeLeft = 10, timerInterval, usedCountryCodes = new Set();
 let answered = false;
 let isOceaniaLevel3 = false;
+// 全部入り版の追加状態
+let gameMode = '1', timeLimit = 10, questionCount = 10, totalQuestions = 10;
+let paused = false, timerEnd = 0, timeRemaining = 0;
+let maxCombo = 0, correctCount = 0, questionResults = [];
+let wrongList = [], isReview = false, gameStartTime = 0;
+const popMap = new Map();
 
 const FAMOUS_CODES = ['JPN','USA','CHN','FRA','GBR','DEU','ITA','CAN','BRA','IND','AUS','KOR','RUS','ESP','MEX','ARG','EGY','TUR','ZAF','SAU','IDN','VNM','THA','PHL','MYS'];
 
+// 地方の日本語対応
+const SUBREGION_JP = {
+    'Southern Asia': '南アジア', 'Western Asia': '西アジア', 'Eastern Asia': '東アジア',
+    'South-Eastern Asia': '東南アジア', 'Central Asia': '中央アジア',
+    'Southern Europe': '南ヨーロッパ', 'Western Europe': '西ヨーロッパ',
+    'Eastern Europe': '東ヨーロッパ', 'Northern Europe': '北ヨーロッパ',
+    'Northern Africa': '北アフリカ', 'Western Africa': '西アフリカ',
+    'Eastern Africa': '東アフリカ', 'Middle Africa': '中央アフリカ', 'Southern Africa': '南部アフリカ',
+    'Northern America': '北アメリカ', 'Central America': '中央アメリカ',
+    'South America': '南アメリカ', 'Caribbean': 'カリブ海',
+    'Australia and New Zealand': 'オーストラリア・ニュージーランド',
+    'Melanesia': 'メラネシア', 'Micronesia': 'ミクロネシア', 'Polynesia': 'ポリネシア'
+};
+// 通貨の日本語対応（よく出るもの＋汎用ルール）
+const CURRENCY_JP = {
+    'Japanese yen': '日本円', 'United States dollar': '米ドル', 'euro': 'ユーロ', 'Euro': 'ユーロ',
+    'British pound': '英ポンド', 'Pound sterling': '英ポンド', 'Chinese yuan': '中国元',
+    'South Korean won': '韓国ウォン', 'North Korean won': '北朝鮮ウォン',
+    'Indian rupee': 'インドルピー', 'Russian ruble': 'ロシア ルーブル',
+    'Australian dollar': '豪ドル', 'Canadian dollar': 'カナダドル', 'Swiss franc': 'スイスフラン',
+    'New Zealand dollar': 'NZドル', 'Singapore dollar': 'シンガポールドル',
+    'Hong Kong dollar': '香港ドル', 'Taiwan dollar': '台湾ドル', 'Thai baht': 'タイバーツ',
+    'Turkish lira': 'トルコリラ', 'Brazilian real': 'ブラジルレアル', 'South African rand': '南アフリカランド',
+    'Mexican peso': 'メキシコペソ', 'Swedish krona': 'スウェーデンクローナ',
+    'Norwegian krone': 'ノルウェークローネ', 'Danish krone': 'デンマーククローネ',
+    'Polish złoty': 'ポーランドズウォティ', 'Czech koruna': 'チェココルナ',
+    'Hungarian forint': 'ハンガリーフォリント', 'Indonesian rupiah': 'インドネシアルピア',
+    'Malaysian ringgit': 'マレーシアリンギット', 'Philippine peso': 'フィリピンペソ',
+    'Vietnamese đồng': 'ベトナムドン', 'Saudi riyal': 'サウジリヤル',
+    'United Arab Emirates dirham': 'UAEディルハム', 'Egyptian pound': 'エジプトポンド',
+    'Israeli new shekel': 'イスラエルシェケル', 'Ukrainian hryvnia': 'ウクライナフリヴニャ'
+};
+function jpCurrency(name) {
+    if (!name) return name;
+    if (CURRENCY_JP[name]) return CURRENCY_JP[name];
+    const n = name.toLowerCase();
+    if (n.includes('dollar')) return 'ドル';
+    if (n.includes('pound')) return 'ポンド';
+    if (n.includes('franc')) return 'フラン';
+    if (n.includes('rupee')) return 'ルピー';
+    if (n.includes('peso')) return 'ペソ';
+    if (n.includes('won')) return 'ウォン';
+    if (n.includes('yen')) return '円';
+    if (n.includes('yuan') || n.includes('renminbi')) return '元';
+    if (n.includes('euro')) return 'ユーロ';
+    if (n.includes('ruble')) return 'ルーブル';
+    if (n.includes('lira')) return 'リラ';
+    if (n.includes('real')) return 'レアル';
+    if (n.includes('rand')) return 'ランド';
+    if (n.includes('krona')) return 'クローナ';
+    if (n.includes('krone')) return 'クローネ';
+    if (n.includes('dinar')) return 'ディナール';
+    if (n.includes('dirham')) return 'ディルハム';
+    if (n.includes('riyal')) return 'リヤル';
+    if (n.includes('baht')) return 'バーツ';
+    if (n.includes('ringgit')) return 'リンギット';
+    if (n.includes('rupiah')) return 'ルピア';
+    if (n.includes('pula')) return 'プラ';
+    if (n.includes('naira')) return 'ナイラ';
+    if (n.includes('kwacha')) return 'クワチャ';
+    if (n.includes('birr')) return 'ブル';
+    if (n.includes('shilling')) return 'シリング';
+    if (n.includes('cedi')) return 'セディ';
+    if (n.includes('somoni')) return 'ソモニ';
+    if (n.includes('manat')) return 'マナト';
+    return name;
+}
+function jpName(c) { return c.translations?.jpn?.common || c.name.common; }
+
+// ---- データキャッシュ（IndexedDB）----
+function idbOpen() {
+    return new Promise((resolve, reject) => {
+        try {
+            const req = indexedDB.open('countryQuizCache', 1);
+            req.onupgradeneeded = () => { req.result.createObjectStore('kv'); };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        } catch (e) { reject(e); }
+    });
+}
+async function idbGet(key) {
+    const db = await idbOpen();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('kv', 'readonly');
+        const req = tx.objectStore('kv').get(key);
+        req.onsuccess = () => { db.close(); resolve(req.result || null); };
+        req.onerror = () => { db.close(); reject(req.error); };
+    });
+}
+async function idbSet(key, value) {
+    const db = await idbOpen();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(value, key);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+    });
+}
+
 async function init() {
     try {
-        map = L.map('map', { 
+        map = L.map('map', {
             worldCopyJump: true,
             minZoom: 1,
             maxZoom: 10,
@@ -144,46 +311,28 @@ async function init() {
             renderer: L.svg({ padding: 10.0 })
         }).setView([20, 0], 2);
 
-        // GitHub上の安定したオープンデータCDNから直接取得（CORSエラーを回避）
-        const [countryRes, geoRes] = await Promise.all([
-            fetch('https://cdn.jsdelivr.net/gh/mledoze/countries@master/dist/countries.json'),
-            fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
-        ]);
-        
-        const rawData = await countryRes.json();
-        const geoData = await geoRes.json();
-
-        // 取得したデータをプログラム内で使える形式に補正
-        countriesData = rawData.map(c => ({
-            cca3: c.cca3,
-            name: { common: c.name.common },
-            translations: { jpn: { common: c.translations?.jpn?.common || c.name.common } },
-            flags: { svg: `https://flagcdn.com/${(c.cca2 || '').toLowerCase()}.svg` },
-            region: c.region,
-            subregion: c.subregion,
-            capital: c.capital,
-            currencies: c.currencies,
-            population: c.population
-        }));
-
-        [-720, -360, 0, 360, 720].forEach(offset => {
-            L.geoJson(geoData, {
-                coordsToLatLng: coords => L.latLng(coords[1], coords[0] + offset),
-                style: { fillColor: '#2c3e50', fillOpacity: 1, color: '#1a252f', weight: 1 },
-                onEachFeature: (feature, layer) => {
-                    const id = (feature.id || '').toUpperCase();
-                    if (id && offset === 0) layerDict[id] = layer;
-                }
-            }).addTo(map);
-        });
-
-        updateHighScoreDisplay();
-        updateRegionOptions();
-
-        const startBtn = document.getElementById('start-btn');
-        startBtn.disabled = false;
-        startBtn.innerText = 'ゲーム開始！';
-
+        const loadingMsg = document.getElementById('loading-msg');
+        let rawData = null, geoData = null, fromCache = false;
+        try {
+            const cached = await idbGet('data');
+            if (cached && cached.countries && cached.geo) {
+                rawData = cached.countries; geoData = cached.geo; fromCache = true;
+            }
+        } catch (e) {}
+        if (fromCache) {
+            if (loadingMsg) loadingMsg.innerText = '前回のデータを再利用しました（高速起動）';
+            buildData(rawData, geoData);
+            enableStart();
+            // 裏で最新データを取ってキャッシュを更新（画面はそのまま）
+            fetchFreshData().catch(() => {});
+        } else {
+            if (loadingMsg) loadingMsg.innerText = 'データを読み込んでいます...';
+            const fresh = await fetchFreshData();
+            rawData = fresh.countries; geoData = fresh.geo;
+            buildData(rawData, geoData);
+            enableStart();
+        }
+        loadPopulation();
     } catch (error) {
         console.error("データの読み込み中にエラーが発生しました:", error);
         const retryBtn = document.getElementById('start-btn');
@@ -192,11 +341,100 @@ async function init() {
         retryBtn.onclick = () => location.reload();
     }
 }
+async function fetchFreshData() {
+    const [countryRes, geoRes] = await Promise.all([
+        fetch('https://cdn.jsdelivr.net/gh/mledoze/countries@master/dist/countries.json'),
+        fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json')
+    ]);
+    const countries = await countryRes.json();
+    const geo = await geoRes.json();
+    try { await idbSet('data', { countries, geo, savedAt: Date.now() }); } catch (e) {}
+    return { countries, geo };
+}
+function buildData(rawData, geoData) {
+    countriesData = rawData.map(c => ({
+        cca3: c.cca3,
+        name: { common: c.name.common },
+        translations: { jpn: { common: c.translations?.jpn?.common || c.name.common } },
+        flags: { svg: `https://flagcdn.com/${(c.cca2 || '').toLowerCase()}.svg` },
+        region: c.region,
+        subregion: c.subregion,
+        capital: c.capital,
+        currencies: c.currencies,
+        population: c.population
+    }));
+    [-720, -360, 0, 360, 720].forEach(offset => {
+        L.geoJson(geoData, {
+            coordsToLatLng: coords => L.latLng(coords[1], coords[0] + offset),
+            style: { fillColor: '#2c3e50', fillOpacity: 1, color: '#1a252f', weight: 1 },
+            onEachFeature: (feature, layer) => {
+                const id = (feature.id || '').toUpperCase();
+                if (id && offset === 0) layerDict[id] = layer;
+            }
+        }).addTo(map);
+    });
+}
+function enableStart() {
+    updateHighScoreDisplay();
+    updateRegionOptions();
+    const startBtn = document.getElementById('start-btn');
+    startBtn.disabled = false;
+    startBtn.innerText = 'ゲーム開始！';
+    const loadingMsg = document.getElementById('loading-msg');
+    if (loadingMsg && loadingMsg.innerText.indexOf('再利用') < 0) loadingMsg.innerText = '準備ができました';
+}
+// ---- 人口：REST Countries から取得（キャッシュ付き）----
+function loadPopulation() {
+    try {
+        const cached = JSON.parse(localStorage.getItem('countryQuiz_popCache') || 'null');
+        if (cached && Date.now() - cached.savedAt < 7 * 24 * 3600 * 1000) {
+            Object.entries(cached.map).forEach(([k, v]) => popMap.set(k, v));
+            applyPopulation();
+        }
+    } catch (e) {}
+    try {
+        const ctrl = new AbortController();
+        setTimeout(() => ctrl.abort(), 8000);
+        fetch('https://restcountries.com/v3.1/all?fields=cca3,population', { signal: ctrl.signal })
+            .then(r => r.json())
+            .then(list => {
+                const mapObj = {};
+                (Array.isArray(list) ? list : []).forEach(c => {
+                    if (c.cca3 && typeof c.population === 'number') { popMap.set(c.cca3, c.population); mapObj[c.cca3] = c.population; }
+                });
+                try { localStorage.setItem('countryQuiz_popCache', JSON.stringify({ savedAt: Date.now(), map: mapObj })); } catch (e) {}
+                applyPopulation();
+            })
+            .catch(() => {});
+    } catch (e) {}
+}
+function applyPopulation() {
+    countriesData.forEach(c => {
+        if (popMap.has(c.cca3)) c.population = popMap.get(c.cca3);
+    });
+    if (correctCountry) {
+        document.getElementById('info-population').innerText = populationText(correctCountry);
+    }
+}
+function populationText(c) {
+    return (typeof c.population === 'number') ? c.population.toLocaleString() + ' 人' : '不明';
+}
 
+function bestKey() {
+    const level = document.getElementById('level-select').value;
+    const region = document.getElementById('region-select').value;
+    return `countryQuiz_best_L${level}_${region}_M${gameMode}_T${timeLimit}_Q${questionCount}`;
+}
+function getBest() {
+    try { return parseInt(localStorage.getItem(bestKey()) || localStorage.getItem('countryQuiz_highScore') || 0); } catch (e) { return 0; }
+}
 function updateHighScoreDisplay() {
-    let highScore = 0;
-    try { highScore = localStorage.getItem('countryQuiz_highScore') || 0; } catch (e) {}
-    document.getElementById('high-score').innerText = highScore;
+    gameMode = document.getElementById('mode-select').value;
+    timeLimit = parseInt(document.getElementById('time-select').value, 10);
+    questionCount = parseInt(document.getElementById('count-select').value, 10);
+    const best = getBest();
+    document.getElementById('high-score').innerText = best;
+    document.getElementById('best-score').innerText = best;
 }
 
 function updateRegionOptions() {
@@ -208,7 +446,7 @@ function updateRegionOptions() {
         let count = countriesData.filter(c => layerDict[c.cca3]).length;
         if (regionValue !== 'all') count = countriesData.filter(c => layerDict[c.cca3] && c.region === regionValue).length;
         if (level === '1') count = countriesData.filter(c => layerDict[c.cca3] && FAMOUS_CODES.includes(c.cca3) && (regionValue === 'all' || c.region === regionValue)).length;
-        
+
         if (regionValue === 'Oceania' && level === '3') options[i].disabled = false;
         else if (count < 10) options[i].disabled = true;
         else options[i].disabled = false;
@@ -216,36 +454,87 @@ function updateRegionOptions() {
     }
 }
 
+function readSettings() {
+    gameMode = document.getElementById('mode-select').value;
+    timeLimit = parseInt(document.getElementById('time-select').value, 10);
+    questionCount = parseInt(document.getElementById('count-select').value, 10);
+}
 function startGame() {
-    stats = { q: 1, score: 0, combo: 0 };
-    usedCountryCodes = new Set();
-    document.getElementById('current-score').innerText = '0';
-    document.getElementById('timer-bar').style.width = '100%';
-    resetMapStyle();
-    updateHighScoreDisplay();
-    
+    readSettings();
+    isReview = false;
+    wrongList = [];
+    resetRun();
     const region = document.getElementById('region-select').value;
     const level = document.getElementById('level-select').value;
     isOceaniaLevel3 = (region === 'Oceania' && level === '3');
     filteredPool = countriesData.filter(c => layerDict[c.cca3]);
     if (region !== 'all') filteredPool = filteredPool.filter(c => c.region === region);
     if (level === '1') filteredPool = filteredPool.filter(c => FAMOUS_CODES.includes(c.cca3));
-    
+    totalQuestions = questionCount;
+    document.getElementById('q-total').innerText = totalQuestions;
     document.getElementById('start-menu').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'none';
     document.getElementById('main-ui').style.display = 'block';
+    gameStartTime = Date.now();
     loadQuestion();
+}
+function startReview() {
+    if (wrongList.length === 0) return;
+    isReview = true;
+    filteredPool = wrongList.slice();
+    resetRun();
+    totalQuestions = wrongList.length;
+    document.getElementById('q-total').innerText = totalQuestions;
+    document.getElementById('result-screen').style.display = 'none';
+    document.getElementById('main-ui').style.display = 'block';
+    gameStartTime = Date.now();
+    loadQuestion();
+}
+function resetRun() {
+    stats = { q: 1, score: 0, combo: 0 };
+    usedCountryCodes = new Set();
+    maxCombo = 0; correctCount = 0; questionResults = [];
+    paused = false;
+    document.getElementById('pause-overlay').style.display = 'none';
+    document.getElementById('pause-btn').innerText = '⏸ 一時停止（P）';
+    document.getElementById('current-score').innerText = '0';
+    document.getElementById('combo-count').innerText = '0';
+    document.getElementById('combo-line').classList.remove('hot');
+    document.getElementById('timer-bar').style.width = '100%';
+    document.getElementById('timer-bar').classList.remove('low');
+    document.getElementById('timer-text').classList.remove('low');
+    resetMapStyle();
+    updateHighScoreDisplay();
+}
+
+function renderProgress() {
+    const dots = document.getElementById('progress-dots');
+    dots.innerHTML = '';
+    for (let i = 0; i < totalQuestions; i++) {
+        const d = document.createElement('span');
+        d.className = 'dot';
+        if (questionResults[i] === 'correct') d.classList.add('correct');
+        else if (questionResults[i] === 'wrong') d.classList.add('wrong');
+        else if (i === stats.q - 1) d.classList.add('current');
+        dots.appendChild(d);
+    }
 }
 
 function loadQuestion() {
     answered = false;
+    paused = false;
+    document.getElementById('pause-overlay').style.display = 'none';
+    document.getElementById('pause-btn').innerText = '⏸ 一時停止（P）';
     resetMapStyle();
     document.getElementById('next-btn').style.display = 'none';
     document.getElementById('result-text').innerText = '';
     document.getElementById('q-count').innerText = stats.q;
-    
+    document.getElementById('display-mode').innerText = gameMode === '2' ? '🏳 国名 → 旗' : '🚩 旗 → 国名';
+    renderProgress();
+
     let targetPool = isOceaniaLevel3 ? filteredPool : filteredPool.filter(c => !usedCountryCodes.has(c.cca3));
     if (targetPool.length === 0) targetPool = filteredPool;
-    
+
     if (targetPool.length === 0) {
         alert("国のリストが読み込まれていません。ページを再読み込みしてください。");
         return;
@@ -254,25 +543,33 @@ function loadQuestion() {
     const shuffled = [...targetPool].sort(() => Math.random() - 0.5);
     correctCountry = shuffled[0];
     usedCountryCodes.add(correctCountry.cca3);
-    
+
     const flagImg = document.getElementById('flag-img');
-    flagImg.style.visibility = '';
-    flagImg.onerror = () => { flagImg.style.visibility = 'hidden'; };
-    flagImg.src = correctCountry.flags.svg;
+    const qName = document.getElementById('question-name');
+    if (gameMode === '2') {
+        flagImg.style.display = 'none';
+        qName.style.display = 'block';
+        qName.innerText = jpName(correctCountry) + ' の国旗はどれ？';
+    } else {
+        qName.style.display = 'none';
+        flagImg.style.display = '';
+        flagImg.style.visibility = '';
+        flagImg.onerror = () => { flagImg.style.visibility = 'hidden'; };
+        flagImg.src = correctCountry.flags.svg;
+    }
     document.getElementById('info-capital').innerText = correctCountry.capital?.[0] || '不明';
-    document.getElementById('info-subregion').innerText = correctCountry.subregion || '不明';
-    
-    // 通貨情報の表示調整
+    document.getElementById('info-subregion').innerText = SUBREGION_JP[correctCountry.subregion] || correctCountry.subregion || '不明';
+
     let currencyText = '不明';
     if (correctCountry.currencies) {
         if (Array.isArray(correctCountry.currencies)) {
-            currencyText = correctCountry.currencies.map(c => c.name || c).join(', ');
+            currencyText = correctCountry.currencies.map(c => jpCurrency(c.name || c)).join(', ');
         } else if (typeof correctCountry.currencies === 'object') {
-            currencyText = Object.values(correctCountry.currencies).map(curr => curr.name || curr).join(', ');
+            currencyText = Object.values(correctCountry.currencies).map(curr => jpCurrency(curr.name || curr)).join(', ');
         }
     }
     document.getElementById('info-currency').innerText = currencyText;
-    document.getElementById('info-population').innerText = (typeof correctCountry.population === 'number') ? correctCountry.population.toLocaleString() + ' 人' : '不明';
+    document.getElementById('info-population').innerText = populationText(correctCountry);
 
     let otherChoices = filteredPool.filter(c => c.cca3 !== correctCountry.cca3).sort(() => Math.random() - 0.5).slice(0, 3);
     if (otherChoices.length < 3) {
@@ -280,60 +577,144 @@ function loadQuestion() {
         otherChoices = otherChoices.concat(extra.slice(0, 3 - otherChoices.length));
     }
     const finalChoices = [correctCountry, ...otherChoices].sort(() => Math.random() - 0.5);
-    
+
     const container = document.getElementById('options-container');
     container.innerHTML = '';
-    
+
     finalChoices.forEach(c => {
         const btn = document.createElement('button');
-        btn.textContent = c.translations?.jpn?.common || c.name.common;
+        if (gameMode === '2') {
+            btn.className = 'flag-option';
+            const img = document.createElement('img');
+            img.src = c.flags.svg;
+            img.alt = c.cca3;
+            img.onerror = () => { img.style.display = 'none'; btn.appendChild(document.createTextNode(c.cca3)); };
+            btn.appendChild(img);
+        } else {
+            btn.textContent = jpName(c);
+        }
         btn.onclick = () => checkAnswer(c, btn);
         container.appendChild(btn);
     });
-    
-    timeLeft = 10;
+
+    timeLeft = (timeLimit === 0) ? 10 : timeLimit;
     startTimer();
 }
 
 function startTimer() {
     clearInterval(timerInterval);
+    const bar = document.getElementById('timer-bar');
+    const text = document.getElementById('timer-text');
+    bar.classList.remove('low'); text.classList.remove('low');
+    if (timeLimit === 0) {
+        bar.style.width = '100%';
+        text.innerText = '制限時間なし';
+        return;
+    }
+    timerEnd = Date.now() + timeLimit * 1000;
+    timeRemaining = timeLimit;
+    text.innerText = '残り ' + timeLimit.toFixed(1) + '秒';
     timerInterval = setInterval(() => {
-        timeLeft -= 0.1;
-        document.getElementById('timer-bar').style.width = Math.max(0, timeLeft * 10) + "%";
-        if (timeLeft <= 0) { clearInterval(timerInterval); checkAnswer(null, null); }
+        const remain = Math.max(0, (timerEnd - Date.now()) / 1000);
+        timeLeft = remain;
+        bar.style.width = Math.max(0, remain / timeLimit * 100) + '%';
+        text.innerText = '残り ' + remain.toFixed(1) + '秒';
+        const low = remain <= 3;
+        bar.classList.toggle('low', low);
+        text.classList.toggle('low', low);
+        if (remain <= 0) { clearInterval(timerInterval); timeLeft = 0; checkAnswer(null, null); }
     }, 100);
 }
+function togglePause() {
+    if (document.getElementById('main-ui').style.display !== 'block') return;
+    if (answered) return;
+    if (!paused) {
+        paused = true;
+        clearInterval(timerInterval);
+        if (timeLimit > 0) timeRemaining = Math.max(0, (timerEnd - Date.now()) / 1000);
+        document.getElementById('pause-overlay').style.display = 'flex';
+        document.getElementById('pause-btn').innerText = '▶ 再開する（P）';
+    } else {
+        paused = false;
+        document.getElementById('pause-overlay').style.display = 'none';
+        document.getElementById('pause-btn').innerText = '⏸ 一時停止（P）';
+        if (timeLimit > 0) {
+            timerEnd = Date.now() + timeRemaining * 1000;
+            startTimerResume();
+        }
+    }
+}
+function startTimerResume() {
+    clearInterval(timerInterval);
+    const bar = document.getElementById('timer-bar');
+    const text = document.getElementById('timer-text');
+    timerInterval = setInterval(() => {
+        const remain = Math.max(0, (timerEnd - Date.now()) / 1000);
+        timeLeft = remain;
+        bar.style.width = Math.max(0, remain / timeLimit * 100) + '%';
+        text.innerText = '残り ' + remain.toFixed(1) + '秒';
+        const low = remain <= 3;
+        bar.classList.toggle('low', low);
+        text.classList.toggle('low', low);
+        if (remain <= 0) { clearInterval(timerInterval); timeLeft = 0; checkAnswer(null, null); }
+    }, 100);
+}
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && document.getElementById('main-ui').style.display === 'block' && !answered && !paused) togglePause();
+});
+document.addEventListener('keydown', (e) => {
+    if (document.getElementById('main-ui').style.display !== 'block') return;
+    if (e.key >= '1' && e.key <= '4') {
+        const btns = document.querySelectorAll('.options button');
+        const btn = btns[parseInt(e.key, 10) - 1];
+        if (btn && !btn.disabled) btn.click();
+    } else if (e.key === 'Enter') {
+        const nextBtn = document.getElementById('next-btn');
+        if (nextBtn.style.display !== 'none') nextBtn.click();
+    } else if (e.key === 'p' || e.key === 'P') {
+        togglePause();
+    }
+});
 
 function checkAnswer(selected, btn) {
     if (answered) return;
+    if (paused) return;
     answered = true;
     clearInterval(timerInterval);
     document.querySelectorAll('.options button').forEach(b => b.disabled = true);
     const layer = layerDict[correctCountry.cca3];
-    
+
     if (selected && selected.cca3 === correctCountry.cca3) {
         stats.combo++;
+        if (stats.combo > maxCombo) maxCombo = stats.combo;
+        correctCount++;
+        questionResults[stats.q - 1] = 'correct';
         const earned = Math.round(timeLeft * 100 * (1 + stats.combo * 0.1));
         stats.score += earned;
-        document.getElementById('result-text').innerHTML = `<span style="color:#6ecbff">正解！ +${earned}pt</span>`;
+        document.getElementById('result-text').innerHTML = `<span style="color:#6ecbff">正解！ +${earned}pt（コンボ${stats.combo}連続で${Math.round((1 + stats.combo * 0.1) * 10) / 10}倍）</span>`;
         applyNeon(layer, 'correct');
         if (typeof confetti === 'function') { try { confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 } }); } catch (e) {} }
     } else {
         stats.combo = 0;
-        if(btn) btn.style.background = '#e74c3c';
-        document.getElementById('result-text').innerHTML = `<span style="color:#ff5c5c">正解：${correctCountry.translations?.jpn?.common}</span>`;
+        questionResults[stats.q - 1] = 'wrong';
+        if (!isReview) wrongList.push(correctCountry);
+        if (btn) btn.style.background = '#e74c3c';
+        document.getElementById('result-text').innerHTML = `<span style="color:#ff5c5c">正解：${jpName(correctCountry)}</span>`;
         applyNeon(layer, 'wrong');
     }
-    
+    document.getElementById('combo-count').innerText = stats.combo;
+    document.getElementById('combo-line').classList.toggle('hot', stats.combo >= 3);
     document.getElementById('current-score').innerText = stats.score;
+    renderProgress();
     const nextBtn = document.getElementById('next-btn');
     nextBtn.style.display = 'block';
-    
-    if (stats.q >= 10) { 
-        nextBtn.innerText = "リザルトを確認"; 
-        nextBtn.onclick = showResults; 
-    } else { 
-        nextBtn.onclick = () => { stats.q++; loadQuestion(); }; 
+
+    if (stats.q >= totalQuestions) {
+        nextBtn.innerText = "リザルトを確認";
+        nextBtn.onclick = showResults;
+    } else {
+        nextBtn.innerText = "次の問題へ";
+        nextBtn.onclick = () => { stats.q++; loadQuestion(); };
     }
 }
 
@@ -344,16 +725,16 @@ function applyNeon(layer, type) {
     let targetLng = center.lng;
     while (targetLng - currentCenter.lng > 180) targetLng -= 360;
     while (targetLng - currentCenter.lng < -180) targetLng += 360;
-    
-    const viewLat = center.lat + 10; 
 
-    map.fire('movestart'); 
+    const viewLat = center.lat + 10;
+
+    map.fire('movestart');
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
             map.flyTo([viewLat, targetLng], 4, { duration: 1.5, easeLinearity: 0.25, noMoveStart: true });
         });
     });
-    
+
     layer.setStyle({ fillColor: type === 'correct' ? '#3498db' : '#e74c3c', fillOpacity: 1, weight: 2, color: '#fff' });
     const el = layer.getElement();
     if (el) {
@@ -371,17 +752,23 @@ function resetMapStyle() {
 }
 
 function goToTitle() {
-    // Japan47Quiz.html の goToTitle() と同じ考え方：タイマーを止め、状態をリセットし、
-    // 地図を全体表示に戻して、リロードせずに開始画面に戻る
     clearInterval(timerInterval);
     answered = false;
+    paused = false;
+    isReview = false;
+    wrongList = [];
     stats = { q: 1, score: 0, combo: 0 };
     usedCountryCodes = new Set();
     document.getElementById('current-score').innerText = '0';
+    document.getElementById('combo-count').innerText = '0';
     document.getElementById('timer-bar').style.width = '100%';
+    document.getElementById('timer-bar').classList.remove('low');
+    document.getElementById('timer-text').classList.remove('low');
     document.getElementById('result-text').innerText = '';
     document.getElementById('new-record-msg').style.display = 'none';
+    document.getElementById('review-done').style.display = 'none';
     document.getElementById('next-btn').style.display = 'none';
+    document.getElementById('pause-overlay').style.display = 'none';
     if (map) {
         try { map.stop(); } catch (e) {}
         resetMapStyle();
@@ -399,13 +786,34 @@ function showResults() {
     document.getElementById('main-ui').style.display = 'none';
     document.getElementById('result-screen').style.display = 'flex';
     document.getElementById('final-score').innerText = stats.score;
+    const total = totalQuestions;
+    const accuracy = total > 0 ? Math.round(correctCount / total * 100) : 0;
+    const totalSec = Math.max(0, Math.round((Date.now() - gameStartTime) / 1000));
+    document.getElementById('result-stats').innerHTML =
+        `正解数：<b>${correctCount} / ${total}</b>　正答率：<b>${accuracy}%</b><br>` +
+        `最大コンボ：<b>${maxCombo}連続</b>　合計時間：<b>${totalSec}秒</b>`;
+    document.getElementById('review-done').style.display = isReview ? 'block' : 'none';
 
-    let highScore = 0;
-    try { highScore = parseInt(localStorage.getItem('countryQuiz_highScore') || 0); } catch (e) {}
-    if (stats.score > highScore) {
+    const best = getBest();
+    if (stats.score > best) {
+        try { localStorage.setItem(bestKey(), stats.score); } catch (e) {}
         try { localStorage.setItem('countryQuiz_highScore', stats.score); } catch (e) {}
         document.getElementById('new-record-msg').style.display = 'block';
+    } else {
+        document.getElementById('new-record-msg').style.display = 'none';
     }
+    const wrongEl = document.getElementById('wrong-list');
+    wrongEl.innerHTML = '';
+    if (!isReview && wrongList.length > 0) {
+        wrongList.forEach(c => {
+            const chip = document.createElement('span');
+            chip.className = 'wrong-chip';
+            chip.textContent = jpName(c);
+            wrongEl.appendChild(chip);
+        });
+    }
+    document.getElementById('review-btn').style.display = (!isReview && wrongList.length > 0) ? 'inline-block' : 'none';
+    updateHighScoreDisplay();
 }
 
 window.addEventListener('load', init);
