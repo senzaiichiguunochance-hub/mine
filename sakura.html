@@ -2,124 +2,222 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
 <title>🌸 桜の花びら掃除</title>
 <style>
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
     margin: 0; overflow: hidden; touch-action: none;
-    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
-    background: #1a0f2e;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Hiragino Mincho Pro", serif;
+    background: #1a0f2e; color: #fff0f5;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  canvas { display: block; }
+  canvas { display: block; width: 100vw; height: 100dvh; }
+  canvas:focus-visible, button:focus-visible, a:focus-visible {
+    outline: 3px solid #ffd3e6; outline-offset: 2px;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
 
   #ui {
-    position: absolute; top: 14px; left: 14px; color: #fff0f5;
-    z-index: 10; pointer-events: none; user-select: none;
-    background: rgba(25,10,25,0.38); border-radius: 14px;
-    padding: 10px 16px 12px; backdrop-filter: blur(2px);
+    position: absolute; top: 12px; left: 12px; color: #fff0f5;
+    z-index: 10; pointer-events: none;
+    background: rgba(25,10,25,0.45); border: 1px solid rgba(255,200,225,0.25);
+    border-radius: 14px; padding: 10px 16px 12px;
+    max-width: min(330px, calc(100vw - 150px));
   }
   #ui h1 {
-    margin: 0 0 6px 0; font-size: 20px; letter-spacing: 2px;
+    margin: 0 0 2px 0; font-size: 20px; letter-spacing: 2px; font-weight: 700;
     text-shadow: 0 0 10px #ff8fc1, 0 2px 4px rgba(0,0,0,0.5);
   }
-  #ui h2 {
-    margin: 0 0 6px 0; font-size: 14px; letter-spacing: 2px;
-    text-shadow: 0 0 10px #ff8fc1, 0 2px 4px rgba(0,0,0,0.5);
+  #ui .sub {
+    margin: 0 0 6px 0; font-size: 12.5px; letter-spacing: 1px; color: #ffd3e6;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.6);
   }
   #stageLabel {
-    font-size: 14px; color: #ffe1ee; margin-bottom: 4px;
+    font-size: 14px; color: #ffe1ee; margin-bottom: 3px;
     text-shadow: 0 1px 3px rgba(0,0,0,0.6);
   }
   #info { font-size: 15px; margin-top: 2px; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+  #info b { font-size: 19px; color: #fff; }
   #barWrap {
-    width: 180px; height: 10px; margin-top: 6px;
+    width: 190px; max-width: 100%; height: 10px; margin-top: 6px;
     background: rgba(255,255,255,0.2); border-radius: 6px;
     border: 1px solid rgba(255,255,255,0.4); overflow: hidden;
   }
-  #barFill { height: 100%; width: 0%; background: linear-gradient(90deg,#ff9ecb,#ffd3e6); transition: width 0.2s; }
-  #timerWrap { font-size: 14px; margin-top: 6px; color: #cdeaff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
-  #timerVal.low { color: #ff6b6b; }
-
-  @media (max-width: 700px) {
-    #ui { padding: 12px 18px 14px; border-radius: 16px; }
-    #ui h1 { font-size: 26px; margin-bottom: 8px; }
-    #ui h2 { font-size: 16px; margin-bottom: 8px; }
-    #stageLabel { font-size: 18px; margin-bottom: 6px; }
-    #info { font-size: 19px; }
-    #barWrap { width: 66vw; max-width: 260px; height: 14px; margin-top: 8px; }
-    #timerWrap { font-size: 18px; margin-top: 8px; }
-    a.menuBtn { font-size: 16px; padding: 8px 16px; }
+  #barFill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg,#ff9ecb,#ffd3e6);
+    transform: scaleX(0); transform-origin: left center;
+    will-change: transform;
   }
+  #timerWrap { font-size: 14px; margin-top: 6px; color: #cdeaff; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+  #timerVal { font-weight: 700; font-size: 17px; }
+  #timerVal.low { color: #ff6b6b; }
+  #metaLine { font-size: 12.5px; margin-top: 4px; color: #ffe9f3; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+  #metaLine b { color: #fff; }
 
   a.menuBtn {
-    position: absolute; top: 16px; right: 16px; font-size: 14px; color: #4a2a3a;
-    text-decoration: none; background: rgba(255,240,246,0.85); padding: 6px 14px;
+    position: absolute; top: 14px; right: 14px; font-size: 14px; color: #4a2a3a;
+    text-decoration: none; background: rgba(255,240,246,0.9); padding: 10px 16px;
+    min-height: 40px; display: inline-flex; align-items: center;
     border-radius: 20px; z-index: 1000; box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-    font-family: sans-serif;
+    font-family: sans-serif; font-weight: 600;
   }
+
+  #controls {
+    position: absolute; right: 14px; z-index: 20;
+    bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display: none; gap: 10px;
+  }
+  #controls.show { display: flex; }
+  .ctlBtn {
+    font-family: sans-serif; font-size: 14px; font-weight: 700;
+    color: #5a2440; background: rgba(255,240,246,0.92);
+    border: none; border-radius: 22px; padding: 10px 18px;
+    min-height: 44px; min-width: 44px; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+  }
+  .ctlBtn:active { transform: translateY(1px); }
+
+  #toast {
+    position: absolute; left: 50%; transform: translateX(-50%) translateY(8px);
+    bottom: calc(74px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    z-index: 60; pointer-events: none;
+    background: rgba(40,12,34,0.88); color: #ffe9f3;
+    border: 1px solid rgba(255,180,215,0.55); border-radius: 18px;
+    padding: 9px 18px; font-size: 14.5px; font-family: sans-serif; font-weight: 600;
+    text-align: center; max-width: min(92vw, 520px);
+    opacity: 0; transition: opacity 0.25s, transform 0.25s;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   .overlay {
     position: absolute; inset: 0; z-index: 50;
-    display: flex; align-items: center; justify-content: center;
+    display: none; align-items: center; justify-content: center;
+    padding: 16px;
     background: radial-gradient(circle at center, rgba(40,15,40,0.55), rgba(15,5,20,0.85));
-    opacity: 0; pointer-events: none; transition: opacity 0.4s;
   }
-  .overlay.show { opacity: 1; pointer-events: auto; }
+  .overlay.show {
+    display: flex;
+    animation: overlayIn 0.4s ease-out;
+  }
+  @keyframes overlayIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 
   .scroll {
     background: linear-gradient(#fdf6ea, #f7ecd8);
     border: 3px solid #b0793f;
     border-radius: 10px;
-    padding: 32px 40px;
+    padding: 28px 36px;
     text-align: center;
     box-shadow: 0 0 40px rgba(255,180,220,0.5), inset 0 0 20px rgba(176,121,63,0.15);
-    max-width: 340px;
-    transform: scaleY(0.2);
-    transition: transform 0.5s cubic-bezier(.2,1.4,.4,1);
+    width: 400px; max-width: 94vw; max-height: 92dvh; overflow-y: auto;
   }
-  .overlay.show .scroll { transform: scaleY(1); }
+  .overlay.show .scroll { animation: scrollIn 0.5s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes scrollIn {
+    from { transform: scaleY(0.2); }
+    to { transform: scaleY(1); }
+  }
 
   .scroll h2 { margin: 0 0 10px 0; font-size: 24px; color: #7a3b52; letter-spacing: 2px; }
-  .scroll p { margin: 6px 0; font-size: 15px; color: #5a4632; line-height: 1.6; }
-  .scroll .big { font-size: 34px; margin: 10px 0; }
+  .scroll p { margin: 6px 0; font-size: 15px; color: #5a4632; line-height: 1.65; }
+  .scroll .big { font-size: 34px; margin: 8px 0; line-height: 1.2; }
+  .scroll .howto {
+    text-align: left; font-size: 13.5px; line-height: 1.7; color: #5a4632;
+    background: rgba(176,121,63,0.10); border-radius: 8px;
+    padding: 10px 14px; margin: 12px 0 4px;
+  }
+  .scroll .best { font-size: 13.5px; color: #8a5a26; font-weight: 700; }
+  .scroll .rank { font-size: 44px; font-weight: 800; color: #e0528f; margin: 2px 0; line-height: 1.15; }
+  .scroll .resultGrid {
+    display: grid; grid-template-columns: 1fr auto; gap: 3px 18px;
+    text-align: left; font-size: 14.5px; color: #5a4632;
+    margin: 10px auto 2px; max-width: 290px;
+  }
+  .scroll .resultGrid b { text-align: right; color: #7a3b52; }
+  .scroll .newBest { color: #d6336c; font-weight: 800; }
 
   .btn {
     margin-top: 16px; display: inline-block; font-family: sans-serif;
     background: linear-gradient(#ff9ecb, #ff7fb5); color: #fff; border: none;
-    padding: 10px 26px; border-radius: 24px; font-size: 15px; font-weight: bold;
-    cursor: pointer; box-shadow: 0 3px 8px rgba(255,120,180,0.5);
-    letter-spacing: 1px;
+    padding: 12px 28px; min-height: 46px; border-radius: 24px;
+    font-size: 15px; font-weight: bold; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(255,120,180,0.5); letter-spacing: 1px;
   }
   .btn:active { transform: translateY(1px); }
+  .btn.sub2 {
+    background: rgba(255,255,255,0.75); color: #7a3b52;
+    box-shadow: 0 2px 6px rgba(122,59,82,0.25); margin-left: 8px;
+  }
 
   @media (max-width: 700px) {
-    .scroll { max-width: 92vw; padding: 30px 26px; }
-    .scroll h2 { font-size: 30px; letter-spacing: 1px; }
-    .scroll p { font-size: 19px; line-height: 1.7; }
-    .scroll .big { font-size: 46px; margin: 14px 0; }
-    .btn { font-size: 19px; padding: 13px 32px; margin-top: 20px; }
+    #ui { top: 10px; left: 10px; padding: 9px 13px 11px; border-radius: 14px; max-width: calc(100vw - 148px); }
+    #ui h1 { font-size: 17px; letter-spacing: 1px; }
+    #ui .sub { display: none; }
+    #stageLabel { font-size: 13px; }
+    #info { font-size: 14px; }
+    #info b { font-size: 18px; }
+    #barWrap { width: 150px; height: 12px; }
+    #timerWrap { font-size: 13.5px; }
+    #metaLine { font-size: 12px; }
+    a.menuBtn { top: 10px; right: 10px; font-size: 13.5px; padding: 9px 13px; }
+    .scroll { padding: 24px 22px; }
+    .scroll h2 { font-size: 26px; letter-spacing: 1px; }
+    .scroll p { font-size: 16px; }
+    .scroll .big { font-size: 40px; }
+    .btn { font-size: 17px; padding: 13px 30px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #toast { transition: none; }
+    .overlay.show, .overlay.show .scroll { animation: none; }
   }
 </style>
-<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <a href="menu.html" class="menuBtn">メニューに戻る</a>
 
-<div id="ui">
+<div id="ui" aria-label="ゲーム状況">
   <h1>🌸 桜の花びら掃除</h1>
-  <h2>排出ゾーンで花びらが2倍排出されます</h2>
+  <p class="sub">排出ゾーンで花びらが2倍排出されます</p>
   <div id="stageLabel">ステージ 1 / 5</div>
-  <div id="info">花びら: <span id="collected">0</span> / <span id="goal">0</span></div>
-  <div id="barWrap"><div id="barFill"></div></div>
+  <div id="info">集めた花びら: <b id="collected">0</b> / <span id="goal">0</span> 枚</div>
+  <div id="barWrap" role="progressbar" aria-label="目標までの進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="barFill"></div></div>
   <div id="timerWrap">のこり時間: <span id="timerVal">30</span> 秒</div>
+  <div id="metaLine">場の花びら <b id="fieldCount">0</b> 枚 ・ スコア <b id="scoreVal">0</b></div>
 </div>
 
-<canvas id="c"></canvas>
+<canvas id="c" tabindex="0" role="img"
+  aria-label="桜の花びら掃除のゲーム画面。マウスや指、矢印キーやWASDキーでカーソルを動かして花びらを集め、排出ゾーンでクリックするかスペースキーを押すと2倍に排出されます。"></canvas>
+
+<div id="controls">
+  <button class="ctlBtn" id="retryBtn" aria-label="このステージをやり直す">↺ やり直し</button>
+  <button class="ctlBtn" id="pauseBtn" aria-label="一時停止する">⏸ 一時停止</button>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+<div id="srLive" class="sr-only" aria-live="polite"></div>
 
 <div id="introOverlay" class="overlay">
   <div class="scroll">
     <h2 id="introTitle">だい1幕</h2>
-    <p id="introDesc">花びらを集めて 排出ゾーンへ送ろう</p>
+    <p id="introDesc"></p>
+    <div class="howto">
+      🌸 カーソルを近づけると花びらを吸い込みます。<br>
+      🧺 集めた花びらを持って上の<b>排出ゾーン</b>でクリック（指なら離す）すると、<b>2倍の数</b>になって飛び出します。そのとき「集めた数」は<b>0に戻ります</b>が、場の花びらが増えるので、次はもっとたくさん集められます。<br>
+      🎯 目標枚数を一度に集めたらクリアです。🍂 落ち葉を吸うと −1秒。
+    </div>
+    <p class="best" id="introBest"></p>
     <div class="big">🌸</div>
     <button class="btn" id="introBtn">はじめる</button>
   </div>
@@ -128,8 +226,9 @@
 <div id="clearOverlay" class="overlay">
   <div class="scroll">
     <h2>✨ ステージ クリア ✨</h2>
-    <div class="big">🎐</div>
-    <p id="clearDesc"></p>
+    <div class="rank" id="clearRank">S</div>
+    <div class="resultGrid" id="clearGrid"></div>
+    <p class="newBest" id="clearBest"></p>
     <button class="btn" id="clearBtn">つぎへ</button>
   </div>
 </div>
@@ -148,19 +247,47 @@
     <h2>🌸 千秋楽 🌸</h2>
     <div class="big">🎉</div>
     <p>すべてのステージをクリアしました。<br>お見事な庭師ぶりでした。</p>
+    <div class="resultGrid" id="finishGrid"></div>
     <button class="btn" id="finishBtn">はじめから</button>
   </div>
 </div>
 
+<div id="pauseOverlay" class="overlay">
+  <div class="scroll">
+    <h2>⏸ 一時停止中</h2>
+    <p>ひと休みしましょう。</p>
+    <button class="btn" id="resumeBtn">つづける</button>
+    <button class="btn sub2" id="pauseRetryBtn">やり直し</button>
+  </div>
+</div>
+
 <script>
+'use strict';
+/* ============================================================
+   桜の花びら掃除
+   - 花びら/落ち葉/排出ゾーンは事前描画スプライトを drawImage
+   - 背景はオフスクリーンに焼いてリサイズ時のみ再描画
+   - 物理は経過時間(dt)ベース、総数上限900枚
+   ============================================================ */
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
-let w, h;
-function resize() { w = canvas.width = innerWidth; h = canvas.height = innerHeight; }
-resize();
-window.addEventListener('resize', resize);
+const els = {};
+['collected','goal','barWrap','barFill','timerVal','stageLabel','fieldCount','scoreVal',
+ 'introOverlay','clearOverlay','overOverlay','finishOverlay','pauseOverlay',
+ 'introTitle','introDesc','introBest','introBtn','clearBtn','clearRank','clearGrid','clearBest',
+ 'overDesc','overBtn','finishGrid','finishBtn','pauseBtn','retryBtn','resumeBtn','pauseRetryBtn',
+ 'controls','toast','srLive'].forEach(id => { els[id] = document.getElementById(id); });
 
-/* ---------- ステージ設定 ---------- */
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 定数 ---------- */
+const MAX_PETALS = 900;          // 場の花びら総数の上限
+const SUCK_RADIUS = 72;          // 吸い込み判定半径
+const ATTRACT_RADIUS = 200;      // 吸引半径
+const EXPLOSION_TIME = 0.58;     // 排出直後の吸い込み停止時間(秒)
+const BEST_KEY = 'sakura_best_v1';
+
+/* ---------- ステージ設定(元のまま) ---------- */
 const STAGES = [
   { petals: 40,  time: 30, wind: 0.000, leaves: 0,  goalRatio: 0.80, label: 'だい1幕・春のはじまり' },
   { petals: 110, time: 46, wind: 0.020, leaves: 7,  goalRatio: 0.80, label: 'だい2幕・そよ風' },
@@ -169,420 +296,977 @@ const STAGES = [
   { petals: 280, time: 86, wind: 0.068, leaves: 20, goalRatio: 0.90, label: 'だい5幕・千本桜' },
 ];
 
+/* ---------- sinテーブル ---------- */
+const SIN_SIZE = 1024, SIN_MASK = SIN_SIZE - 1;
+const sinTable = new Float32Array(SIN_SIZE);
+for (let i = 0; i < SIN_SIZE; i++) sinTable[i] = Math.sin(i / SIN_SIZE * Math.PI * 2);
+function sinFast(a) {
+  let idx = Math.floor(a / (Math.PI * 2) * SIN_SIZE) % SIN_SIZE;
+  if (idx < 0) idx += SIN_SIZE;
+  return sinTable[idx & SIN_MASK];
+}
+
+/* ---------- スプライト事前描画 ---------- */
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+const PETAL_PALETTE = [
+  ['#ffd7e6','#ff9ecb'], ['#ffe3ee','#ffb0d6'],
+  ['#ffc9dc','#ff85b8'], ['#fff0f6','#ffc2dd']
+];
+function petalPathOn(g, s) {
+  g.beginPath();
+  g.moveTo(0, s);
+  g.bezierCurveTo(s*0.95, s*0.35, s*0.62, -s*0.55, s*0.14, -s*0.92);
+  g.quadraticCurveTo(0, -s*0.72, -s*0.14, -s*0.92);
+  g.bezierCurveTo(-s*0.62, -s*0.55, -s*0.95, s*0.35, 0, s);
+  g.closePath();
+}
+const petalSprites = PETAL_PALETTE.map(colors => {
+  const c = makeCanvas(96, 96), g = c.getContext('2d');
+  g.translate(48, 48);
+  const s = 40;
+  petalPathOn(g, s);
+  const grad = g.createLinearGradient(0, -s, 0, s);
+  grad.addColorStop(0, colors[0]);
+  grad.addColorStop(1, colors[1]);
+  g.fillStyle = grad;
+  g.fill();
+  g.lineWidth = 2.2;
+  g.strokeStyle = 'rgba(180,60,110,0.35)';
+  g.stroke();
+  g.globalAlpha = 0.55;
+  g.beginPath();
+  g.ellipse(-s*0.2, -s*0.15, s*0.22, s*0.12, 0.6, 0, Math.PI*2);
+  g.fillStyle = '#ffffff';
+  g.fill();
+  return c;
+});
+const leafSprite = (() => {
+  const c = makeCanvas(96, 96), g = c.getContext('2d');
+  g.translate(48, 48);
+  const s = 40;
+  const grad = g.createLinearGradient(-s, 0, s, 0);
+  grad.addColorStop(0, '#d99a4e');
+  grad.addColorStop(1, '#b5722f');
+  g.fillStyle = grad;
+  g.beginPath();
+  g.ellipse(0, 0, s, s*0.6, 0, 0, Math.PI*2);
+  g.fill();
+  g.strokeStyle = '#8a5a26';
+  g.lineWidth = 2.4;
+  g.beginPath();
+  g.moveTo(-s, 0); g.lineTo(s, 0);
+  g.stroke();
+  g.lineWidth = 1.6;
+  for (let i = -2; i <= 2; i++) {
+    if (i === 0) continue;
+    g.beginPath();
+    g.moveTo(i * s * 0.36, 0);
+    g.lineTo(i * s * 0.36 + s * 0.18, -s * 0.3);
+    g.stroke();
+  }
+  return c;
+})();
+/* 排出ゾーン: 光る輪+内側+かごを焼き込む。スプライト内半径150px */
+const ZONE_SPRITE_R = 150;
+const zoneSprite = (() => {
+  const c = makeCanvas(400, 400), g = c.getContext('2d');
+  g.translate(200, 200);
+  g.save();
+  g.shadowBlur = 38; g.shadowColor = '#ffb6d0';
+  g.strokeStyle = '#ffb6d0';
+  g.lineWidth = 19;
+  g.beginPath();
+  g.arc(0, 0, ZONE_SPRITE_R, 0, Math.PI*2);
+  g.stroke();
+  g.stroke(); // 光を強める
+  g.restore();
+  g.fillStyle = 'rgba(255,180,210,0.18)';
+  g.beginPath();
+  g.arc(0, 0, ZONE_SPRITE_R - 19, 0, Math.PI*2);
+  g.fill();
+  // かご
+  g.save();
+  g.translate(0, 13);
+  g.strokeStyle = '#a0673a'; g.lineWidth = 4.6; g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(-41, -6); g.quadraticCurveTo(0, 28, 41, -6);
+  g.stroke();
+  for (let i = -32; i <= 32; i += 16) {
+    g.beginPath(); g.moveTo(i, -5); g.lineTo(i * 0.7, 19); g.stroke();
+  }
+  g.beginPath(); g.moveTo(-41, -6); g.lineTo(41, -6); g.stroke();
+  g.restore();
+  return c;
+})();
+/* ゾーン内の回る破線リング */
+const zoneDashSprite = (() => {
+  const c = makeCanvas(400, 400), g = c.getContext('2d');
+  g.translate(200, 200);
+  g.strokeStyle = 'rgba(255,240,246,0.65)';
+  g.lineWidth = 4;
+  g.setLineDash([16, 22]);
+  g.beginPath();
+  g.arc(0, 0, ZONE_SPRITE_R - 34, 0, Math.PI*2);
+  g.stroke();
+  return c;
+})();
+
+/* ---------- 背景(オフスクリーンに焼く) ---------- */
+const bgCanvas = makeCanvas(2, 2);
+function bakeBackground() {
+  bgCanvas.width = Math.max(2, Math.round(w * dpr));
+  bgCanvas.height = Math.max(2, Math.round(h * dpr));
+  const g = bgCanvas.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#2b1a4a');
+  grad.addColorStop(0.45, '#6b3f6e');
+  grad.addColorStop(0.8, '#ff9ab0');
+  grad.addColorStop(1, '#ffd6c9');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, w, h);
+
+  // 星(決定的な配置で焼き直しても同じ)
+  g.fillStyle = 'rgba(255,246,230,0.8)';
+  for (let i = 0; i < 70; i++) {
+    const sx = ((i * 137.5) % 100) / 100 * w;
+    const sy = ((i * 89.3) % 100) / 100 * h * 0.5;
+    const sr = 0.8 + ((i * 7) % 3) * 0.6;
+    g.globalAlpha = 0.25 + ((i * 13) % 10) / 18;
+    g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI*2); g.fill();
+  }
+  g.globalAlpha = 1;
+
+  // 月(shadowBlurは焼き込み時のみ)
+  g.save();
+  g.shadowBlur = 40; g.shadowColor = '#fff6e0';
+  g.fillStyle = '#fff9ea';
+  g.beginPath();
+  g.arc(w * 0.85, h * 0.16, Math.min(32, w * 0.08 + 10), 0, Math.PI*2);
+  g.fill();
+  g.restore();
+
+  drawBranch(g, -20, -10, 1);
+  drawBranch(g, w + 20, -10, -1);
+
+  // 地面の丘と落ちた花びら
+  g.fillStyle = 'rgba(58,30,52,0.55)';
+  g.beginPath();
+  g.moveTo(0, h);
+  g.quadraticCurveTo(w * 0.3, h * 0.94, w * 0.55, h * 0.965);
+  g.quadraticCurveTo(w * 0.8, h * 0.99, w, h * 0.955);
+  g.lineTo(w, h);
+  g.closePath();
+  g.fill();
+  for (let i = 0; i < 46; i++) {
+    const px = ((i * 61.7) % 100) / 100 * w;
+    const py = h * 0.962 + ((i * 29.1) % 100) / 100 * h * 0.032;
+    g.fillStyle = i % 3 === 0 ? 'rgba(255,201,220,0.75)' : 'rgba(255,227,238,0.6)';
+    g.beginPath();
+    g.ellipse(px, py, 4.5, 2.2, (i % 7) * 0.4, 0, Math.PI*2);
+    g.fill();
+  }
+}
+function drawBranch(g, x, y, dir) {
+  g.save();
+  g.translate(x, y);
+  g.strokeStyle = '#3a2417';
+  g.lineCap = 'round';
+  g.lineWidth = 10;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.bezierCurveTo(dir*80, 40, dir*40, 90, dir*130, 120);
+  g.stroke();
+  g.lineWidth = 5;
+  g.beginPath();
+  g.moveTo(dir*40, 60);
+  g.bezierCurveTo(dir*90, 70, dir*100, 110, dir*160, 100);
+  g.stroke();
+  for (let i = 0; i < 14; i++) {
+    const t = i / 14;
+    const bx = dir * (60 + t * 170) + Math.sin(i) * 10;
+    const by = 60 + t * 90 + Math.cos(i) * 10;
+    g.beginPath();
+    g.fillStyle = i % 3 === 0 ? '#ffc9dc' : '#ffe3ee';
+    g.arc(bx, by, 7 + ((i * 7) % 5), 0, Math.PI*2);
+    g.fill();
+  }
+  g.restore();
+}
+
+/* ---------- 状態 ---------- */
+let w = 0, h = 0, dpr = 1;
 let stageIndex = 0;
 let gameState = 'intro'; // intro | playing | clear | over | finish
+let paused = false;
 let timeLeft = 0;
-let timerHandle = null;
 let goalCount = 0;
 let collectedCount = 0;
 let windPhase = 0;
+let explosionTime = 0;
+let hasInput = false;      // 入力が来るまで吸い込まない
+let hasReleased = false;   // チュートリアル矢印用
+let releaseCount = 0;
+let stageScore = 0;
+let scoreBase = 0;         // クリア済みステージの合計
+let stageCommitted = false;
+let stageResults = [];
+let flash = 0;             // 落ち葉の赤フラッシュ
+let elapsed = 0;           // アニメーション用経過時間
 
-const particles = []; // 花びら
-const leaves = [];    // 落ち葉(おじゃま)
+const particles = [];      // 花びら
+const leaves = [];         // 落ち葉
+const sparePetals = [];    // 再利用プール
+const floaters = [];       // 「-1秒」等の浮遊テキスト
 
-let mouseX = 0, mouseY = 0;
-let zoneCenter = { x: 0, y: 0 };
-const releaseRadius = 95;
-let explosionActive = 0;
-let hoverTimer = 0;
-const SWITCH_THRESHOLD = 10;
+const cursor = { x: 0, y: 0 };
+const zone = { x: 0, y: 0, r: 95 };
 
-function setZone() { zoneCenter.x = w * 0.5; zoneCenter.y = h * 0.18; mouseX = w/2; mouseY = h/2; }
-setZone();
-window.addEventListener('resize', setZone);
-
-/* ---------- 花びら形状(和風・かわいい) ---------- */
-function petalPath(s) {
-  ctx.beginPath();
-  ctx.moveTo(0, s);
-  ctx.bezierCurveTo(s*0.95, s*0.35, s*0.62, -s*0.55, s*0.14, -s*0.92);
-  ctx.quadraticCurveTo(0, -s*0.72, -s*0.14, -s*0.92);
-  ctx.bezierCurveTo(-s*0.62, -s*0.55, -s*0.95, s*0.35, 0, s);
-  ctx.closePath();
+/* ---------- ベスト記録 ---------- */
+let bestData = {};
+try {
+  const raw = localStorage.getItem(BEST_KEY);
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') bestData = parsed;
+  }
+} catch (e) { bestData = {}; }
+function saveBest() {
+  try { localStorage.setItem(BEST_KEY, JSON.stringify(bestData)); } catch (e) { /* 保存失敗時は黙って続行 */ }
 }
 
+/* ---------- 花びら/落ち葉オブジェクト ---------- */
 class Petal {
   constructor() { this.reset(true); }
-  reset(initial=false) {
-    this.x = Math.random()*w;
-    this.y = initial ? Math.random()*h : -20;
-    this.vx = (Math.random()-0.5)*2.2;
-    this.vy = (Math.random()-0.5)*1.6 + 0.6;
-    this.size = Math.random()*6 + 6;
-    const palette = [
-      ['#ffd7e6','#ff9ecb'], ['#ffe3ee','#ffb0d6'],
-      ['#ffc9dc','#ff85b8'], ['#fff0f6','#ffc2dd']
-    ];
-    this.colors = palette[Math.floor(Math.random()*palette.length)];
-    this.alpha = Math.random()*0.3 + 0.8;
-    this.rotation = Math.random()*Math.PI*2;
-    this.rotSpeed = (Math.random()-0.5)*0.06;
+  reset(initial) {
+    this.x = Math.random() * w;
+    this.y = initial ? Math.random() * h : -20;
+    this.vx = (Math.random() - 0.5) * 132;          // px/秒
+    this.vy = (Math.random() - 0.5) * 96 + 36;
+    this.size = Math.random() * 6 + 6;
+    this.colorIndex = Math.floor(Math.random() * petalSprites.length);
+    this.alpha = 0.75 + Math.random() * 0.25;       // 0.75〜1.0
+    this.rotation = Math.random() * Math.PI * 2;
+    this.rotSpeed = (Math.random() - 0.5) * 3.6 * (reducedMotion ? 0.3 : 1);
     this.collected = false;
-    this.sparkle = 0;
-  }
-  update(mx, my, wind) {
-    if (this.collected) return;
-    if (explosionActive <= 0) {
-      const dx = mx-this.x, dy = my-this.y;
-      const d2 = dx*dx+dy*dy;
-      if (d2 < 200*200) {
-        const dist = Math.sqrt(d2)||1;
-        const f = (1-dist/200)*1.15;
-        this.vx += (dx/dist)*f*0.9;
-        this.vy += (dy/dist)*f*0.9;
-      }
-    }
-    this.vx += Math.sin(windPhase*0.6 + this.y*0.01)*wind;
-    this.vy += 0.058;
-    this.vx *= 0.965; this.vy *= 0.965;
-    this.x += this.vx; this.y += this.vy;
-    this.rotation += this.rotSpeed + this.vx*0.01;
-
-    if (this.y > h-5) { this.y = h-6; this.vy = -Math.sqrt(2*0.058*h)*4.0; this.vx += (Math.random()-0.5)*15; }
-    if (this.x < 10 || this.x > w-10) this.vx *= -0.8;
-    if (this.y < 5) { this.y = 6; this.vy *= -0.3; }
-  }
-  draw() {
-    if (this.collected) return;
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.rotation);
-    ctx.globalAlpha = this.alpha;
-    petalPath(this.size);
-    const g = ctx.createLinearGradient(0,-this.size,0,this.size);
-    g.addColorStop(0, this.colors[0]);
-    g.addColorStop(1, this.colors[1]);
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(180,60,110,0.35)';
-    ctx.stroke();
-    ctx.globalAlpha = this.alpha*0.6;
-    ctx.beginPath();
-    ctx.ellipse(-this.size*0.2,-this.size*0.15,this.size*0.22,this.size*0.12,0.6,0,Math.PI*2);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-    ctx.restore();
   }
 }
-
 class Leaf {
   constructor() { this.reset(true); }
-  reset(initial=false) {
-    this.x = Math.random()*w;
-    this.y = initial ? Math.random()*h : -20;
-    this.vx = (Math.random()-0.5)*2;
-    this.vy = (Math.random()-0.5)*1.4 + 0.5;
-    this.size = Math.random()*6 + 6;
-    this.rotation = Math.random()*Math.PI*2;
-    this.rotSpeed = (Math.random()-0.5)*0.08;
+  reset(initial) {
+    this.x = Math.random() * w;
+    this.y = initial ? Math.random() * h : -20;
+    this.vx = (Math.random() - 0.5) * 120;
+    this.vy = (Math.random() - 0.5) * 84 + 30;
+    this.size = Math.random() * 6 + 6;
+    this.rotation = Math.random() * Math.PI * 2;
+    this.rotSpeed = (Math.random() - 0.5) * 4.8 * (reducedMotion ? 0.3 : 1);
     this.collected = false;
   }
-  update(mx, my, wind) {
-    if (this.collected) return;
-    if (explosionActive <= 0) {
-      const dx = mx-this.x, dy = my-this.y;
-      const d2 = dx*dx+dy*dy;
-      if (d2 < 200*200) {
-        const dist = Math.sqrt(d2)||1;
-        const f = (1-dist/200)*1.0;
-        this.vx += (dx/dist)*f*0.85;
-        this.vy += (dy/dist)*f*0.85;
-      }
+}
+
+/* 物理1ステップ。dtは秒。元の「1フレームあたり」の値を60fps換算してある */
+function stepEntity(e, dt, opts) {
+  if (e.collected) return;
+  if (opts.attract) {
+    const dx = cursor.x - e.x, dy = cursor.y - e.y;
+    const d2 = dx*dx + dy*dy;
+    if (d2 < ATTRACT_RADIUS * ATTRACT_RADIUS && d2 > 0.01) {
+      const dist = Math.sqrt(d2);
+      const accel = (1 - dist / ATTRACT_RADIUS) * opts.attractAccel;
+      e.vx += (dx / dist) * accel * dt;
+      e.vy += (dy / dist) * accel * dt;
     }
-    this.vx += Math.sin(windPhase*0.6 + this.y*0.01)*wind*1.3;
-    this.vy += 0.06;
-    this.vx *= 0.96; this.vy *= 0.96;
-    this.x += this.vx; this.y += this.vy;
-    this.rotation += this.rotSpeed;
-    if (this.y > h-5) { this.y = h-6; this.vy = -Math.sqrt(2*0.06*h)*3.6; this.vx += (Math.random()-0.5)*13; }
-    if (this.x < 10 || this.x > w-10) this.vx *= -0.8;
-    if (this.y < 5) { this.y = 6; this.vy *= -0.3; }
   }
-  draw() {
-    if (this.collected) return;
-    ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.rotation);
-    ctx.fillStyle = '#c98a45';
-    ctx.beginPath();
-    ctx.ellipse(0,0,this.size,this.size*0.6,0,0,Math.PI*2);
-    ctx.fill();
-    ctx.strokeStyle = '#8a5a26';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(-this.size,0); ctx.lineTo(this.size,0);
-    ctx.stroke();
-    ctx.restore();
+  e.vx += sinFast(windPhase * 0.6 + e.y * 0.01) * opts.windAccel * dt;
+  e.vy += opts.gravity * dt;
+  const damp = Math.exp(-opts.damping * dt);
+  e.vx *= damp; e.vy *= damp;
+  e.x += e.vx * dt;
+  e.y += e.vy * dt;
+  e.rotation += (e.rotSpeed + e.vx * 0.01) * dt;
+
+  // 壁・天井・床: 位置を内側にクランプしてから反転(画面外で震えない)
+  if (e.x < 8) { e.x = 8; if (e.vx < 0) e.vx = -e.vx * 0.8; }
+  else if (e.x > w - 8) { e.x = w - 8; if (e.vx > 0) e.vx = -e.vx * 0.8; }
+  if (e.y < 6) { e.y = 6; if (e.vy < 0) e.vy = -e.vy * 0.3; }
+  const floorY = h - 6;
+  if (e.y >= floorY) {
+    // 元の仕様: 下についたら上へ強く噴き上げ、横にもランダムに散る。
+    // vyが負になるので次のステップで床を離れ、1回の接地で1回だけ発火する。
+    e.y = floorY;
+    e.vy = opts.floorVy;
+    e.vx += (Math.random() - 0.5) * opts.floorVxSpread;
   }
 }
-
-/* ---------- 背景(和風グラデーション+桜シルエット+月) ---------- */
-function drawSky() {
-  const g = ctx.createLinearGradient(0,0,0,h);
-  g.addColorStop(0, '#2b1a4a');
-  g.addColorStop(0.45, '#6b3f6e');
-  g.addColorStop(0.8, '#ff9ab0');
-  g.addColorStop(1, '#ffd6c9');
-  ctx.fillStyle = g;
-  ctx.fillRect(0,0,w,h);
-
-  // 月
-  ctx.save();
-  ctx.shadowBlur = 40; ctx.shadowColor = '#fff6e0';
-  ctx.fillStyle = '#fff9ea';
-  ctx.beginPath();
-  ctx.arc(w*0.85, h*0.16, 32, 0, Math.PI*2);
-  ctx.fill();
-  ctx.restore();
-
-  drawBranch(-20, -10, 1);
-  drawBranch(w+20, -10, -1);
-}
-
-function drawBranch(x, y, dir) {
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.strokeStyle = '#3a2417';
-  ctx.lineWidth = 10;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(0,0);
-  ctx.bezierCurveTo(dir*80,40, dir*40,90, dir*130,120);
-  ctx.stroke();
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(dir*40,60);
-  ctx.bezierCurveTo(dir*90,70, dir*100,110, dir*160,100);
-  ctx.stroke();
-  for (let i=0;i<14;i++) {
-    const t = i/14;
-    const bx = dir*(60+t*170) + Math.sin(i)*10;
-    const by = 60 + t*90 + Math.cos(i)*10;
-    ctx.beginPath();
-    ctx.fillStyle = i%3===0 ? '#ffc9dc' : '#ffe3ee';
-    ctx.arc(bx,by, 7+((i*7)%5), 0, Math.PI*2);
-    ctx.fill();
+function stepPhysics(dt) {
+  const wind = STAGES[stageIndex].wind;
+  const canAttract = gameState === 'playing' && !paused && hasInput && explosionTime <= 0;
+  // 最大1/60秒ずつサブステップ
+  const steps = Math.max(1, Math.ceil(dt / (1 / 60)));
+  const sub = dt / steps;
+  // 床の噴き上げは元の式そのまま。元はpx/フレーム(60fps前提)なので、
+  // dtベースのpx/秒に合わせて60倍する(h=800で花びら-38.5px/フレーム相当)。
+  // prefers-reduced-motion時のみ排出と同じく弱める。
+  const floorScale = reducedMotion ? 0.45 : 1;
+  const petalOpts = {
+    attract: canAttract, attractAccel: 3726, windAccel: wind * 3600, gravity: 209, damping: 2.14,
+    floorVy: -Math.sqrt(2 * 0.058 * h) * 4.0 * 60 * floorScale,
+    floorVxSpread: 15 * 60 * floorScale
+  };
+  const leafOpts  = {
+    attract: canAttract, attractAccel: 3060, windAccel: wind * 3600 * 1.3, gravity: 216, damping: 2.45,
+    floorVy: -Math.sqrt(2 * 0.06 * h) * 3.6 * 60 * floorScale,
+    floorVxSpread: 13 * 60 * floorScale
+  };
+  for (let s = 0; s < steps; s++) {
+    windPhase += sub * 1.2;
+    for (let i = 0; i < leaves.length; i++) stepEntity(leaves[i], sub, leafOpts);
+    for (let i = 0; i < particles.length; i++) stepEntity(particles[i], sub, petalOpts);
   }
-  ctx.restore();
 }
 
-/* ---------- 排出ゾーン(和風・かわいい) ---------- */
-function drawZone() {
-  const dx = mouseX - zoneCenter.x, dy = mouseY - zoneCenter.y;
-  const isHover = dx*dx+dy*dy < releaseRadius*releaseRadius;
-  hoverTimer = isHover ? Math.min(hoverTimer+1, SWITCH_THRESHOLD) : 0;
-
-  ctx.save();
-  ctx.shadowBlur = 30; ctx.shadowColor = '#ffb6d0';
-  ctx.strokeStyle = '#ffb6d0';
-  ctx.lineWidth = 12;
-  ctx.beginPath();
-  ctx.arc(zoneCenter.x, zoneCenter.y, releaseRadius, 0, Math.PI*2);
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.fillStyle = 'rgba(255,180,210,0.18)';
-  ctx.beginPath();
-  ctx.arc(zoneCenter.x, zoneCenter.y, releaseRadius-12, 0, Math.PI*2);
-  ctx.fill();
-
-  // かご(バスケット)アイコン
-  ctx.save();
-  ctx.translate(zoneCenter.x, zoneCenter.y+8);
-  ctx.strokeStyle = '#a0673a'; ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-26,-4); ctx.quadraticCurveTo(0,18,26,-4);
-  ctx.stroke();
-  for (let i=-20;i<=20;i+=10) { ctx.beginPath(); ctx.moveTo(i,-3); ctx.lineTo(i*0.7,12); ctx.stroke(); }
-  ctx.beginPath(); ctx.moveTo(-26,-4); ctx.lineTo(26,-4); ctx.stroke();
-  ctx.restore();
-
-  ctx.fillStyle = '#fff0f6';
-  ctx.font = 'bold 20px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(hoverTimer>=SWITCH_THRESHOLD ? '✨ クリック! ✨' : '🌸 排出ゾーン 🌸', zoneCenter.x, zoneCenter.y - releaseRadius - 16);
+/* ---------- 排出 ---------- */
+function inZone() {
+  const dx = cursor.x - zone.x, dy = cursor.y - zone.y;
+  return dx*dx + dy*dy < zone.r * zone.r;
 }
-
-/* ---------- 入力 ---------- */
-function updatePointer(e) {
-  const rect = canvas.getBoundingClientRect();
-  mouseX = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
-  mouseY = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
-}
-canvas.addEventListener('mousemove', updatePointer);
-canvas.addEventListener('touchmove', e => { e.preventDefault(); updatePointer(e); }, {passive:false});
-canvas.addEventListener('mousedown', tryRelease);
-canvas.addEventListener('touchstart', e => { updatePointer(e); tryRelease(e); }, {passive:false});
-
 function tryRelease() {
-  if (gameState !== 'playing') return;
-  const dx = mouseX - zoneCenter.x, dy = mouseY - zoneCenter.y;
-  if (dx*dx+dy*dy < releaseRadius*releaseRadius) explodeZone();
+  if (gameState !== 'playing' || paused) return;
+  if (!inZone()) {
+    showToast('排出ゾーンの中でクリックしてね 🧺');
+    return;
+  }
+  if (collectedCount === 0) {
+    showToast('まずは花びらを集めてね 🌸');
+    return;
+  }
+  explodeZone();
 }
 function explodeZone() {
-  if (collectedCount === 0) return;
-  explosionActive = 35;
-
-  // 吸い込んでいる花びらの2倍の数を算出
-  const newPetalsCount = collectedCount * 2;
-
-  // 1. 吸い込まれていた既存の花びらを削除
-  for (let i = particles.length - 1; i >= 0; i--) {
-    if (particles[i].collected) {
-      particles.splice(i, 1);
-    }
+  const collected = collectedCount;
+  const desired = collected * 2;
+  // 集めた花びらを取り分け、残りをその場で詰める(splice連打なし)
+  const held = [];
+  let write = 0;
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    if (p.collected) held.push(p);
+    else particles[write++] = p;
   }
+  particles.length = write;
 
-  // 2. 吸い込んだ数の2倍の新しい花びらを生成して中心から弾き飛ばす[cite: 1]
-  for (let i = 0; i < newPetalsCount; i++) {
-    const p = new Petal();
+  const capacity = MAX_PETALS - particles.length;
+  const spawnCount = Math.min(desired, capacity);
+  const overflow = desired - spawnCount;
+
+  const speedScale = reducedMotion ? 0.45 : 1;
+  for (let i = 0; i < spawnCount; i++) {
+    let p;
+    if (i < held.length) p = held[i];                 // 集めたオブジェクトを再利用
+    else if (sparePetals.length) p = sparePetals.pop();
+    else p = new Petal();
     p.collected = false;
-    p.x = mouseX;
-    p.y = mouseY;
-    
-    // 全方向に強く拡散させる速度ベクトルを設定
+    p.x = cursor.x;
+    p.y = cursor.y;
     const angle = Math.random() * Math.PI * 2;
-    const speed = Math.random() * 30 + 8;
+    const speed = (480 + Math.random() * 1800) * speedScale; // 元の8〜38px/フレーム相当
     p.vx = Math.cos(angle) * speed;
     p.vy = Math.sin(angle) * speed;
-
+    p.rotation = Math.random() * Math.PI * 2;
     particles.push(p);
   }
+  // 余った集めた分はプールへ(次回再利用)
+  for (let i = spawnCount; i < held.length; i++) sparePetals.push(held[i]);
 
-  // 集めたカウントをリセットしてUIを更新
+  const gained = collected * 5 + overflow * 5;
+  stageScore += gained;
+  releaseCount++;
+  hasReleased = true;
   collectedCount = 0;
-  updateUI();
+  explosionTime = EXPLOSION_TIME;
+  addFloater(zone.x, zone.y + zone.r * 0.55, '+' + gained + '点', '#ffe9f3');
+  if (overflow > 0) {
+    showToast('場の上限' + MAX_PETALS + '枚のため、' + overflow + '枚分はスコアに変換しました ✨');
+  }
+  markUIDirty();
 }
-function trySuck(mx,my) {
-  if (explosionActive > 0 || gameState !== 'playing') return;
-  for (let p of particles) {
-    if (!p.collected) {
-      const dx = mx-p.x, dy = my-p.y;
-      if (dx*dx+dy*dy < 72*72) { p.collected = true; collectedCount++; updateUI(); checkClear(); }
+
+/* ---------- 吸い込み ---------- */
+function trySuck() {
+  if (gameState !== 'playing' || paused || !hasInput || explosionTime > 0) return;
+  const r2 = SUCK_RADIUS * SUCK_RADIUS;
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    if (p.collected) continue;
+    const dx = cursor.x - p.x, dy = cursor.y - p.y;
+    if (dx*dx + dy*dy < r2) {
+      p.collected = true;
+      collectedCount++;
+      stageScore += 10;
+      markUIDirty();
+      if (collectedCount >= goalCount) {
+        // 目標到達フレームで即停止: 余分な集計も落ち葉ペナルティも受けない
+        clearStage();
+        return;
+      }
     }
   }
-  for (let l of leaves) {
-    if (!l.collected) {
-      const dx = mx-l.x, dy = my-l.y;
-      if (dx*dx+dy*dy < 72*72) { l.collected = true; timeLeft = Math.max(0, timeLeft-1); }
+  for (let i = 0; i < leaves.length; i++) {
+    const l = leaves[i];
+    if (l.collected) continue;
+    const dx = cursor.x - l.x, dy = cursor.y - l.y;
+    if (dx*dx + dy*dy < r2) {
+      l.collected = true;
+      timeLeft -= 1;
+      flash = reducedMotion ? 0.35 : 1;
+      addFloater(cursor.x, cursor.y - 34, '-1秒', '#ff8a8a');
+      announce('落ち葉を吸いました。残り時間が1秒減りました。');
+      markUIDirty();
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        markUIDirty();
+        failStage();
+        return;
+      }
     }
   }
 }
 
-function updateUI() {
-  document.getElementById('collected').textContent = collectedCount;
-  document.getElementById('goal').textContent = goalCount;
-  const pct = goalCount ? Math.min(100, (collectedCount/goalCount)*100) : 0;
-  document.getElementById('barFill').style.width = pct+'%';
+/* ---------- UI更新(1フレーム1回に集約) ---------- */
+let uiDirty = true;
+const lastUI = {};
+function markUIDirty() { uiDirty = true; }
+function setText(el, key, value) {
+  if (lastUI[key] !== value) { lastUI[key] = value; el.textContent = value; }
 }
+function displayScore() {
+  return scoreBase + (stageCommitted ? 0 : stageScore);
+}
+function applyUI() {
+  if (!uiDirty) return;
+  uiDirty = false;
+  setText(els.collected, 'collected', String(collectedCount));
+  setText(els.goal, 'goal', String(goalCount));
+  setText(els.stageLabel, 'stage', 'ステージ ' + (stageIndex + 1) + ' / ' + STAGES.length);
+  setText(els.fieldCount, 'field', String(particles.length));
+  setText(els.scoreVal, 'score', String(displayScore()));
+  const ratio = goalCount ? Math.min(1, collectedCount / goalCount) : 0;
+  if (lastUI.ratio !== ratio) {
+    lastUI.ratio = ratio;
+    els.barFill.style.transform = 'scaleX(' + ratio + ')';
+    els.barWrap.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+  }
+  const t = Math.max(0, Math.ceil(timeLeft));
+  setText(els.timerVal, 'timer', String(t));
+  const low = gameState === 'playing' && timeLeft <= 5.5;
+  if (lastUI.low !== low) {
+    lastUI.low = low;
+    els.timerVal.className = low ? 'low' : '';
+  }
+  const showControls = gameState === 'playing' && !paused;
+  if (lastUI.controls !== showControls) {
+    lastUI.controls = showControls;
+    els.controls.className = showControls ? 'show' : '';
+  }
+}
+
+/* ---------- トースト/浮遊テキスト/読み上げ ---------- */
+let toastTimer = null;
+function showToast(msg) {
+  els.toast.textContent = msg;
+  els.toast.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2400);
+}
+function hideToast() {
+  if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+  els.toast.classList.remove('show');
+}
+function addFloater(x, y, text, color) {
+  floaters.push({ x, y, text, color, age: 0 });
+  if (floaters.length > 12) floaters.shift();
+}
+function announce(msg) { els.srLive.textContent = msg; }
 
 /* ---------- ステージ進行 ---------- */
-function loadStage(i) {
+function ensureEntities() {
+  const cfg = STAGES[stageIndex];
+  while (particles.length > cfg.petals) sparePetals.push(particles.pop());
+  while (particles.length < cfg.petals) {
+    particles.push(sparePetals.length ? sparePetals.pop() : new Petal());
+  }
+  for (let i = 0; i < particles.length; i++) particles[i].reset(true);
+  while (leaves.length > cfg.leaves) leaves.pop();
+  while (leaves.length < cfg.leaves) leaves.push(new Leaf());
+  for (let i = 0; i < leaves.length; i++) leaves[i].reset(true);
+}
+function loadStage(i, skipIntro) {
   stageIndex = i;
   const cfg = STAGES[i];
-  particles.length = 0; leaves.length = 0;
-  for (let k=0;k<cfg.petals;k++) particles.push(new Petal());
-  for (let k=0;k<cfg.leaves;k++) leaves.push(new Leaf());
-  goalCount = Math.ceil(cfg.petals*cfg.goalRatio);
+  ensureEntities();
+  goalCount = Math.ceil(cfg.petals * cfg.goalRatio);
   collectedCount = 0;
   timeLeft = cfg.time;
-  document.getElementById('stageLabel').textContent = `ステージ ${i+1} / ${STAGES.length}`;
-  document.getElementById('introTitle').textContent = cfg.label;
-  document.getElementById('introDesc').textContent =
-    `花びら ${cfg.petals}枚のうち ${goalCount}枚を ${cfg.time}秒以内に集めよう`
-    + (cfg.leaves ? `(落ち葉を吸うと-1秒)` : '');
-  updateUI();
-  document.getElementById('timerVal').textContent = timeLeft;
-  showOverlay('introOverlay');
-  gameState = 'intro';
-}
+  stageScore = 0;
+  stageCommitted = false;
+  releaseCount = 0;
+  explosionTime = 0;
+  flash = 0;
+  floaters.length = 0;
+  hasInput = false;
+  paused = false;
+  hideToast();
+  els.timerVal.className = '';
+  lastUI.low = false;
+  lastUI.timer = null;
 
+  els.introTitle.textContent = cfg.label;
+  els.introDesc.textContent =
+    '花びら ' + cfg.petals + '枚のうち ' + goalCount + '枚を一度に集めよう（' + cfg.time + '秒）'
+    + (cfg.leaves ? '。落ち葉は ' + cfg.leaves + '枚まぎれています。' : '。');
+  const best = bestData[i];
+  els.introBest.textContent = best
+    ? '🏆 ベスト: ' + best.score + '点（残り' + Math.ceil(best.timeLeft) + '秒）'
+    : '🏆 ベスト: まだ記録がありません';
+  markUIDirty();
+  if (skipIntro) {
+    hideOverlays();
+    gameState = 'playing';
+  } else {
+    gameState = 'intro';
+    showOverlay('introOverlay');
+    els.introBtn.focus();
+  }
+  markUIDirty();
+}
 function startPlaying() {
   hideOverlays();
   gameState = 'playing';
-  clearInterval(timerHandle);
-  timerHandle = setInterval(() => {
-    if (gameState !== 'playing') return;
-    timeLeft--;
-    const tv = document.getElementById('timerVal');
-    tv.textContent = timeLeft;
-    tv.className = timeLeft <= 5 ? 'low' : '';
-    if (timeLeft <= 0) { timeLeft = 0; tv.textContent = 0; failStage(); }
-  }, 1000);
+  paused = false;
+  canvas.focus();
+  markUIDirty();
 }
-
-function checkClear() {
-  if (gameState === 'playing' && collectedCount >= goalCount) clearStage();
+function rankFor(timeRatio) {
+  if (timeRatio >= 0.4) return 'S';
+  if (timeRatio >= 0.25) return 'A';
+  if (timeRatio >= 0.1) return 'B';
+  return 'C';
 }
 function clearStage() {
+  if (gameState !== 'playing') return;
   gameState = 'clear';
-  clearInterval(timerHandle);
-  const isLast = stageIndex === STAGES.length-1;
-  document.getElementById('clearDesc').textContent = isLast
-    ? '最終幕を見事に集めきりました!'
-    : `花びらを ${collectedCount}枚 集めました。次の幕へ進みましょう。`;
-  document.getElementById('clearBtn').textContent = isLast ? '終幕へ' : 'つぎへ';
+  const cfg = STAGES[stageIndex];
+  const timeBonus = Math.floor(timeLeft) * 50;
+  stageScore += timeBonus;
+  const rank = rankFor(timeLeft / cfg.time);
+  stageResults[stageIndex] = { score: stageScore, rank, timeLeft, releases: releaseCount };
+  scoreBase += stageScore;
+  stageCommitted = true;
+
+  const prevBest = bestData[stageIndex];
+  const isNewBest = !prevBest || stageScore > prevBest.score
+    || (stageScore === prevBest.score && timeLeft > prevBest.timeLeft);
+  if (isNewBest) {
+    bestData[stageIndex] = { score: stageScore, timeLeft };
+    saveBest();
+  }
+
+  els.clearRank.textContent = rank;
+  els.clearGrid.innerHTML =
+    '<span>集めた花びら</span><b>' + collectedCount + '枚</b>'
+    + '<span>のこり時間</span><b>' + Math.ceil(timeLeft) + '秒</b>'
+    + '<span>時間ボーナス</span><b>+' + timeBonus + '点</b>'
+    + '<span>排出回数</span><b>' + releaseCount + '回</b>'
+    + '<span>ステージスコア</span><b>' + stageScore + '点</b>';
+  els.clearBest.textContent = isNewBest ? '🏆 ベスト更新！' : '';
+  els.clearBtn.textContent = stageIndex === STAGES.length - 1 ? '終幕へ' : 'つぎへ';
   showOverlay('clearOverlay');
+  els.clearBtn.focus();
+  announce('ステージクリア。ランク' + rank + '、' + stageScore + '点です。');
+  markUIDirty();
 }
 function failStage() {
+  if (gameState !== 'playing') return;
   gameState = 'over';
-  clearInterval(timerHandle);
-  document.getElementById('overDesc').textContent = `${collectedCount} / ${goalCount} 枚でした。もう一度挑戦しましょう。`;
+  els.overDesc.textContent = collectedCount + ' / ' + goalCount + ' 枚でした。もう一度挑戦しましょう。';
   showOverlay('overOverlay');
+  els.overBtn.focus();
+  announce('時間切れです。' + collectedCount + '枚集めました。');
+  markUIDirty();
+}
+function showFinish() {
+  gameState = 'finish';
+  let rows = '';
+  for (let i = 0; i < STAGES.length; i++) {
+    const r = stageResults[i];
+    rows += '<span>' + STAGES[i].label + '</span><b>'
+      + (r ? r.rank + ' ・ ' + r.score + '点' : '—') + '</b>';
+  }
+  rows += '<span>合計スコア</span><b>' + scoreBase + '点</b>';
+  els.finishGrid.innerHTML = rows;
+  showOverlay('finishOverlay');
+  els.finishBtn.focus();
+  announce('全ステージクリア。合計スコアは' + scoreBase + '点です。');
+  markUIDirty();
+}
+function retryStage() {
+  // スコアはステージ開始時点(scoreBase)に巻き戻る
+  loadStage(stageIndex, true);
+  canvas.focus();
+  announce('ステージをやり直します。');
+}
+function setPaused(on) {
+  if (gameState !== 'playing') return;
+  if (on === paused) return;
+  paused = on;
+  if (paused) {
+    showOverlay('pauseOverlay');
+    els.resumeBtn.focus();
+  } else {
+    hideOverlays();
+    canvas.focus();
+  }
+  markUIDirty();
 }
 
+const OVERLAY_IDS = ['introOverlay','clearOverlay','overOverlay','finishOverlay','pauseOverlay'];
 function showOverlay(id) {
   hideOverlays();
-  document.getElementById(id).classList.add('show');
+  els[id].classList.add('show');
 }
 function hideOverlays() {
-  ['introOverlay','clearOverlay','overOverlay','finishOverlay'].forEach(id => document.getElementById(id).classList.remove('show'));
+  for (const id of OVERLAY_IDS) els[id].classList.remove('show');
 }
 
-document.getElementById('introBtn').addEventListener('click', startPlaying);
-document.getElementById('overBtn').addEventListener('click', () => loadStage(stageIndex));
-document.getElementById('clearBtn').addEventListener('click', () => {
-  if (stageIndex === STAGES.length-1) {
-    hideOverlays();
-    showOverlay('finishOverlay');
-    gameState = 'finish';
-  } else {
-    loadStage(stageIndex+1);
+els.introBtn.addEventListener('click', startPlaying);
+els.overBtn.addEventListener('click', () => loadStage(stageIndex, false));
+els.clearBtn.addEventListener('click', () => {
+  if (stageIndex === STAGES.length - 1) showFinish();
+  else loadStage(stageIndex + 1, false);
+});
+els.finishBtn.addEventListener('click', () => {
+  scoreBase = 0;
+  stageResults = [];
+  hasReleased = false;
+  loadStage(0, false);
+});
+els.pauseBtn.addEventListener('click', () => setPaused(true));
+els.resumeBtn.addEventListener('click', () => setPaused(false));
+els.retryBtn.addEventListener('click', retryStage);
+els.pauseRetryBtn.addEventListener('click', retryStage);
+
+/* ---------- 入力(Pointer Eventsに統一) ---------- */
+function setCursorFromEvent(e) {
+  cursor.x = Math.min(Math.max(e.clientX, 0), w);
+  cursor.y = Math.min(Math.max(e.clientY, 0), h);
+  hasInput = true;
+}
+canvas.addEventListener('pointermove', setCursorFromEvent);
+canvas.addEventListener('pointerdown', e => {
+  setCursorFromEvent(e);
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 無視 */ }
+  if (gameState === 'playing' && !paused && inZone()) tryRelease();
+});
+canvas.addEventListener('pointerup', e => {
+  setCursorFromEvent(e);
+  // 指/ペンでドラッグしてゾーンで離したら排出
+  if (e.pointerType !== 'mouse' && gameState === 'playing' && !paused && inZone()) tryRelease();
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+const keysDown = new Set();
+window.addEventListener('keydown', e => {
+  const code = e.code;
+  const moveCodes = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'];
+  if (moveCodes.indexOf(code) !== -1) {
+    keysDown.add(code);
+    if (gameState === 'playing' && !paused) {
+      hasInput = true;
+      e.preventDefault();
+    }
+    return;
+  }
+  if (code === 'KeyP' || code === 'Escape') {
+    if (gameState === 'playing') { setPaused(!paused); e.preventDefault(); }
+    return;
+  }
+  if (code === 'KeyR') {
+    if (gameState === 'playing' || gameState === 'over') { retryStage(); e.preventDefault(); }
+    return;
+  }
+  if (code === 'Space' || code === 'Enter') {
+    const target = e.target;
+    const onButton = target && target.closest && target.closest('button, a');
+    if (!onButton && gameState === 'playing' && !paused) {
+      hasInput = true;
+      tryRelease();
+      e.preventDefault();
+    }
   }
 });
-document.getElementById('finishBtn').addEventListener('click', () => loadStage(0));
-
-/* ---------- メインループ ---------- */
-function animate() {
-  drawSky();
-  drawZone();
-  windPhase += 0.02;
-  if (explosionActive > 0) explosionActive--;
-
-  const wind = STAGES[stageIndex].wind;
-
-  ctx.fillStyle = 'rgba(255,220,235,0.20)';
-  ctx.beginPath();
-  ctx.arc(mouseX, mouseY, 78, 0, Math.PI*2);
-  ctx.fill();
-
-  for (let l of leaves) { l.update(mouseX,mouseY,wind); l.draw(); }
-  for (let p of particles) { p.update(mouseX,mouseY,wind); p.draw(); }
-
-  trySuck(mouseX, mouseY);
-
-  ctx.strokeStyle = '#ffd3e6';
-  ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(mouseX,mouseY,24,0,Math.PI*2); ctx.stroke();
-  ctx.fillStyle = '#fff0f6';
-  ctx.beginPath(); ctx.arc(mouseX,mouseY,10,0,Math.PI*2); ctx.fill();
-
-  requestAnimationFrame(animate);
+window.addEventListener('keyup', e => keysDown.delete(e.code));
+window.addEventListener('blur', () => keysDown.clear());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && gameState === 'playing' && !paused) setPaused(true);
+});
+function moveCursorByKeys(dt) {
+  if (gameState !== 'playing' || paused || keysDown.size === 0) return;
+  let dx = 0, dy = 0;
+  if (keysDown.has('ArrowLeft') || keysDown.has('KeyA')) dx -= 1;
+  if (keysDown.has('ArrowRight') || keysDown.has('KeyD')) dx += 1;
+  if (keysDown.has('ArrowUp') || keysDown.has('KeyW')) dy -= 1;
+  if (keysDown.has('ArrowDown') || keysDown.has('KeyS')) dy += 1;
+  if (dx === 0 && dy === 0) return;
+  const len = Math.hypot(dx, dy);
+  const speed = 440;
+  cursor.x = Math.min(Math.max(cursor.x + dx / len * speed * dt, 0), w);
+  cursor.y = Math.min(Math.max(cursor.y + dy / len * speed * dt, 0), h);
+  hasInput = true;
 }
 
-loadStage(0);
-animate();
+/* ---------- サイズ/適応品質 ---------- */
+const DPR_CAPS = [1.5, 1.25, 1, 0.75];
+let qualityLevel = 0;
+let frameEma = 16.7;
+let lastQualityChange = 0;
+function effectiveDpr() {
+  return Math.min(window.devicePixelRatio || 1, DPR_CAPS[qualityLevel]);
+}
+function resize(preserveRatio) {
+  const oldW = w, oldH = h;
+  w = window.innerWidth;
+  h = window.innerHeight;
+  dpr = effectiveDpr();
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  zone.r = Math.min(95, Math.max(62, Math.min(w, h) * 0.15));
+  zone.x = w * 0.5;
+  zone.y = Math.min(Math.max(zone.r + 36, h * 0.18), Math.max(zone.r + 36, h * 0.4));
+  // スマホ縦画面では左上のUIパネルと重ならないよう少し下げる
+  if (w < 560 && h > w) zone.y = Math.max(zone.y, Math.min(h * 0.32, 285));
+  if (preserveRatio && oldW > 0 && oldH > 0) {
+    // カーソルは中央に飛ばさず割合を維持
+    cursor.x = cursor.x / oldW * w;
+    cursor.y = cursor.y / oldH * h;
+  } else if (oldW === 0) {
+    cursor.x = w / 2;
+    cursor.y = h / 2;
+  }
+  cursor.x = Math.min(Math.max(cursor.x, 0), w);
+  cursor.y = Math.min(Math.max(cursor.y, 0), h);
+  // 花びら/落ち葉を新画面内にクランプ
+  for (const p of particles) {
+    p.x = Math.min(Math.max(p.x, 8), Math.max(8, w - 8));
+    p.y = Math.min(Math.max(p.y, 6), Math.max(6, h - 6));
+  }
+  for (const l of leaves) {
+    l.x = Math.min(Math.max(l.x, 8), Math.max(8, w - 8));
+    l.y = Math.min(Math.max(l.y, 6), Math.max(6, h - 6));
+  }
+  bakeBackground();
+}
+let resizeQueued = false;
+window.addEventListener('resize', () => {
+  if (resizeQueued) return;
+  resizeQueued = true;
+  requestAnimationFrame(() => { resizeQueued = false; resize(true); });
+});
+function adaptQuality(rawDeltaMs, now) {
+  if (rawDeltaMs > 250) return; // タブ復帰などの大きな間隔は無視
+  frameEma = frameEma * 0.95 + rawDeltaMs * 0.05;
+  if (now - lastQualityChange < 2500) return;
+  if (frameEma > 21 && qualityLevel < DPR_CAPS.length - 1) {
+    qualityLevel++;
+    lastQualityChange = now;
+    resize(true);
+  } else if (frameEma < 11.5 && qualityLevel > 0 && now - lastQualityChange > 6000) {
+    qualityLevel--;
+    lastQualityChange = now;
+    resize(true);
+  }
+}
+
+/* ---------- 描画 ---------- */
+function drawZone() {
+  const canRelease = gameState === 'playing' && !paused && inZone() && collectedCount > 0;
+  const pulse = (!reducedMotion && canRelease) ? 1 + 0.035 * Math.sin(elapsed * 6) : 1;
+  const size = zone.r * 2 * (200 / ZONE_SPRITE_R) * pulse;
+  ctx.drawImage(zoneSprite, zone.x - size / 2, zone.y - size / 2, size, size);
+  // 回る破線リング
+  const rot = reducedMotion ? 0 : elapsed * 0.25;
+  const cos = Math.cos(rot), sin = Math.sin(rot);
+  ctx.setTransform(dpr * cos, dpr * sin, -dpr * sin, dpr * cos, dpr * zone.x, dpr * zone.y);
+  ctx.drawImage(zoneDashSprite, -size / 2, -size / 2, size, size);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  ctx.fillStyle = '#fff0f6';
+  ctx.font = 'bold ' + (zone.r < 75 ? 16 : 20) + 'px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  const label = canRelease ? '✨ クリックで2倍排出 ✨' : '🌸 排出ゾーン 🌸';
+  ctx.fillText(label, zone.x, Math.max(20, zone.y - zone.r - 14));
+}
+function drawTutorialArrow() {
+  if (hasReleased || gameState !== 'playing' || paused) return;
+  if (collectedCount < 5 || inZone()) return;
+  const dx = zone.x - cursor.x, dy = zone.y - cursor.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < zone.r + 40) return;
+  const ux = dx / dist, uy = dy / dist;
+  const bob = reducedMotion ? 0 : Math.sin(elapsed * 5) * 6;
+  const ax = cursor.x + ux * (56 + bob);
+  const ay = cursor.y + uy * (56 + bob);
+  const angle = Math.atan2(uy, ux);
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.rotate(angle);
+  ctx.fillStyle = 'rgba(255,240,246,0.95)';
+  ctx.strokeStyle = 'rgba(224,82,143,0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(20, 0);
+  ctx.lineTo(-6, -13);
+  ctx.lineTo(-1, 0);
+  ctx.lineTo(-6, 13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#fff0f6';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('排出ゾーンへ！', ax, ay - 26);
+}
+function drawEntities() {
+  // 落ち葉
+  for (let i = 0; i < leaves.length; i++) {
+    const l = leaves[i];
+    if (l.collected) continue;
+    const cos = Math.cos(l.rotation), sin = Math.sin(l.rotation);
+    ctx.setTransform(dpr * cos, dpr * sin, -dpr * sin, dpr * cos, dpr * l.x, dpr * l.y);
+    const dw = l.size * 2.4;
+    ctx.drawImage(leafSprite, -dw / 2, -dw / 2, dw, dw);
+  }
+  // 花びら
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    if (p.collected) continue;
+    const cos = Math.cos(p.rotation), sin = Math.sin(p.rotation);
+    ctx.setTransform(dpr * cos, dpr * sin, -dpr * sin, dpr * cos, dpr * p.x, dpr * p.y);
+    ctx.globalAlpha = p.alpha;
+    const dw = p.size * 2.4;
+    ctx.drawImage(petalSprites[p.colorIndex], -dw / 2, -dw / 2, dw, dw);
+  }
+  ctx.globalAlpha = 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function drawCursor() {
+  if (!hasInput && gameState === 'playing') {
+    // 入力前は薄く表示して場所だけ示す
+    ctx.globalAlpha = 0.35;
+  }
+  // 吸い込み範囲
+  ctx.fillStyle = 'rgba(255,220,235,0.20)';
+  ctx.beginPath();
+  ctx.arc(cursor.x, cursor.y, SUCK_RADIUS + 6, 0, Math.PI*2);
+  ctx.fill();
+  // 集めた花びらがカーソルの周りを回る(最大20枚表示)
+  if (collectedCount > 0) {
+    const shown = Math.min(collectedCount, 20);
+    for (let i = 0; i < shown; i++) {
+      const a = (reducedMotion ? 0 : elapsed * 2.2) + i / shown * Math.PI * 2;
+      const orbitR = 34 + (i % 3) * 7;
+      const px = cursor.x + Math.cos(a) * orbitR;
+      const py = cursor.y + Math.sin(a) * orbitR;
+      const dw = 17;
+      ctx.globalAlpha = 0.95;
+      ctx.drawImage(petalSprites[i % petalSprites.length], px - dw / 2, py - dw / 2, dw, dw);
+    }
+    ctx.globalAlpha = 1;
+  }
+  const canRelease = inZone() && collectedCount > 0 && gameState === 'playing';
+  ctx.strokeStyle = canRelease ? '#ffe27a' : '#ffd3e6';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(cursor.x, cursor.y, 24, 0, Math.PI*2); ctx.stroke();
+  ctx.fillStyle = '#fff0f6';
+  ctx.beginPath(); ctx.arc(cursor.x, cursor.y, 10, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function drawFloaters(dt) {
+  if (!floaters.length) return;
+  ctx.font = 'bold 20px sans-serif';
+  ctx.textAlign = 'center';
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i];
+    f.age += dt;
+    if (f.age > 1.1) { floaters.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.max(0, 1 - f.age / 1.1);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y - f.age * 42);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- メインループ ---------- */
+let lastTime = null;
+function animate(now) {
+  requestAnimationFrame(animate);
+  if (lastTime === null) lastTime = now;
+  const rawDeltaMs = now - lastTime;
+  lastTime = now;
+  adaptQuality(rawDeltaMs, now);
+  const dt = Math.min(rawDeltaMs / 1000, 1 / 30); // dt上限
+  if (dt <= 0) return;
+
+  if (!paused) {
+    elapsed += dt;
+    moveCursorByKeys(dt);
+    if (gameState === 'playing') {
+      if (explosionTime > 0) explosionTime -= dt;
+      stepPhysics(dt);
+      trySuck();
+      if (gameState === 'playing') {
+        timeLeft -= dt;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          markUIDirty();
+          failStage();
+        } else {
+          markUIDirty(); // タイマー表示用(テキストは変化時のみ書き換え)
+        }
+      }
+    } else {
+      // イントロ/クリア等の裏では吸引せず、漂うだけ
+      stepPhysics(dt);
+    }
+    if (flash > 0) flash = Math.max(0, flash - dt * 2.2);
+  }
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.drawImage(bgCanvas, 0, 0, w, h);
+  drawZone();
+  drawEntities();
+  if (gameState === 'playing' && !paused) {
+    drawCursor();
+    drawTutorialArrow();
+  }
+  if (flash > 0) {
+    ctx.fillStyle = 'rgba(255,40,60,' + (flash * 0.16).toFixed(3) + ')';
+    ctx.fillRect(0, 0, w, h);
+  }
+  drawFloaters(paused ? 0 : dt);
+  applyUI();
+}
+
+/* ---------- 起動 ---------- */
+resize(false);
+loadStage(0, false);
+requestAnimationFrame(animate);
 </script>
 </body>
 </html>
