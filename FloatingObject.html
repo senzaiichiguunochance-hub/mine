@@ -1,150 +1,1129 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <title>うごめく物体（観賞用）</title>
-    <style>
-        body {
-            background-color: #000;
-            margin: 0;
-            width: 100vw;
-            height: 100vh;
-            overflow: hidden;
-            position: relative;
-        }
-        .sculpture-unit {
-            position: absolute;
-            pointer-events: none;
-            transform-style: preserve-3d;
-            will-change: transform;
-        }
-        svg {
-            overflow: visible;
-        }
-    </style>
-<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>うごめく物体（観賞用）</title>
+<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #010a12;
+    color: #e8f4f8;
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body.ui-hidden, body.ui-hidden canvas { cursor: none; }
+
+  #bg {
+    position: fixed; inset: 0;
+    height: 100dvh;
+    background: radial-gradient(120% 90% at 50% 38%, #07304a 0%, #03202f 45%, #010a12 100%);
+    transition: background 0.8s ease;
+  }
+  #stage {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100dvh;
+    display: block;
+    touch-action: none;
+  }
+  #vignette {
+    position: fixed; inset: 0; height: 100dvh;
+    pointer-events: none;
+    background: radial-gradient(90% 75% at 50% 45%, transparent 55%, rgba(0,0,0,0.55) 100%);
+  }
+
+  /* 元ページと同じ右上のメニューリンク（自動非表示の対象） */
+  #menuLink {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    z-index: 1000;
+    display: inline-flex; align-items: center;
+    min-height: 38px;
+    padding: 6px 14px;
+    font-size: 15px;
+    color: #333;
+    text-decoration: none;
+    background: rgba(255,255,255,0.82);
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  #menuLink:hover { background: rgba(255,255,255,0.95); }
+
+  #panel {
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    transform: translateX(-50%);
+    z-index: 1000;
+    width: max-content;
+    max-width: calc(100vw - 20px);
+    padding: 12px 14px 10px;
+    background: rgba(6, 18, 28, 0.58);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 16px;
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: 0 10px 34px rgba(0,0,0,0.45);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  body.ui-hidden #panel {
+    opacity: 0; pointer-events: none;
+    transform: translateX(-50%) translateY(14px);
+  }
+  body.ui-hidden #menuLink {
+    opacity: 0; pointer-events: none;
+    transform: translateY(-8px);
+  }
+
+  .row {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 8px 10px; justify-content: center;
+  }
+  .row + .row { margin-top: 10px; }
+
+  button, select, input[type="text"] {
+    min-height: 38px;
+    font: inherit; font-size: 14px;
+    color: #e8f4f8;
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+  button:hover, select:hover { background: rgba(255,255,255,0.17); }
+  button:active { background: rgba(255,255,255,0.24); }
+  select { appearance: none; -webkit-appearance: none; padding-right: 26px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23cfe8f2' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 11px center;
+  }
+  select option { color: #fff; background: #10202e; }
+  select option:checked { color: #fff; background: #1d4e79 linear-gradient(#1d4e79, #1d4e79); }
+  input[type="text"] {
+    width: 92px; text-align: center; cursor: text;
+    -webkit-user-select: text; user-select: text;
+  }
+  :focus-visible {
+    outline: 2px solid #7fe3ff; outline-offset: 2px;
+  }
+
+  .field { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: #c4dde8; }
+  .field .val { min-width: 3.2em; font-variant-numeric: tabular-nums; color: #e8f4f8; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 118px; height: 38px; background: transparent; cursor: pointer; margin: 0;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px; background: rgba(255,255,255,0.28);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 20px; height: 20px; margin-top: -8px; border-radius: 50%;
+    background: #aee9ff; border: 2px solid rgba(4,30,44,0.7);
+    box-shadow: 0 0 10px rgba(127,227,255,0.65);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 4px; border-radius: 2px; background: rgba(255,255,255,0.28);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #aee9ff; border: 2px solid rgba(4,30,44,0.7);
+  }
+
+  #seedWrap { font-size: 13px; color: #c4dde8; }
+  #countLabel { font-size: 13px; color: #9fc3d4; font-variant-numeric: tabular-nums; }
+  #hint {
+    margin-top: 8px; text-align: center;
+    font-size: 12px; color: rgba(196,221,232,0.72); letter-spacing: 0.02em;
+  }
+
+  #toast {
+    position: fixed; left: 50%;
+    top: calc(64px + env(safe-area-inset-top, 0px));
+    transform: translateX(-50%) translateY(-8px);
+    z-index: 1001;
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(6,18,28,0.78); border: 1px solid rgba(255,255,255,0.2);
+    font-size: 13px; color: #eaf7fc;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    white-space: nowrap; max-width: calc(100vw - 24px);
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 640px) {
+    #panel { width: calc(100vw - 16px); padding: 10px 10px 8px; }
+    button, select, input[type="text"] { font-size: 13.5px; padding: 6px 11px; }
+    input[type="text"] { width: 106px; padding: 6px 6px; }
+    .field { flex: 1 1 140px; justify-content: center; }
+    input[type="range"] { flex: 1; width: auto; min-width: 70px; }
+    #hint .keys { display: none; }
+    #menuLink { font-size: 14px; min-height: 36px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #panel, #menuLink, #toast, #bg { transition: none; }
+  }
+</style>
 </head>
 <body>
-<a href="menu.html" style="position: absolute; top: 20px; right: 20px; font-size: 16px; color: #333; text-decoration: none; background: rgba(255,255,255,0.8); padding: 5px 10px; border-radius: 4px; z-index: 1000;">メニューに戻る</a>
+<div id="bg" aria-hidden="true"></div>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div id="vignette" aria-hidden="true"></div>
+
+<a id="menuLink" href="menu.html">メニューに戻る</a>
+
+<div id="panel" role="group" aria-label="観賞モードの操作">
+  <div class="row">
+    <button id="btnPause" type="button" aria-pressed="false">一時停止</button>
+    <button id="btnRegen" type="button">再生成</button>
+    <button id="btnFull" type="button">全画面</button>
+    <button id="btnPng" type="button">PNG保存</button>
+    <button id="btnCopy" type="button" title="seedとテーマを含むこの画面のリンクをコピー">リンクコピー</button>
+  </div>
+  <div class="row">
+    <label class="field" for="themeSelect">テーマ
+      <select id="themeSelect" aria-label="テーマ">
+        <option value="deepsea">深海</option>
+        <option value="cosmos">宇宙</option>
+        <option value="firefly">蛍</option>
+        <option value="sakura">桜</option>
+        <option value="kaleido">万華鏡</option>
+      </select>
+    </label>
+    <label class="field" for="speedRange">速度
+      <input id="speedRange" type="range" min="0.2" max="2" step="0.05" value="1" aria-label="速度" />
+      <span class="val" id="speedVal">1.00×</span>
+    </label>
+    <label class="field" for="densityRange">密度
+      <input id="densityRange" type="range" min="0.5" max="1.8" step="0.05" value="1" aria-label="密度" />
+      <span class="val" id="densityVal">1.00×</span>
+    </label>
+    <span id="seedWrap">
+      <label for="seedInput">seed</label>
+      <input id="seedInput" type="text" inputmode="numeric" autocomplete="off"
+             aria-label="seed（Enterでその画面を再現）" title="seedを入力してEnterで再現" />
+    </span>
+    <span id="countLabel" aria-live="off"></span>
+  </div>
+  <div id="hint">画面をクリック／タップで波紋、近づけると水流に押されます<span class="keys">　·　Space 一時停止 / R 再生成 / F 全画面</span></div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-    const numSculptures = Math.floor(Math.random() * 21) + 10; // 10-30個
-    const bodyWidth = window.innerWidth;
-    const bodyHeight = window.innerHeight;
+"use strict";
+/* うごめく物体（観賞用）第2版
+   Canvas 2D + 単一 requestAnimationFrame。外部ライブラリなし。
+   seed と theme を URL パラメータに反映し、同じ画面を再現できる。 */
 
-    for (let i = 0; i < numSculptures; i++) {
-        createUnit(i);
+var canvas = document.getElementById("stage");
+var ctx = canvas.getContext("2d");
+var bgEl = document.getElementById("bg");
+var panel = document.getElementById("panel");
+var menuLink = document.getElementById("menuLink");
+var btnPause = document.getElementById("btnPause");
+var btnRegen = document.getElementById("btnRegen");
+var btnFull = document.getElementById("btnFull");
+var btnPng = document.getElementById("btnPng");
+var btnCopy = document.getElementById("btnCopy");
+var themeSelect = document.getElementById("themeSelect");
+var speedRange = document.getElementById("speedRange");
+var speedVal = document.getElementById("speedVal");
+var densityRange = document.getElementById("densityRange");
+var densityVal = document.getElementById("densityVal");
+var seedInput = document.getElementById("seedInput");
+var countLabel = document.getElementById("countLabel");
+var toast = document.getElementById("toast");
+
+/* ---------- テーマ定義 ---------- */
+var THEMES = {
+  deepsea: {
+    label: "深海",
+    bg: ["#07304a", "#03202f", "#010a12"],
+    hues: [168, 185, 200, 215, 152],
+    sat: [68, 92],
+    particle: "plankton",
+    particleColor: "190, 235, 255"
+  },
+  cosmos: {
+    label: "宇宙",
+    bg: ["#1b0f3d", "#0b0620", "#03020c"],
+    hues: [258, 276, 296, 222, 190],
+    sat: [62, 88],
+    particle: "star",
+    particleColor: "225, 225, 255"
+  },
+  firefly: {
+    label: "蛍",
+    bg: ["#12300f", "#071a08", "#020a03"],
+    hues: [78, 96, 54, 118, 42],
+    sat: [68, 92],
+    particle: "firefly",
+    particleColor: "220, 255, 150"
+  },
+  sakura: {
+    label: "桜",
+    bg: ["#38142c", "#1d0a1a", "#0c040e"],
+    hues: [330, 346, 314, 356, 298],
+    sat: [58, 82],
+    particle: "petal",
+    particleColor: "255, 205, 225"
+  },
+  kaleido: {
+    label: "万華鏡",
+    bg: ["#160a33", "#0a0618", "#04030a"],
+    hues: null, /* 全色相 */
+    sat: [72, 95],
+    particle: "sparkle",
+    particleColor: "255, 240, 200"
+  }
+};
+
+/* ---------- 状態 ---------- */
+var W = 0, H = 0;                 /* CSSピクセルでの画面サイズ */
+var renderScale = 1;              /* 適応品質による解像度係数 */
+var particleFraction = 1;
+var creatures = [];
+var particles = [];
+var ripples = [];
+var nextIndex = 0;
+var seed = 1;
+var themeKey = "deepsea";
+var speed = 1;
+var density = 1;
+var paused = false;
+var tAnim = 0;                    /* 経過時間を積算（タブ復帰で跳ばない） */
+var needsDraw = true;
+var pointer = { x: -9999, y: -9999, vx: 0, vy: 0, down: false, lastRipple: 0, active: false };
+
+/* ---------- ユーティリティ ---------- */
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function modPos(v, n) { return ((v % n) + n) % n; }   /* 負数対応の剰余 */
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function store(key, value) {
+  try { localStorage.setItem("ugomeku." + key, String(value)); } catch (e) { /* 保存不可でも続行 */ }
+}
+function recall(key) {
+  try { return localStorage.getItem("ugomeku." + key); } catch (e) { return null; }
+}
+
+var toastTimer = 0;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2400);
+}
+
+/* ---------- 個体生成（seed + index で決定的） ---------- */
+function sizeScale() { return clamp(Math.min(W, H) / 820, 0.52, 1.18); }
+
+function createCreature(index) {
+  var rng = mulberry32((seed ^ Math.imul(index + 1, 0x9E3779B1)) >>> 0);
+  var z = Math.pow(rng(), 0.85);                    /* 奥行き 0(奥)〜1(手前) */
+  var radius = lerp(46, 152, Math.pow(z, 1.15)) * (0.82 + rng() * 0.36);
+  var armCount = 6 + Math.floor(rng() * 8);          /* 6〜13本 */
+  var arms = [];
+  for (var i = 0; i < armCount; i++) {
+    arms.push({
+      baseAngle: (i / armCount) * Math.PI * 2 + (rng() - 0.5) * 0.22,
+      lenF: 0.72 + rng() * 0.46,                     /* 腕ごとの長さ */
+      widF: 0.75 + rng() * 0.55,                     /* 腕ごとの太さ */
+      phase: rng() * Math.PI * 2,                    /* 腕ごとの位相（全腕同期を避ける） */
+      hueOff: (rng() - 0.5) * 30,                    /* 腕ごとの色相ずれ */
+      curl: (rng() - 0.5) * 1.5,                     /* 巻き方向・量 */
+      bands: 5 + Math.floor(rng() * 6),              /* 節の横帯 5〜10 */
+      pts: []                                        /* 描画用に再利用 */
+    });
+  }
+  var rareRoll = rng();
+  var rare = rareRoll < 0.015 ? "gold" : (rareRoll < 0.03 ? "rainbow" : null);
+  return {
+    index: index,
+    x: rng() * Math.max(W, 1),
+    y: rng() * Math.max(H, 1),
+    z: z,
+    radius: radius,
+    arms: arms,
+    huePick: rng(),
+    hueJitter: (rng() - 0.5) * 22,
+    satPick: rng(),
+    rare: rare,
+    angle: rng() * Math.PI * 2,
+    rotSpeed: (rng() < 0.5 ? -1 : 1) * (0.035 + rng() * 0.09) * (0.55 + z * 0.8),
+    heading: rng() * Math.PI * 2,
+    turnRate: (rng() - 0.5) * 0.05,
+    driftSpeed: (3.5 + rng() * 7) * (0.45 + z * 0.95),
+    ivx: 0, ivy: 0,                                  /* 水流・波紋による速度 */
+    breathPhase: rng() * Math.PI * 2,
+    breathSpeed: 0.55 + rng() * 0.6,
+    waveSpeed: 1.15 + rng() * 0.9,
+    wanderPhaseX: rng() * Math.PI * 2,
+    wanderPhaseY: rng() * Math.PI * 2,
+    wanderAmp: (14 + rng() * 26) * (0.4 + z * 0.8),
+    coreF: 0.16 + rng() * 0.1,
+    swirlDir: rng() < 0.5 ? -1 : 1
+  };
+}
+
+function targetCount() {
+  var base = clamp(Math.round((W * H) / 75000), 9, 24);
+  return clamp(Math.round(base * density), 5, 34);
+}
+
+function adjustCount() {
+  var target = targetCount();
+  while (creatures.length < target) {
+    creatures.push(createCreature(nextIndex));
+    nextIndex++;
+  }
+  while (creatures.length > target) creatures.pop();
+  updateCountLabel();
+  needsDraw = true;
+}
+
+function updateCountLabel() {
+  var rare = creatures.some(function (c) { return c.rare; });
+  countLabel.textContent = creatures.length + "体" + (rare ? " · レア個体あり" : "");
+}
+
+/* ---------- 微粒子 ---------- */
+function createParticles() {
+  var rng = mulberry32((seed ^ 0x51AB3) >>> 0);
+  var count = clamp(Math.round((W * H) / 11000), 36, 150);
+  particles = [];
+  for (var i = 0; i < count; i++) {
+    particles.push({
+      x: rng() * Math.max(W, 1),
+      y: rng() * Math.max(H, 1),
+      z: rng(),
+      size: 0.7 + rng() * 2.1,
+      phase: rng() * Math.PI * 2,
+      speed: 0.5 + rng() * 1,
+      rot: rng() * Math.PI * 2,
+      rotSpeed: (rng() - 0.5) * 1.6,
+      front: rng() < 0.28
+    });
+  }
+}
+
+function updateParticles(dt) {
+  var kind = THEMES[themeKey].particle;
+  for (var i = 0; i < particles.length; i++) {
+    var p = particles[i];
+    var s = p.speed * (0.35 + p.z * 0.85);
+    if (kind === "plankton") {
+      p.y -= 7 * s * dt;
+      p.x += Math.sin(tAnim * 0.5 + p.phase) * 6 * dt;
+    } else if (kind === "star") {
+      p.x -= 1.6 * s * dt;
+      p.y += 0.5 * s * dt;
+    } else if (kind === "firefly") {
+      p.x += Math.sin(tAnim * 0.7 * p.speed + p.phase) * 16 * dt;
+      p.y += Math.cos(tAnim * 0.55 * p.speed + p.phase * 1.7) * 12 * dt;
+    } else if (kind === "petal") {
+      p.y += (16 + 22 * p.z) * s * dt;
+      p.x += Math.sin(tAnim * 0.9 + p.phase) * 22 * dt - 4 * dt;
+      p.rot += p.rotSpeed * dt;
+    } else { /* sparkle */
+      p.y -= 4 * s * dt;
+      p.x += Math.sin(tAnim * 0.6 + p.phase) * 8 * dt;
+      p.rot += p.rotSpeed * dt;
     }
+    p.x = modPos(p.x + 12, W + 24) - 12;
+    p.y = modPos(p.y + 12, H + 24) - 12;
+  }
+}
 
-    function createUnit(seed) {
-        const unit = document.createElement('div');
-        unit.className = 'sculpture-unit';
-        
-        const scale = 0.8 + Math.random() * 2.2; // 0.8〜3倍
-        const baseSize = 150; 
-        const actualSize = baseSize * scale;
-        
-        unit.style.width = `${actualSize}px`;
-        unit.style.height = `${actualSize}px`;
-        unit.style.zIndex = Math.floor(scale * 10); // 大きいものを手前に
-
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        svg.setAttribute("viewBox", "0 0 400 400");
-        unit.appendChild(svg);
-        document.body.appendChild(unit);
-
-        // 色の設定
-        const baseHue = Math.random() * 360;
-        const color1 = `hsl(${baseHue}, 75%, 50%)`;
-        const strokeColor = `hsl(${baseHue}, 80%, 10%)`;
-
-        const mainG = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        mainG.setAttribute("transform", "translate(200, 200)");
-        svg.appendChild(mainG);
-
-        // 腕と節の生成
-        const numArms = 6 + (Math.floor(Math.random() * 8));
-        const segmentsPerArm = 5 + (Math.floor(Math.random() * 6));
-        const arms = [];
-
-        for (let i = 0; i < numArms; i++) {
-            const segments = [];
-            const armG = document.createElementNS("http://www.w3.org/2000/svg", "g");
-            mainG.appendChild(armG);
-            for (let j = 0; j < segmentsPerArm; j++) {
-                const seg = document.createElementNS("http://www.w3.org/2000/svg", "path");
-                seg.setAttribute("fill", color1);
-                seg.setAttribute("stroke", strokeColor);
-                seg.setAttribute("stroke-width", "0.4");
-                armG.appendChild(seg);
-                segments.push(seg);
-            }
-            arms.push({ group: armG, segments, baseAngle: (i / numArms) * Math.PI * 2 });
-        }
-
-        // 浮遊用パラメータ
-        let driftX = Math.random() * bodyWidth;
-        let driftY = Math.random() * bodyHeight;
-        const driftSeedX = Math.random() * 100;
-        const driftSeedY = Math.random() * 100;
-        const driftSpeed = 0.0001 + Math.random() * 0.0001;
-
-        // アニメーション用パラメータ
-        const startTimeOffset = Math.random() * 20000;
-        const animSpeed = 0.0008 + Math.random() * 0.0008;
-
-        function update() {
-            const now = Date.now();
-            const time = (now + startTimeOffset) * animSpeed;
-            const driftTime = now * driftSpeed;
-
-            // --- 座標の「ゆらゆら」計算 ---
-            // 複数のサイン波を合成して、予測不能な浮遊感を出す
-            const offsetX = Math.sin(driftTime + driftSeedX) * 150 + Math.cos(driftTime * 0.5 + driftSeedX) * 100;
-            const offsetY = Math.cos(driftTime * 0.8 + driftSeedY) * 150 + Math.sin(driftTime * 0.3 + driftSeedY) * 100;
-            
-            // 基準位置からの移動
-            const currentX = (driftX + offsetX) % (bodyWidth + actualSize) - (actualSize/2);
-            const currentY = (driftY + offsetY) % (bodyHeight + actualSize) - (actualSize/2);
-
-            unit.style.transform = `translate(${currentX}px, ${currentY}px)`;
-
-            // --- ウネウネアニメーション ---
-            const breathing = 0.85 + Math.sin(time * 0.7) * 0.15;
-
-            arms.forEach((arm, i) => {
-                let prevX = 0; let prevY = 0;
-                arm.segments.forEach((seg, j) => {
-                    const zFactor = Math.sin(time * 2.2 + j * 0.8 + i * 0.4);
-                    const currentScale = 1 + (zFactor * 0.35);
-                    const angleOffset = Math.cos(time * 1.1 + j * 0.5) * 0.6 * (j / segmentsPerArm);
-                    const angle = arm.baseAngle + angleOffset;
-                    
-                    const segLen = (14 + j * 3) * breathing;
-                    const nextX = prevX + Math.cos(angle) * segLen;
-                    const nextY = prevY + Math.sin(angle) * segLen;
-
-                    const thickness = (segmentsPerArm - j) * 3.2 + 1.2;
-                    const tx = Math.cos(angle + Math.PI/2) * thickness * currentScale;
-                    const ty = Math.sin(angle + Math.PI/2) * thickness * currentScale;
-
-                    const d = `M ${prevX + tx} ${prevY + ty} L ${nextX + tx*0.6} ${nextY + ty*0.6} A ${thickness} ${thickness} 0 0 1 ${nextX - tx*0.6} ${nextY - ty*0.6} L ${prevX - tx} ${prevY - ty} Z`;
-                    seg.setAttribute("d", d);
-
-                    const brightness = 40 + (zFactor * 30) + (j * 3);
-                    seg.style.fill = `hsl(${baseHue}, 65%, ${brightness}%)`;
-                    seg.style.opacity = 0.4 + (zFactor + 1) * 0.3;
-
-                    prevX = nextX; prevY = nextY;
-                });
-            });
-
-            mainG.setAttribute("transform", `translate(200, 200) rotate(${time * 10})`);
-            requestAnimationFrame(update);
-        }
-        update();
+function drawParticles(front) {
+  var theme = THEMES[themeKey];
+  var kind = theme.particle;
+  var limit = Math.floor(particles.length * particleFraction);
+  for (var i = 0; i < limit; i++) {
+    var p = particles[i];
+    if (p.front !== front) continue;
+    var tw = 0.5 + 0.5 * Math.sin(tAnim * (1.2 + p.speed) + p.phase);
+    var alpha, r;
+    if (kind === "plankton") {
+      alpha = (0.10 + 0.30 * tw) * (0.4 + p.z * 0.6);
+      r = p.size * (0.6 + p.z * 0.7);
+      ctx.fillStyle = "rgba(" + theme.particleColor + "," + alpha.toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+    } else if (kind === "star") {
+      alpha = (0.25 + 0.65 * tw) * (0.35 + p.z * 0.65);
+      r = p.size * 0.75;
+      ctx.fillStyle = "rgba(" + theme.particleColor + "," + alpha.toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+      if (p.size > 2.2 && tw > 0.75) {           /* 大きな星だけ十字のきらめき */
+        var L = 7 * tw;
+        ctx.strokeStyle = "rgba(" + theme.particleColor + "," + (alpha * 0.55).toFixed(3) + ")";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(p.x - L, p.y); ctx.lineTo(p.x + L, p.y);
+        ctx.moveTo(p.x, p.y - L); ctx.lineTo(p.x, p.y + L);
+        ctx.stroke();
+      }
+    } else if (kind === "firefly") {
+      var pulse = Math.pow(0.5 + 0.5 * Math.sin(tAnim * 1.6 * p.speed + p.phase), 3);
+      alpha = 0.06 + 0.75 * pulse;
+      r = p.size * 1.15;
+      var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 4.2);
+      g.addColorStop(0, "rgba(" + theme.particleColor + "," + alpha.toFixed(3) + ")");
+      g.addColorStop(1, "rgba(" + theme.particleColor + ",0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * 4.2, 0, Math.PI * 2); ctx.fill();
+    } else if (kind === "petal") {
+      alpha = (0.28 + 0.4 * p.z);
+      r = 3 + p.size * 2.4;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = "rgba(" + theme.particleColor + "," + alpha.toFixed(3) + ")";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r, r * 0.58, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else { /* sparkle: 4方向の星形 */
+      alpha = 0.15 + 0.7 * Math.pow(tw, 2);
+      r = 2.5 + p.size * 2.6;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = "rgba(" + theme.particleColor + "," + alpha.toFixed(3) + ")";
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.quadraticCurveTo(0, 0, 0, r);
+      ctx.quadraticCurveTo(0, 0, -r, 0);
+      ctx.quadraticCurveTo(0, 0, 0, -r);
+      ctx.fill();
+      ctx.restore();
     }
+  }
+}
+
+/* ---------- 色 ---------- */
+function creatureHue(c) {
+  if (c.rare === "gold") return 46;
+  if (c.rare === "rainbow") return modPos(tAnim * 36 + c.huePick * 360, 360);
+  var theme = THEMES[themeKey];
+  if (!theme.hues) return modPos(c.huePick * 360 + c.hueJitter, 360);
+  var idx = Math.min(theme.hues.length - 1, Math.floor(c.huePick * theme.hues.length));
+  return modPos(theme.hues[idx] + c.hueJitter, 360);
+}
+function creatureSat(c) {
+  if (c.rare === "gold") return 92;
+  if (c.rare === "rainbow") return 88;
+  var theme = THEMES[themeKey];
+  var sat = lerp(theme.sat[0], theme.sat[1], c.satPick);
+  return sat * (0.62 + c.z * 0.38);               /* 奥の個体は彩度を落とす */
+}
+
+/* ---------- 個体の更新 ---------- */
+function updateCreature(c, dt) {
+  /* ゆっくり向きを変えながら漂う */
+  c.heading += Math.sin(tAnim * 0.11 + c.wanderPhaseX) * c.turnRate * dt * 8;
+  c.x += (Math.cos(c.heading) * c.driftSpeed + c.ivx) * dt;
+  c.y += (Math.sin(c.heading) * c.driftSpeed + c.ivy) * dt;
+
+  /* 水流の減衰 */
+  var decay = Math.exp(-dt * 1.5);
+  c.ivx *= decay; c.ivy *= decay;
+
+  /* ポインター接近: 押しのけ + 渦 + ポインターの動きに引きずられる */
+  if (pointer.active) {
+    var dx = c.x - pointer.x, dy = c.y - pointer.y;
+    var dist = Math.hypot(dx, dy);
+    var reach = 210;
+    if (dist > 0.001 && dist < reach) {
+      var f = Math.pow(1 - dist / reach, 2);
+      var nx = dx / dist, ny = dy / dist;
+      var push = 150 * f * (0.5 + c.z * 0.7);
+      var swirl = 85 * f * c.swirlDir * (0.5 + c.z * 0.7);
+      c.ivx += (nx * push + (-ny) * swirl + pointer.vx * 0.55 * f) * dt;
+      c.ivy += (ny * push + nx * swirl + pointer.vy * 0.55 * f) * dt;
+      var mag = Math.hypot(c.ivx, c.ivy);
+      if (mag > 280) { c.ivx *= 280 / mag; c.ivy *= 280 / mag; }
+    }
+  }
+
+  /* 回転（個体ごとに方向・速度が違う。角度は360度で丸める） */
+  c.angle = modPos(c.angle + c.rotSpeed * dt, Math.PI * 2);
+
+  /* 画面端を滑らかに回り込む（完全に外へ出てから反対側へ） */
+  var m = c.radius * sizeScale() * 1.25 + 10;
+  c.x = modPos(c.x + m, W + m * 2) - m;
+  c.y = modPos(c.y + m, H + m * 2) - m;
+}
+
+function renderPos(c) {
+  return {
+    x: c.x + Math.sin(tAnim * 0.32 + c.wanderPhaseX) * c.wanderAmp,
+    y: c.y + Math.cos(tAnim * 0.27 + c.wanderPhaseY) * c.wanderAmp * 0.8
+  };
+}
+
+/* ---------- 個体の描画 ---------- */
+function drawCreature(c) {
+  var pos = renderPos(c);
+  var scale = sizeScale();
+  var radius = c.radius * scale;
+  /* 画面外なら描かない */
+  if (pos.x < -radius * 1.4 || pos.x > W + radius * 1.4 ||
+      pos.y < -radius * 1.4 || pos.y > H + radius * 1.4) return;
+
+  var hue = creatureHue(c);
+  var sat = creatureSat(c);
+  var alpha = 0.34 + c.z * 0.52;                  /* 奥は半透明、手前は濃く */
+  var lightBase = 27 + c.z * 20;                  /* 明度は消失/白飛びしない範囲 */
+  var breathing = 0.9 + Math.sin(tAnim * c.breathSpeed + c.breathPhase) * 0.1;
+  var steps = c.z > 0.45 ? 16 : 11;
+  if (renderScale < 0.75) steps = Math.max(8, steps - 4);
+  /* 水流で流されると腕が後ろへしなる */
+  var lagX = clamp(-c.ivx * 0.10, -26, 26);
+  var lagY = clamp(-c.ivy * 0.10, -26, 26);
+
+  /* 発光する核のハロー */
+  var coreR = radius * c.coreF * breathing;
+  ctx.globalCompositeOperation = "lighter";
+  var halo = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, radius * 0.62);
+  halo.addColorStop(0, "hsla(" + hue.toFixed(1) + "," + sat.toFixed(0) + "%,62%," + (0.20 * alpha + 0.05).toFixed(3) + ")");
+  halo.addColorStop(1, "hsla(" + hue.toFixed(1) + "," + sat.toFixed(0) + "%,55%,0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(pos.x, pos.y, radius * 0.62, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+
+  for (var a = 0; a < c.arms.length; a++) {
+    var arm = c.arms[a];
+    var armHue = modPos(hue + arm.hueOff, 360);
+    var armLen = radius * arm.lenF * breathing;
+    var maxW = radius * 0.155 * arm.widF;
+    var pts = arm.pts;
+    pts.length = 0;
+
+    /* 背骨の点列（滑らかなテーパー付き曲線） */
+    var px = pos.x, py = pos.y;
+    for (var sIdx = 0; sIdx <= steps; sIdx++) {
+      var s = sIdx / steps;
+      if (sIdx > 0) {
+        var wave = Math.sin(tAnim * c.waveSpeed + arm.phase + s * 3.4);
+        var ang = c.angle + arm.baseAngle
+          + arm.curl * 0.55 * s * s
+          + wave * 0.42 * Math.pow(s, 1.35);
+        var segLen = armLen / steps;
+        px += Math.cos(ang) * segLen + lagX * (s * s) / steps * 2.2;
+        py += Math.sin(ang) * segLen + lagY * (s * s) / steps * 2.2;
+      }
+      var widthProfile = Math.pow(1 - s, 0.72) * (0.42 + 0.58 * Math.sin(Math.min(s * 1.25, 1) * Math.PI * 0.62));
+      var wHalf = Math.max(maxW * widthProfile, 0.6);
+      /* 接線方向は次の点が要るので、まず中心と幅だけ保存 */
+      pts.push({ x: px, y: py, w: wHalf, s: s });
+    }
+    /* 輪郭（左側→右側） */
+    var left = [], right = [];
+    for (var i = 0; i < pts.length; i++) {
+      var p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(pts.length - 1, i + 1)];
+      var tx = p1.x - p0.x, ty = p1.y - p0.y;
+      var tl = Math.hypot(tx, ty) || 1;
+      var nx = -ty / tl, ny = tx / tl;
+      left.push({ x: pts[i].x + nx * pts[i].w, y: pts[i].y + ny * pts[i].w });
+      right.push({ x: pts[i].x - nx * pts[i].w, y: pts[i].y - ny * pts[i].w });
+    }
+    var waveLight = Math.sin(tAnim * c.waveSpeed * 0.9 + arm.phase) * 6;
+    var light = clamp(lightBase + waveLight, 24, 56);
+    ctx.beginPath();
+    ctx.moveTo(left[0].x, left[0].y);
+    for (var li = 1; li < left.length; li++) ctx.lineTo(left[li].x, left[li].y);
+    for (var ri = right.length - 1; ri >= 0; ri--) ctx.lineTo(right[ri].x, right[ri].y);
+    ctx.closePath();
+    ctx.fillStyle = "hsla(" + armHue.toFixed(1) + "," + sat.toFixed(0) + "%," + light.toFixed(1) + "%," + alpha.toFixed(3) + ")";
+    ctx.fill();
+
+    /* 背骨のハイライト */
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (var bi = 1; bi < pts.length; bi++) ctx.lineTo(pts[bi].x, pts[bi].y);
+    ctx.strokeStyle = "hsla(" + armHue.toFixed(1) + "," + Math.min(sat + 8, 100).toFixed(0) + "%," +
+      clamp(light + 24, 40, 74).toFixed(1) + "%," + (alpha * 0.34).toFixed(3) + ")";
+    ctx.lineWidth = Math.max(maxW * 0.42, 1);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.stroke();
+
+    /* 元の節感を横帯として残す（手前の個体のみ・1パスで描く） */
+    if (c.z > 0.4) {
+      ctx.beginPath();
+      for (var b = 1; b < arm.bands; b++) {
+        var bs = b / arm.bands;
+        var idx = Math.round(bs * steps);
+        ctx.moveTo(left[idx].x, left[idx].y);
+        ctx.lineTo(right[idx].x, right[idx].y);
+      }
+      ctx.strokeStyle = "hsla(" + armHue.toFixed(1) + "," + sat.toFixed(0) + "%," +
+        clamp(light - 15, 12, 40).toFixed(1) + "%," + (alpha * 0.5).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(radius * 0.016, 1);
+      ctx.stroke();
+    }
+  }
+
+  /* 核とハイライト */
+  var core = ctx.createRadialGradient(
+    pos.x - coreR * 0.35, pos.y - coreR * 0.35, coreR * 0.1,
+    pos.x, pos.y, coreR);
+  core.addColorStop(0, "hsla(" + hue.toFixed(1) + "," + Math.min(sat, 85).toFixed(0) + "%,82%," + (0.55 + alpha * 0.45).toFixed(3) + ")");
+  core.addColorStop(0.55, "hsla(" + hue.toFixed(1) + "," + sat.toFixed(0) + "%,58%," + (0.4 + alpha * 0.5).toFixed(3) + ")");
+  core.addColorStop(1, "hsla(" + hue.toFixed(1) + "," + sat.toFixed(0) + "%,38%," + (alpha * 0.75).toFixed(3) + ")");
+  ctx.fillStyle = core;
+  ctx.beginPath(); ctx.arc(pos.x, pos.y, coreR, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "rgba(255,255,255," + (0.35 + c.z * 0.4).toFixed(3) + ")";
+  ctx.beginPath();
+  ctx.arc(pos.x - coreR * 0.34, pos.y - coreR * 0.38, Math.max(coreR * 0.2, 1.2), 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/* ---------- 波紋 ---------- */
+function addRipple(x, y, strength) {
+  ripples.push({ x: x, y: y, r: 6, maxR: 190 * strength, alpha: 0.55, speed: 260 * strength });
+  if (ripples.length > 14) ripples.shift();
+  /* 近くの個体を反発させる */
+  for (var i = 0; i < creatures.length; i++) {
+    var c = creatures[i];
+    var dx = c.x - x, dy = c.y - y;
+    var dist = Math.hypot(dx, dy);
+    var reach = 310 * strength;
+    if (dist > 0.001 && dist < reach) {
+      var f = Math.pow(1 - dist / reach, 1.4);
+      var power = 330 * strength * f * (0.55 + c.z * 0.65);
+      c.ivx += (dx / dist) * power + (-dy / dist) * power * 0.28 * c.swirlDir;
+      c.ivy += (dy / dist) * power + (dx / dist) * power * 0.28 * c.swirlDir;
+    }
+  }
+  needsDraw = true;
+}
+
+function updateRipples(dt) {
+  for (var i = ripples.length - 1; i >= 0; i--) {
+    var r = ripples[i];
+    r.r += r.speed * dt;
+    r.alpha = 0.55 * Math.max(0, 1 - r.r / r.maxR);
+    if (r.r >= r.maxR) ripples.splice(i, 1);
+  }
+}
+
+function drawRipples() {
+  for (var i = 0; i < ripples.length; i++) {
+    var r = ripples[i];
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(190,235,255," + r.alpha.toFixed(3) + ")";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.r * 0.72, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(190,235,255," + (r.alpha * 0.5).toFixed(3) + ")";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+}
+
+/* ---------- 描画 ---------- */
+function draw() {
+  ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  drawParticles(false);
+  var sorted = creatures.slice().sort(function (a, b) { return a.z - b.z; });
+  for (var i = 0; i < sorted.length; i++) drawCreature(sorted[i]);
+  drawParticles(true);
+  drawRipples();
+  needsDraw = false;
+}
+
+/* ---------- サイズ・適応品質 ---------- */
+function applyCanvasSize() {
+  var dpr = Math.min(window.devicePixelRatio || 1, 2) * renderScale;
+  canvas.width = Math.max(1, Math.round(W * dpr));
+  canvas.height = Math.max(1, Math.round(H * dpr));
+  needsDraw = true;
+}
+
+function resize() {
+  var newW = window.innerWidth;
+  var newH = window.innerHeight;
+  if (W > 0 && H > 0 && (newW !== W || newH !== H)) {
+    /* 位置を比例換算して配置を保つ */
+    var sx = newW / W, sy = newH / H;
+    creatures.forEach(function (c) { c.x *= sx; c.y *= sy; });
+    particles.forEach(function (p) { p.x *= sx; p.y *= sy; });
+    ripples.forEach(function (r) { r.x *= sx; r.y *= sy; });
+  }
+  W = newW; H = newH;
+  applyCanvasSize();
+  adjustCount();
+}
+
+var frameEma = 16, framesSinceCheck = 0;
+function adaptQuality(dtMs) {
+  frameEma = frameEma * 0.92 + dtMs * 0.08;
+  framesSinceCheck++;
+  if (framesSinceCheck < 90) return;
+  framesSinceCheck = 0;
+  if (frameEma > 23 && renderScale > 0.55) {
+    renderScale = Math.max(0.55, renderScale - 0.15);
+    particleFraction = Math.max(0.45, particleFraction - 0.2);
+    applyCanvasSize();
+  } else if (frameEma < 12.5 && renderScale < 1) {
+    renderScale = Math.min(1, renderScale + 0.1);
+    particleFraction = Math.min(1, particleFraction + 0.15);
+    applyCanvasSize();
+  }
+}
+
+/* ---------- メインループ（単一 rAF・経過時間積算） ---------- */
+var lastTime = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  var dtMs = now - lastTime;
+  lastTime = now;
+  if (dtMs > 250) dtMs = 250;                     /* タブ復帰時に跳ばない */
+  adaptQuality(Math.min(dtMs, 100));
+  var dt = Math.min(dtMs / 1000, 0.05);
+
+  /* ポインター速度を減衰 */
+  pointer.vx *= Math.exp(-dt * 6);
+  pointer.vy *= Math.exp(-dt * 6);
+
+  if (!paused) {
+    var sdt = dt * speed;
+    tAnim += sdt;
+    for (var i = 0; i < creatures.length; i++) updateCreature(creatures[i], sdt);
+    updateParticles(sdt);
+    updateRipples(dt);
+    draw();
+  } else if (ripples.length > 0) {
+    updateRipples(dt);
+    draw();
+  } else if (needsDraw) {
+    draw();
+  }
+}
+
+/* ---------- テーマ・URL・保存 ---------- */
+function applyTheme() {
+  var theme = THEMES[themeKey];
+  bgEl.style.background =
+    "radial-gradient(120% 90% at 50% 38%, " + theme.bg[0] + " 0%, " +
+    theme.bg[1] + " 45%, " + theme.bg[2] + " 100%)";
+  document.body.style.background = theme.bg[2];
+  themeSelect.value = themeKey;
+  needsDraw = true;
+}
+
+function reproQuery() {
+  return "?seed=" + seed + "&theme=" + themeKey;
+}
+function syncUrl() {
+  try {
+    window.history.replaceState(null, "", reproQuery());
+  } catch (e) { /* file:// 等で失敗しても続行 */ }
+}
+
+function regenerate(newSeed) {
+  seed = (newSeed >>> 0) || 1;
+  seedInput.value = String(seed);
+  creatures = [];
+  nextIndex = 0;
+  ripples = [];
+  createParticles();
+  adjustCount();
+  syncUrl();
+  needsDraw = true;
+}
+
+/* ---------- UI 自動非表示 ---------- */
+var hideTimer = 0;
+function scheduleHide() {
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(function () {
+    var active = document.activeElement;
+    var focusInside = active && (panel.contains(active) || active === menuLink);
+    if (focusInside || panel.matches(":hover") || menuLink.matches(":hover")) {
+      scheduleHide();
+      return;
+    }
+    document.body.classList.add("ui-hidden");
+  }, 3600);
+}
+function showUI() {
+  document.body.classList.remove("ui-hidden");
+  scheduleHide();
+}
+
+/* ---------- 操作 ---------- */
+function setPaused(value) {
+  paused = value;
+  btnPause.textContent = paused ? "再開" : "一時停止";
+  btnPause.setAttribute("aria-pressed", paused ? "true" : "false");
+  lastTime = performance.now();
+  needsDraw = true;
+}
+
+btnPause.addEventListener("click", function () { setPaused(!paused); showUI(); });
+btnRegen.addEventListener("click", function () {
+  regenerate(Math.floor(Math.random() * 900000000) + 1);
+  showToast("再生成しました（seed " + seed + "）");
+  showUI();
+});
+btnFull.addEventListener("click", function () { toggleFullscreen(); showUI(); });
+function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      var p = document.documentElement.requestFullscreen();
+      if (p && p.catch) p.catch(function () { showToast("全画面にできませんでした"); });
+    }
+  } catch (e) {
+    showToast("全画面にできませんでした");
+  }
+}
+
+btnPng.addEventListener("click", function () {
+  draw(); /* 現在の画面を確実に描いてから保存 */
+  var theme = THEMES[themeKey];
+  var out = document.createElement("canvas");
+  out.width = canvas.width; out.height = canvas.height;
+  var octx = out.getContext("2d");
+  var g = octx.createRadialGradient(
+    out.width * 0.5, out.height * 0.38, 0,
+    out.width * 0.5, out.height * 0.45, Math.max(out.width, out.height) * 0.75);
+  g.addColorStop(0, theme.bg[0]);
+  g.addColorStop(0.45, theme.bg[1]);
+  g.addColorStop(1, theme.bg[2]);
+  octx.fillStyle = g;
+  octx.fillRect(0, 0, out.width, out.height);
+  octx.drawImage(canvas, 0, 0);
+  var v = octx.createRadialGradient(
+    out.width * 0.5, out.height * 0.45, Math.min(out.width, out.height) * 0.35,
+    out.width * 0.5, out.height * 0.45, Math.max(out.width, out.height) * 0.72);
+  v.addColorStop(0, "rgba(0,0,0,0)");
+  v.addColorStop(1, "rgba(0,0,0,0.55)");
+  octx.fillStyle = v;
+  octx.fillRect(0, 0, out.width, out.height);
+  var filename = "ugomeku-" + themeKey + "-seed" + seed + ".png";
+  if (out.toBlob) {
+    out.toBlob(function (blob) {
+      if (!blob) { showToast("PNG保存に失敗しました"); return; }
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      showToast("PNGを保存しました");
+    }, "image/png");
+  } else {
+    showToast("PNG保存に対応していません");
+  }
+  showUI();
+});
+
+btnCopy.addEventListener("click", function () {
+  syncUrl();
+  /* seedとテーマを反映した完全なURLをコピーする。
+     file:// で history.replaceState が効かない環境でも
+     パラメータを含むURLになるよう、現在のURLから組み立てる。 */
+  var link = window.location.href.split(/[?#]/)[0] + reproQuery();
+  function done() { showToast("この画面のリンクをコピーしました"); }
+  function fallback() {
+    var ta = document.createElement("textarea");
+    ta.value = link;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      if (document.execCommand("copy")) done();
+      else showToast("コピーできませんでした: " + link);
+    } catch (e) {
+      showToast("コピーできませんでした: " + link);
+    }
+    ta.remove();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(done, fallback);
+  } else {
+    fallback();
+  }
+  showUI();
+});
+
+themeSelect.addEventListener("change", function () {
+  if (!THEMES[themeSelect.value]) return;
+  themeKey = themeSelect.value;
+  store("theme", themeKey);
+  applyTheme();
+  syncUrl();
+  showUI();
+});
+
+speedRange.addEventListener("input", function () {
+  speed = clamp(parseFloat(speedRange.value) || 1, 0.2, 2);
+  speedVal.textContent = speed.toFixed(2) + "×";
+  store("speed", speed);
+  showUI();
+});
+densityRange.addEventListener("input", function () {
+  density = clamp(parseFloat(densityRange.value) || 1, 0.5, 1.8);
+  densityVal.textContent = density.toFixed(2) + "×";
+  store("density", density);
+  adjustCount();
+  showUI();
+});
+
+seedInput.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    applySeedInput();
+    seedInput.blur();
+  }
+});
+seedInput.addEventListener("change", applySeedInput);
+function applySeedInput() {
+  var v = parseInt(seedInput.value.replace(/[^0-9]/g, ""), 10);
+  if (!isFinite(v) || v <= 0) {
+    seedInput.value = String(seed);
+    return;
+  }
+  if (v !== seed) {
+    regenerate(v);
+    showToast("seed " + seed + " の画面を再現しました");
+  }
+}
+
+/* ---------- ポインター（触れる観賞） ---------- */
+var lastPointerTime = 0;
+canvas.addEventListener("pointermove", function (e) {
+  var now = performance.now();
+  var dt = Math.max((now - lastPointerTime) / 1000, 0.008);
+  if (pointer.active) {
+    pointer.vx = clamp((e.clientX - pointer.x) / dt, -900, 900);
+    pointer.vy = clamp((e.clientY - pointer.y) / dt, -900, 900);
+  }
+  pointer.x = e.clientX; pointer.y = e.clientY;
+  pointer.active = true;
+  lastPointerTime = now;
+  if (pointer.down && now - pointer.lastRipple > 140) {
+    pointer.lastRipple = now;
+    addRipple(e.clientX, e.clientY, 0.55);
+  }
+  showUI();
+});
+canvas.addEventListener("pointerdown", function (e) {
+  pointer.x = e.clientX; pointer.y = e.clientY;
+  pointer.active = true;
+  pointer.down = true;
+  pointer.lastRipple = performance.now();
+  addRipple(e.clientX, e.clientY, 1);
+  showUI();
+});
+window.addEventListener("pointerup", function () { pointer.down = false; });
+window.addEventListener("pointercancel", function () { pointer.down = false; pointer.active = false; });
+canvas.addEventListener("pointerleave", function () { pointer.active = false; pointer.down = false; });
+
+/* UI操作時は波紋を出さない（パネル／メニューはキャンバスの上にあり、
+   クリックはキャンバスへ届かない）＋操作中はUIを表示し続ける */
+panel.addEventListener("pointerdown", function (e) { e.stopPropagation(); showUI(); });
+menuLink.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+document.addEventListener("focusin", showUI);
+document.addEventListener("focusout", scheduleHide);
+
+/* ---------- キーボード ---------- */
+document.addEventListener("keydown", function (e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  var t = e.target;
+  var tag = t && t.tagName;
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || (t && t.isContentEditable)) return;
+  if (e.code === "Space") {
+    if (tag === "BUTTON" || tag === "A") return; /* ボタンの標準動作に任せる */
+    e.preventDefault();
+    setPaused(!paused);
+    showUI();
+  } else if (e.code === "KeyR") {
+    regenerate(Math.floor(Math.random() * 900000000) + 1);
+    showUI();
+  } else if (e.code === "KeyF") {
+    toggleFullscreen();
+    showUI();
+  }
+});
+
+/* ---------- リサイズ・復帰 ---------- */
+window.addEventListener("resize", resize);
+window.addEventListener("orientationchange", function () { setTimeout(resize, 60); });
+document.addEventListener("fullscreenchange", function () { setTimeout(resize, 60); });
+document.addEventListener("visibilitychange", function () {
+  lastTime = performance.now();   /* 復帰時に位相が跳ばない */
+});
+
+/* ---------- 初期化 ---------- */
+(function init() {
+  var params = new URLSearchParams(window.location.search);
+
+  var savedTheme = recall("theme");
+  var urlTheme = params.get("theme");
+  if (urlTheme && THEMES[urlTheme]) themeKey = urlTheme;
+  else if (savedTheme && THEMES[savedTheme]) themeKey = savedTheme;
+
+  var savedSpeed = parseFloat(recall("speed"));
+  if (isFinite(savedSpeed)) speed = clamp(savedSpeed, 0.2, 2);
+  var savedDensity = parseFloat(recall("density"));
+  if (isFinite(savedDensity)) density = clamp(savedDensity, 0.5, 1.8);
+  speedRange.value = String(speed);
+  speedVal.textContent = speed.toFixed(2) + "×";
+  densityRange.value = String(density);
+  densityVal.textContent = density.toFixed(2) + "×";
+
+  var urlSeed = parseInt(params.get("seed") || "", 10);
+  seed = (isFinite(urlSeed) && urlSeed > 0)
+    ? (urlSeed >>> 0)
+    : Math.floor(Math.random() * 900000000) + 1;
+  seedInput.value = String(seed);
+
+  W = window.innerWidth;
+  H = window.innerHeight;
+  applyCanvasSize();
+  applyTheme();
+  createParticles();
+  adjustCount();
+  syncUrl();
+
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    setPaused(true);
+    showToast("動きを抑える設定のため一時停止で開始しました");
+  }
+  showUI();
+  draw();
+  requestAnimationFrame(loop);
+})();
 </script>
-
 </body>
 </html>
