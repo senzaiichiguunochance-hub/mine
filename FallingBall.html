@@ -1,161 +1,865 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <title>フォールボール</title>
-    <style>
-        body { margin: 0; overflow: hidden; background: #222; font-family: 'Arial Black', sans-serif; }
-        #ui { position: absolute; top: 50px; left: 50%; transform: translateX(-50%); z-index: 100; text-align: center; pointer-events: none; }
-        button { 
-            padding: 15px 40px; font-size: 24px; cursor: pointer; pointer-events: auto;
-            background: #FF4757; color: white; border: none; border-radius: 30px;
-            box-shadow: 0 6px #B33939; font-weight: bold;
-        }
-        #score-board { color: #feca57; font-size: 48px; text-shadow: 0 0 10px #ff9f43; margin-top: 10px; }
-        .score-pop { position: absolute; color: white; font-size: 30px; pointer-events: none; animation: up 1s ease-out forwards; }
-        @keyframes up { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-50px); } }
-    </style>
-<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>フォールボール</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #141428; }
+  body { font-family: 'Arial Black', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif; color: #fff; }
+  #game { position: fixed; inset: 0; display: block; touch-action: none; cursor: pointer; }
+  #ui { position: fixed; top: 0; left: 0; right: 0; z-index: 100; pointer-events: none; padding: 10px 12px; }
+  #top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  #score-box { min-width: 130px; }
+  #score-board { color: #feca57; font-size: 34px; line-height: 1.1; text-shadow: 0 0 12px rgba(255,159,67,.8); }
+  #sub-info { font-size: 14px; color: #cfd2ff; font-family: sans-serif; font-weight: bold; min-height: 20px; }
+  #combo { color: #ff9ff3; }
+  #controls { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  #drop-btn {
+    padding: 13px 34px; font-size: 22px; cursor: pointer; pointer-events: auto;
+    background: #FF4757; color: #fff; border: none; border-radius: 30px;
+    box-shadow: 0 6px #B33939; font-weight: bold; font-family: inherit;
+  }
+  #drop-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px #B33939; }
+  #drop-btn:disabled { opacity: .45; cursor: default; }
+  #btn-row { display: flex; gap: 6px; pointer-events: auto; flex-wrap: wrap; justify-content: center; }
+  .small-btn {
+    padding: 6px 14px; font-size: 14px; cursor: pointer; font-weight: bold; font-family: sans-serif;
+    background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 16px;
+  }
+  .small-btn.active { background: #feca57; color: #333; border-color: #feca57; }
+  #menu-spacer { min-width: 130px; }
+  #hint {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 8px; z-index: 90;
+    font-size: 12px; color: rgba(255,255,255,.55); font-family: sans-serif; font-weight: bold;
+    pointer-events: none; white-space: nowrap; text-shadow: 0 1px 3px #000;
+  }
+  #result {
+    position: fixed; inset: 0; z-index: 200; display: none;
+    align-items: center; justify-content: center; background: rgba(10,10,25,.72);
+  }
+  #result-card {
+    background: #23234a; border: 2px solid #feca57; border-radius: 20px; padding: 28px 36px;
+    text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.6); max-width: 92vw;
+  }
+  #result-title { font-size: 26px; color: #feca57; margin-bottom: 8px; }
+  #result-score { font-size: 52px; line-height: 1.1; }
+  #result-best { font-size: 15px; color: #cfd2ff; font-family: sans-serif; font-weight: bold; margin: 6px 0 18px; }
+  #result-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .share-btn {
+    padding: 10px 20px; font-size: 16px; cursor: pointer; font-weight: bold; font-family: sans-serif;
+    border: none; border-radius: 22px; color: #fff; text-decoration: none; display: inline-block;
+  }
+  #share-x { background: #000; border: 1px solid #555; }
+  #share-line { background: #06C755; }
+  #retry-btn { background: #FF4757; box-shadow: 0 4px #B33939; }
+  #error-box {
+    position: fixed; inset: 0; z-index: 300; display: none;
+    align-items: center; justify-content: center; background: rgba(10,10,25,.9);
+    font-family: sans-serif; font-weight: bold; text-align: center; padding: 24px; line-height: 1.7;
+  }
+  @media (max-width: 640px) {
+    #score-board { font-size: 24px; }
+    #score-box { min-width: 86px; }
+    #menu-spacer { min-width: 0; flex: 1; }
+    #top-row { flex-wrap: wrap; }
+    #controls { order: 3; flex-basis: 100%; }
+    #drop-btn { padding: 11px 22px; font-size: 18px; }
+    #sub-info { font-size: 12px; }
+    #hint { font-size: 11px; }
+  }
+  @media (max-height: 500px) {
+    #score-board { font-size: 22px; }
+    #drop-btn { padding: 8px 20px; font-size: 16px; }
+    .small-btn { padding: 4px 10px; font-size: 12px; }
+    #hint { display: none; }
+  }
+</style>
+<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 <a href="menu.html" style="position: absolute; top: 20px; right: 20px; font-size: 16px; color: #333; text-decoration: none; background: rgba(255,255,255,0.8); padding: 5px 10px; border-radius: 4px; z-index: 1000;">メニューに戻る</a>
 
+<canvas id="game"></canvas>
+
 <div id="ui">
-    <button onclick="addBall()">ボールをセット！ 🎾</button>
-    <div id="score-board">SCORE: 0</div>
+  <div id="top-row">
+    <div id="score-box">
+      <div id="score-board">SCORE: 0</div>
+      <div id="sub-info"><span id="ball-info"></span> <span id="combo"></span></div>
+    </div>
+    <div id="controls">
+      <button id="drop-btn" type="button">ボールをセット！ 🎾</button>
+      <div id="btn-row">
+        <button class="small-btn active" id="mode-free" type="button">フリー</button>
+        <button class="small-btn" id="mode-challenge" type="button">10球チャレンジ</button>
+        <button class="small-btn" id="sound-btn" type="button" aria-label="音の切り替え">🔊</button>
+        <button class="small-btn" id="reset-btn" type="button">リセット</button>
+      </div>
+    </div>
+    <div id="menu-spacer"></div>
+  </div>
 </div>
+
+<div id="hint">点数の箱は左右に動くよ ／ 画面タップでも落とせるよ</div>
+
+<div id="result">
+  <div id="result-card">
+    <div id="result-title">🎉 10球チャレンジ終了！</div>
+    <div id="result-score">0</div>
+    <div id="result-best"></div>
+    <div id="result-btns">
+      <a class="share-btn" id="share-x" href="#" target="_blank" rel="noopener">Xでシェア</a>
+      <a class="share-btn" id="share-line" href="#" target="_blank" rel="noopener">LINEでシェア</a>
+      <button class="share-btn" id="retry-btn" type="button">もう一回</button>
+    </div>
+  </div>
+</div>
+
+<div id="error-box"><div>物理エンジン（Matter.js）を読み込めませんでした。<br>通信環境を確認して、ページを再読み込みしてね。</div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
 <script>
-    const { Engine, Render, Runner, Bodies, Composite, Constraint, Body, Events } = Matter;
+(function () {
+  'use strict';
+  if (typeof Matter === 'undefined') {
+    document.getElementById('error-box').style.display = 'flex';
+    document.getElementById('drop-btn').disabled = true;
+    return;
+  }
+  var Engine = Matter.Engine, Bodies = Matter.Bodies, Composite = Matter.Composite,
+      Constraint = Matter.Constraint, Body = Matter.Body, Events = Matter.Events;
 
-    const engine = Engine.create();
-    const world = engine.world;
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+  // [pure-start] 配置・サイズ計算（テスト可能な純粋関数）
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function ballRadiusFor(w, h) { return clamp(Math.min(w, h) * 0.036, 13, 20); }
+  function pocketSizeFor(w) { return Math.min(140, w * 0.22); }
+  function pocketLayout(w, h) {
+    var size = pocketSizeFor(w);
+    var scores = [10, 50, 100];
+    return [0.2, 0.5, 0.8].map(function (fx, i) {
+      return { x: w * fx, baseX: w * fx, size: size, score: scores[i], gold: scores[i] === 100 };
+    });
+  }
+  // ポケット全体の左右ゆれ幅（画面端からはみ出さない範囲）
+  function pocketSwayAmp(w) {
+    var size = pocketSizeFor(w);
+    var edgeMargin = w * 0.2 - size / 2 - 12;  // 壁の外側までの余白
+    return clamp(Math.min(w * 0.07, edgeMargin - 5), 6, 92);
+  }
+  function playArea(w, h) {
+    var top = h < 500 ? 118 : 168;
+    var bottom = h - (h < 500 ? 104 : 138);
+    if (bottom < top + 90) bottom = top + 90;
+    return { top: top, bottom: bottom };
+  }
+  function gimmickLayout(w, h, rand) {
+    var area = playArea(w, h);
+    var cols = clamp(Math.round(w / 130), 2, 8);
+    var rows = clamp(Math.round((area.bottom - area.top) / 88), 2, 7);
+    while (cols * rows > 34 && rows > 2) rows--;
+    var cellW = w / cols, cellH = (area.bottom - area.top) / rows;
+    var bars = [];
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        var maxLen = Math.min(cellW - 30, 152);
+        var len = Math.max(54, maxLen * (0.78 + rand() * 0.22));
+        var jx = (rand() - 0.5) * Math.min(16, Math.max(0, cellW - len - 24));
+        var jy = (rand() - 0.5) * Math.max(0, cellH - 52);
+        var type = ((r + c) % 2 === 0) ? 'seesaw' : 'hanging';
+        if (rand() < 0.18) type = (type === 'seesaw') ? 'hanging' : 'seesaw';
+        bars.push({
+          x: cellW * (c + 0.5) + jx,
+          y: area.top + cellH * (r + 0.5) + jy,
+          len: len, type: type, colorIdx: Math.floor(rand() * 7)
+        });
+      }
+    }
+    // シーソーとぶら下がりが最低でも全体の1/3ずつになるよう調整
+    var seesaws = bars.filter(function (b) { return b.type === 'seesaw'; }).length;
+    var need = Math.floor(bars.length / 3);
+    for (var k = 0; k < bars.length && (seesaws < need || seesaws > bars.length - need); k++) {
+      if (seesaws < need && bars[k].type !== 'seesaw') { bars[k].type = 'seesaw'; seesaws++; }
+      else if (seesaws > bars.length - need && bars[k].type === 'seesaw') { bars[k].type = 'hanging'; seesaws--; }
+    }
+    return { bars: bars, cols: cols, rows: rows, area: area };
+  }
+  function pinLayout(w, h, bars, rand) {
+    var area = playArea(w, h);
+    var pins = [];
+    var stepX = w < 500 ? 72 : 92, stepY = 76;
+    for (var y = area.top + 30; y < area.bottom + 18; y += stepY) {
+      for (var x = 46; x < w - 20; x += stepX) {
+        if (rand() < 0.22) continue;
+        var px = x + (rand() - 0.5) * 36;
+        var py = y + (rand() - 0.5) * 30;
+        if (py < area.top + 8 || py > h - 104) continue;
+        var ok = true;
+        for (var i = 0; i < bars.length; i++) {
+          var b = bars[i];
+          if (Math.abs(px - b.x) < b.len / 2 + 12 && Math.abs(py - b.y) < 19) { ok = false; break; }
+        }
+        if (ok) pins.push({ x: px, y: py });
+        if (pins.length >= 56) return pins;
+      }
+    }
+    return pins;
+  }
+  // [pure-end]
 
-    const render = Render.create({
-        element: document.body,
-        engine: engine,
-        options: { width, height, wireframes: false, background: '#1a1a1a' }
+  var COLORS = ['#FF6B6B', '#1DD1A1', '#48DBFB', '#FECA57', '#FF9F43', '#54A0FF', '#a55eea'];
+  var MAX_BALLS = 24;
+  var CHALLENGE_BALLS = 10;
+  var STEP = 1000 / 60;
+
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var scoreBoard = document.getElementById('score-board');
+  var ballInfo = document.getElementById('ball-info');
+  var comboEl = document.getElementById('combo');
+  var dropBtn = document.getElementById('drop-btn');
+  var resultEl = document.getElementById('result');
+
+  var W = window.innerWidth, H = window.innerHeight;
+  var engine = Engine.create();
+  engine.gravity.y = 1;
+  var world = engine.world;
+
+  var score = 0, combo = 0, lastScoreAt = 0;
+  var mode = 'free';               // 'free' | 'challenge'
+  var remaining = CHALLENGE_BALLS; // チャレンジの残り球数
+  var balls = [];                  // 現在のボール（Body）
+  var bars = [];                   // {body, type, len, color, anchors}
+  var pins = [];
+  var pockets = [];
+  var pocketTime = Math.random() * 6500;  // 開始位置が毎回ずれるよう位相をランダムに
+  function pocketOffset() {
+    return Math.sin(pocketTime / 6500 * Math.PI * 2) * pocketSwayAmp(W);
+  }
+  function updatePocketPositions() {
+    var off = pocketOffset();
+    pockets.forEach(function (p) {
+      p.x = p.baseX + off;
+      (p.parts || []).forEach(function (part) {
+        Body.setPosition(part.body, { x: p.x + part.dx, y: part.body.position.y });
+      });
+    });
+  }
+  var particles = [], floaters = [];
+  var dropper = { x: W / 2, dir: 1, auto: true, resumeAt: 0, color: COLORS[0] };
+  var lastDropAt = 0;
+  var soundOn = true;
+  try { soundOn = localStorage.getItem('fallingball_sound') !== 'off'; } catch (e) {}
+  var best = 0;
+  try { best = parseInt(localStorage.getItem('fallingball_best') || '0', 10) || 0; } catch (e) {}
+
+  function nextColor() { return COLORS[Math.floor(Math.random() * COLORS.length)]; }
+  dropper.color = nextColor();
+
+  // ---------- サウンド（Web Audio・外部ファイルなし） ----------
+  var audioCtx = null, lastBounceAt = 0;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freq, dur, type, vol, delay, slideTo) {
+    var ac = ensureAudio();
+    if (!ac) return;
+    var t = ac.currentTime + (delay || 0);
+    var osc = ac.createOscillator(), gain = ac.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    gain.gain.setValueAtTime(vol || 0.15, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain); gain.connect(ac.destination);
+    osc.start(t); osc.stop(t + dur + 0.02);
+  }
+  function sndDrop() { tone(520, 0.12, 'sine', 0.08, 0, 880); }
+  function sndBounce(speed) {
+    var now = performance.now();
+    if (now - lastBounceAt < 60) return;
+    lastBounceAt = now;
+    tone(180 + Math.min(speed, 20) * 22, 0.07, 'triangle', Math.min(0.16, 0.03 + speed * 0.008));
+  }
+  function sndPocket(points, comboCount) {
+    var base = points >= 100 ? 784 : (points >= 50 ? 659 : 523);
+    var lift = Math.pow(2, Math.min(comboCount - 1, 4) / 12);
+    tone(base * lift, 0.16, 'sine', 0.18);
+    tone(base * 1.25 * lift, 0.18, 'sine', 0.18, 0.07);
+    tone(base * 1.5 * lift, 0.26, 'sine', 0.2, 0.14);
+    if (points >= 100) tone(base * 2 * lift, 0.34, 'sine', 0.2, 0.21);
+  }
+  function sndMiss() { tone(220, 0.2, 'sine', 0.07, 0, 140); }
+
+  // ---------- ワールド構築 ----------
+  function dropperY() { return playArea(W, H).top - 36; }
+
+  function buildWorld() {
+    Composite.clear(world, false, true);
+    bars = []; pins = []; pockets = pocketLayout(W, H);
+    var layout = gimmickLayout(W, H, Math.random);
+    var bodies = [];
+
+    layout.bars.forEach(function (spec) {
+      var body = Bodies.rectangle(spec.x, spec.y, spec.len, 14, {
+        label: 'bar', chamfer: { radius: 7 },
+        friction: 0.08, frictionAir: 0.02, restitution: 0.25, density: 0.0022
+      });
+      var entry = { body: body, type: spec.type, len: spec.len, color: COLORS[spec.colorIdx], anchors: [] };
+      bodies.push(body);
+      if (spec.type === 'seesaw') {
+        bodies.push(Constraint.create({
+          pointA: { x: spec.x, y: spec.y }, bodyB: body, pointB: { x: 0, y: 0 },
+          stiffness: 1, length: 0, damping: 0.1
+        }));
+        entry.anchors = [{ x: spec.x, y: spec.y }];
+      } else {
+        // 両端を紐で吊る（中心留めより姿勢が安定する）
+        [-0.36, 0.36].forEach(function (fx) {
+          var ax = spec.x + spec.len * fx, ay = spec.y - 38;
+          bodies.push(Constraint.create({
+            pointA: { x: ax, y: ay }, bodyB: body, pointB: { x: spec.len * fx, y: 0 },
+            stiffness: 0.85, length: 38, damping: 0.12
+          }));
+          entry.anchors.push({ x: ax, y: ay, dx: spec.len * fx });
+        });
+      }
+      bars.push(entry);
     });
 
-    Render.run(render);
-    const runner = Runner.create();
-    Runner.run(runner, engine);
-
-    let score = 0;
-
-    // --- パーツ作成 ---
-    const colors = ['#FF6B6B', '#1DD1A1', '#48DBFB', '#FECA57', '#FF9F43', '#54A0FF', '#5F27CD'];
-
-    // 1. 大量のシーソーと揺れる棒を配置
-    function setupGimmicks() {
-        // 画面全体にランダムにギミックを配置
-        for (let i = 0; i < 40; i++) {
-            const x = Math.random() * width;
-            const y = 100 + Math.random() * (height - 300);
-            const w = 80 + Math.random() * 100;
-            const color = colors[Math.floor(Math.random() * colors.length)];
-
-            if (i % 2 === 0) {
-                // シーソー
-                const b = Bodies.rectangle(x, y, w, 12, { render: { fillStyle: color }, chamfer: { radius: 5 } });
-                const p = Constraint.create({ pointA: { x, y }, bodyB: b, stiffness: 1, length: 0 });
-                Composite.add(world, [b, p]);
-            } else {
-                // ぶら下がり棒
-                const b = Bodies.rectangle(x, y, w, 12, { render: { fillStyle: color }, chamfer: { radius: 5 } });
-                const p = Constraint.create({ pointA: { x, y: y - 30 }, bodyB: b, stiffness: 0.1, length: 30 });
-                Composite.add(world, [b, p]);
-            }
-        }
-        // ピン（釘）を隙間に配置
-        for (let i = 0; i < 50; i++) {
-            const b = Bodies.circle(Math.random() * width, Math.random() * height, 5, { isStatic: true, render: { fillStyle: '#444' } });
-            Composite.add(world, b);
-        }
-    }
-
-    // 2. 得点ポケットの作成
-    const pockets = [];
-    function createPockets() {
-        const pSize = 120;
-        const positions = [
-            { x: width * 0.2, score: 10, color: '#54A0FF', label: '10' },
-            { x: width * 0.5, score: 100, color: '#FFD700', label: '100' }, // 中央は高得点
-            { x: width * 0.8, score: 10, color: '#54A0FF', label: '10' }
-        ];
-
-        positions.forEach(pos => {
-            const sensor = Bodies.rectangle(pos.x, height - 40, pSize, 40, {
-                isStatic: true, isSensor: true, // センサーにする
-                label: 'pocket_' + pos.score,
-                render: { fillStyle: pos.color, opacity: 0.5 }
-            });
-            // ポケットの壁
-            const left = Bodies.rectangle(pos.x - pSize/2, height - 60, 10, 80, { isStatic: true, render: { fillStyle: '#555' } });
-            const right = Bodies.rectangle(pos.x + pSize/2, height - 60, 10, 80, { isStatic: true, render: { fillStyle: '#555' } });
-            
-            pockets.push(sensor);
-            Composite.add(world, [sensor, left, right]);
-        });
-    }
-
-    setupGimmicks();
-    createPockets();
-
-    // 地面（ポケット以外）
-    Composite.add(world, [
-        Bodies.rectangle(width/2, height + 50, width, 100, { isStatic: true }),
-        Bodies.rectangle(-10, height/2, 20, height, { isStatic: true }),
-        Bodies.rectangle(width+10, height/2, 20, height, { isStatic: true })
-    ]);
-
-    // 3. 衝突判定（得点ゲットの演出）
-    Events.on(engine, 'collisionStart', (event) => {
-        event.pairs.forEach(pair => {
-            const labels = [pair.bodyA.label, pair.bodyB.label];
-            const pocketLabel = labels.find(l => l.startsWith('pocket_'));
-            
-            if (pocketLabel) {
-                const points = parseInt(pocketLabel.split('_')[1]);
-                const ball = pair.bodyA.label.startsWith('pocket_') ? pair.bodyB : pair.bodyA;
-                
-                // ボールを消去してスコアアップ
-                if (ball.circleRadius) { // ボールの場合のみ
-                    score += points;
-                    document.getElementById('score-board').innerText = 'SCORE: ' + score;
-                    Composite.remove(world, ball);
-                    showPop(ball.position.x, ball.position.y, '+' + points);
-                }
-            }
-        });
+    pinLayout(W, H, layout.bars, Math.random).forEach(function (p) {
+      var pin = Bodies.circle(p.x, p.y, 5, { isStatic: true, label: 'pin', restitution: 0.7, friction: 0 });
+      pins.push(pin); bodies.push(pin);
     });
 
-    function showPop(x, y, text) {
-        const div = document.createElement('div');
-        div.className = 'score-pop';
-        div.style.left = x + 'px';
-        div.style.top = y + 'px';
-        div.innerText = text;
-        document.body.appendChild(div);
-        setTimeout(() => div.remove(), 1000);
-    }
+    pockets.forEach(function (p) {
+      p.x = p.baseX + pocketOffset();
+      p.parts = [];
+      var sensor = Bodies.rectangle(p.x, H - 30, p.size, 48, {
+        isStatic: true, isSensor: true, label: 'pocket_' + p.score
+      });
+      p.sensor = sensor;
+      p.parts.push({ body: sensor, dx: 0 });
+      bodies.push(sensor);
+      [-1, 1].forEach(function (side) {
+        var dx = side * (p.size / 2 + 5);
+        var wall = Bodies.rectangle(p.x + dx, H - 41, 14, 72, {
+          isStatic: true, label: 'pocket-wall', restitution: 0.3
+        });
+        p.parts.push({ body: wall, dx: dx });
+        bodies.push(wall);
+      });
+    });
 
-    // ボール追加
-    function addBall() {
-        const ball = Bodies.circle(Math.random() * width, -20, 18, {
-            restitution: 0.5, friction: 0.02,
-            render: { fillStyle: colors[Math.floor(Math.random() * colors.length)] }
+    bodies.push(Bodies.rectangle(W / 2, H + 44, W + 200, 100, { isStatic: true, label: 'ground', friction: 0.4 }));
+    bodies.push(Bodies.rectangle(-12, H / 2, 24, H * 2, { isStatic: true, label: 'wall' }));
+    bodies.push(Bodies.rectangle(W + 12, H / 2, 24, H * 2, { isStatic: true, label: 'wall' }));
+    Composite.add(world, bodies);
+  }
+
+  function resizeCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      var oldW = W, oldH = H;
+      W = window.innerWidth; H = window.innerHeight;
+      if (W === oldW && H === oldH) return;
+      resizeCanvas();
+      // ボールは比率で新しい画面へ移し、ギミックとポケットは作り直す
+      var kept = balls.slice();
+      buildWorld();
+      kept.forEach(function (ball) {
+        var r = ball.circleRadius;
+        Body.setPosition(ball, {
+          x: clamp(ball.position.x * W / oldW, r + 2, W - r - 2),
+          y: clamp(ball.position.y * H / oldH, dropperY(), H - 70)
         });
         Composite.add(world, ball);
+      });
+      balls = kept;
+      dropper.x = clamp(dropper.x * W / oldW, 30, W - 30);
+    }, 180);
+  });
+
+  // ---------- UI表示 ----------
+  function refreshUI() {
+    scoreBoard.textContent = 'SCORE: ' + score;
+    if (mode === 'challenge') {
+      ballInfo.textContent = '残り ' + remaining + ' 球' + (best ? ' ／ ベスト ' + best : '');
+    } else {
+      ballInfo.textContent = 'ボール ' + balls.length + ' / ' + MAX_BALLS;
+    }
+    comboEl.textContent = combo >= 2 ? '🔥 ' + combo + ' コンボ！' : '';
+    var canDrop = balls.length < MAX_BALLS && (mode === 'free' || remaining > 0);
+    dropBtn.disabled = !canDrop;
+    dropBtn.textContent = (mode === 'challenge' && remaining <= 0) ? '投げ終わり！' : 'ボールをセット！ 🎾';
+  }
+
+  // ---------- ボール投入 ----------
+  function dropBall(x) {
+    var now = performance.now();
+    if (now - lastDropAt < 180) return;
+    if (balls.length >= MAX_BALLS) return;
+    if (mode === 'challenge' && remaining <= 0) return;
+    var r = ballRadiusFor(W, H);
+    var sx = clamp(x, r + 4, W - r - 4);
+    var sy = dropperY();
+    // 出現位置に他のボールがいたら少しずらす（重なって弾け飛ぶのを防ぐ）
+    for (var tries = 0; tries < 6; tries++) {
+      var clash = balls.some(function (b) {
+        return Math.abs(b.position.x - sx) < r * 2.2 && Math.abs(b.position.y - sy) < r * 2.2;
+      });
+      if (!clash) break;
+      sx = clamp(sx + r * 2.4, r + 4, W - r - 4);
+    }
+    var ball = Bodies.circle(sx, sy, r, {
+      label: 'ball', restitution: 0.55, friction: 0.02, frictionAir: 0.008, density: 0.0012
+    });
+    ball.plugin = ball.plugin || {};
+    ball.plugin.fb = {
+      color: dropper.color, born: now, trail: [], fade: 1,
+      scored: false, dying: false, stuckSince: 0, nudged: false, floorSince: 0
+    };
+    Composite.add(world, ball);
+    balls.push(ball);
+    dropper.color = nextColor();
+    lastDropAt = now;
+    if (mode === 'challenge') remaining--;
+    sndDrop();
+    refreshUI();
+  }
+
+  // ---------- 得点・衝突 ----------
+  Events.on(engine, 'collisionStart', function (event) {
+    event.pairs.forEach(function (pair) {
+      var a = pair.bodyA, b = pair.bodyB;
+      var ball = a.label === 'ball' ? a : (b.label === 'ball' ? b : null);
+      if (!ball) return;
+      var other = ball === a ? b : a;
+      if (other.label.indexOf('pocket_') === 0) {
+        var fb = ball.plugin.fb;
+        if (fb.scored || fb.dying) return;   // 二重得点防止
+        fb.scored = true;
+        var points = parseInt(other.label.split('_')[1], 10);
+        var now = performance.now();
+        combo = (now - lastScoreAt <= 4000) ? combo + 1 : 1;
+        lastScoreAt = now;
+        var gained = points * Math.min(combo, 5);
+        score += gained;
+        var pColor = points >= 100 ? '#FFD700' : (points >= 50 ? '#1DD1A1' : '#54A0FF');
+        spawnParticles(ball.position.x, ball.position.y, pColor, points >= 100 ? 42 : (points >= 50 ? 32 : 24));
+        floaters.push({ x: ball.position.x, y: ball.position.y - 10, text: '+' + gained, color: points >= 50 ? pColor : '#fff', born: now, size: points >= 100 ? 40 : (points >= 50 ? 34 : 30) });
+        sndPocket(points, combo);
+        removeBall(ball);
+        refreshUI();
+        checkChallengeEnd();
+      } else if (other.label === 'bar' || other.label === 'pin' || other.label === 'pocket-wall') {
+        sndBounce(ball.speed);
+      }
+    });
+  });
+
+  function removeBall(ball) {
+    Composite.remove(world, ball);
+    var i = balls.indexOf(ball);
+    if (i >= 0) balls.splice(i, 1);
+  }
+
+  function spawnParticles(x, y, color, count) {
+    for (var i = 0; i < count; i++) {
+      var ang = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 5;
+      particles.push({
+        x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 2.5,
+        life: 1, decay: 0.016 + Math.random() * 0.02,
+        size: 2 + Math.random() * 4, color: Math.random() < 0.3 ? '#fff' : color
+      });
+    }
+  }
+
+  function checkChallengeEnd() {
+    if (mode !== 'challenge' || remaining > 0 || balls.length > 0) return;
+    var isBest = score > best;
+    if (isBest) {
+      best = score;
+      try { localStorage.setItem('fallingball_best', String(best)); } catch (e) {}
+    }
+    document.getElementById('result-score').textContent = score + ' 点';
+    document.getElementById('result-best').textContent =
+      (isBest ? '🏆 ベスト更新！ ' : '') + 'ベスト ' + best + ' 点';
+    var text = 'フォールボール 10球チャレンジで ' + score + ' 点！ #フォールボール';
+    document.getElementById('share-x').href =
+      'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) +
+      '&url=' + encodeURIComponent(location.href);
+    document.getElementById('share-line').href =
+      'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(location.href) +
+      '&text=' + encodeURIComponent(text);
+    resultEl.style.display = 'flex';
+    refreshUI();
+  }
+
+  // ---------- 物理ステップ＋ボールの寿命管理 ----------
+  function stepPhysics(now) {
+    // シーソーの角度制限（±35°）
+    bars.forEach(function (entry) {
+      if (entry.type !== 'seesaw') return;
+      var ang = entry.body.angle;
+      var wrapped = Math.atan2(Math.sin(ang), Math.cos(ang));
+      if (Math.abs(wrapped) > 0.61) {
+        Body.setAngle(entry.body, Math.sign(wrapped) * 0.61);
+        Body.setAngularVelocity(entry.body, entry.body.angularVelocity * 0.3);
+      }
+    });
+
+    // ポケットを左右にゆらす（3つ同期して動くので互いにぶつからない）
+    pocketTime += STEP;
+    updatePocketPositions();
+
+    Engine.update(engine, STEP);
+
+    var changed = false;
+    for (var i = balls.length - 1; i >= 0; i--) {
+      var ball = balls[i], fb = ball.plugin.fb;
+      // 速度キャップ（薄い棒のすり抜け軽減）
+      if (ball.speed > 28) {
+        var s = 28 / ball.speed;
+        Body.setVelocity(ball, { x: ball.velocity.x * s, y: ball.velocity.y * s });
+      }
+      // 軌跡
+      fb.trail.push({ x: ball.position.x, y: ball.position.y });
+      if (fb.trail.length > 9) fb.trail.shift();
+
+      if (fb.dying) {
+        fb.fade -= 0.045;
+        if (fb.fade <= 0) { removeBall(ball); changed = true; }
+        continue;
+      }
+      var age = now - fb.born;
+      var out = ball.position.x < -70 || ball.position.x > W + 70 || ball.position.y > H + 90;
+      if (out || age > 30000) { startDying(ball, false); continue; }
+
+      // 床付近で止まった（ポケット外）→ ミスとして消す
+      var nearFloor = ball.position.y > H - 46;
+      if (nearFloor && ball.speed < 3.2) {
+        if (!fb.floorSince) fb.floorSince = now;
+        if (now - fb.floorSince > 650) { startDying(ball, true); continue; }
+      } else {
+        fb.floorSince = 0;
+      }
+      // 途中で止まった → まず軽く揺らす、それでも止まれば消す
+      if (age > 2500 && ball.speed < 0.35) {
+        if (!fb.stuckSince) fb.stuckSince = now;
+        if (now - fb.stuckSince > 2200) {
+          if (!fb.nudged) {
+            fb.nudged = true; fb.stuckSince = 0;
+            Body.setVelocity(ball, { x: (Math.random() - 0.5) * 5, y: -3.5 });
+          } else {
+            startDying(ball, true); continue;
+          }
+        }
+      } else {
+        fb.stuckSince = 0;
+      }
+    }
+    if (changed) { refreshUI(); checkChallengeEnd(); }
+    if (combo > 0 && now - lastScoreAt > 4000) { combo = 0; refreshUI(); }
+  }
+
+  function startDying(ball, isMiss) {
+    var fb = ball.plugin.fb;
+    if (fb.dying || fb.scored) return;
+    fb.dying = true;
+    ball.isSensor = true;          // 消えかけのボールが入口を塞がないように
+    Body.setVelocity(ball, { x: 0, y: 0 });
+    if (isMiss) {
+      floaters.push({ x: ball.position.x, y: Math.min(ball.position.y, H - 60), text: 'MISS', color: 'rgba(200,205,255,.9)', born: performance.now(), size: 20 });
+      sndMiss();
+    }
+  }
+
+  // ---------- 描画 ----------
+  function roundRectPath(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function draw(now) {
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#1d1d42');
+    grad.addColorStop(0.6, '#171733');
+    grad.addColorStop(1, '#101024');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 背景のドット
+    ctx.fillStyle = 'rgba(255,255,255,.05)';
+    for (var gx = 30; gx < W; gx += 56) {
+      for (var gy = 30; gy < H; gy += 56) {
+        ctx.beginPath(); ctx.arc(gx, gy, 2, 0, Math.PI * 2); ctx.fill();
+      }
     }
 
-    window.addEventListener('resize', () => {
-        render.canvas.width = window.innerWidth;
-        render.canvas.height = window.innerHeight;
+    // 床
+    ctx.fillStyle = '#2a2a52';
+    ctx.fillRect(0, H - 6, W, 6);
+
+    // ポケット（10=青、50=緑、100=金）
+    var pocketColors = {
+      10:  { fill: '84,160,255',  stroke: '#54A0FF', text: '#0d2b52' },
+      50:  { fill: '29,209,161',  stroke: '#1DD1A1', text: '#04382a' },
+      100: { fill: '255,215,0',   stroke: '#FFD700', text: '#5a4300' }
+    };
+    pockets.forEach(function (p) {
+      var col = pocketColors[p.score];
+      var x = p.x - p.size / 2, y = H - 78;
+      var pulse = p.gold ? 0.5 + Math.sin(now / 280) * 0.18 : 0.42;
+      ctx.save();
+      if (p.gold) { ctx.shadowColor = '#FFD700'; ctx.shadowBlur = 22; }
+      ctx.fillStyle = 'rgba(' + col.fill + ',' + pulse + ')';
+      roundRectPath(x, y, p.size, 72, 10); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = col.stroke;
+      ctx.lineWidth = 3;
+      roundRectPath(x, y, p.size, 72, 10); ctx.stroke();
+      // 壁
+      ctx.fillStyle = '#8b8fc7';
+      roundRectPath(x - 12, y - 6, 14, 78, 5); ctx.fill();
+      roundRectPath(x + p.size - 2, y - 6, 14, 78, 5); ctx.fill();
+      // 得点表示
+      ctx.fillStyle = col.text;
+      ctx.font = '900 ' + Math.round(clamp(p.size * 0.34, 22, 40)) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(p.score), p.x, y + 38);
     });
+
+    // ピン
+    pins.forEach(function (pin) {
+      ctx.fillStyle = '#c9cdf5';
+      ctx.beginPath(); ctx.arc(pin.position.x, pin.position.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.beginPath(); ctx.arc(pin.position.x - 1.5, pin.position.y - 1.5, 1.8, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 棒（シーソー／ぶら下がり）
+    bars.forEach(function (entry) {
+      var body = entry.body;
+      if (entry.type === 'hanging') {
+        ctx.strokeStyle = 'rgba(220,225,255,.55)';
+        ctx.lineWidth = 2;
+        entry.anchors.forEach(function (a) {
+          var cos = Math.cos(body.angle), sin = Math.sin(body.angle);
+          var ex = body.position.x + a.dx * cos, ey = body.position.y + a.dx * sin;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, ey); ctx.stroke();
+          ctx.fillStyle = '#c9cdf5';
+          ctx.beginPath(); ctx.arc(a.x, a.y, 3.5, 0, Math.PI * 2); ctx.fill();
+        });
+      } else {
+        // 支点の三角形
+        var px = entry.anchors[0].x, py = entry.anchors[0].y;
+        ctx.fillStyle = 'rgba(180,186,230,.8)';
+        ctx.beginPath();
+        ctx.moveTo(px, py + 2); ctx.lineTo(px - 13, py + 24); ctx.lineTo(px + 13, py + 24);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.save();
+      ctx.translate(body.position.x, body.position.y);
+      ctx.rotate(body.angle);
+      ctx.fillStyle = entry.color;
+      roundRectPath(-entry.len / 2, -7, entry.len, 14, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.35)';
+      roundRectPath(-entry.len / 2 + 3, -6, entry.len - 6, 5, 2.5); ctx.fill();
+      ctx.restore();
+      if (entry.type === 'seesaw') {
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(body.position.x, body.position.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // 落下ガイド＋ドロッパー（次のボール）
+    var r = ballRadiusFor(W, H), dy = dropperY();
+    var canDrop = balls.length < MAX_BALLS && (mode === 'free' || remaining > 0);
+    if (canDrop) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,.28)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 9]);
+      ctx.beginPath(); ctx.moveTo(dropper.x, dy + r + 6); ctx.lineTo(dropper.x, dy + r + 96); ctx.stroke();
+      ctx.restore();
+      drawBall(dropper.x, dy, r, dropper.color, 0.92);
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('▼', dropper.x, dy - r - 12);
+    }
+
+    // ボール（軌跡つき）
+    balls.forEach(function (ball) {
+      var fb = ball.plugin.fb;
+      fb.trail.forEach(function (t, idx) {
+        ctx.save();
+        ctx.globalAlpha = (idx / fb.trail.length) * 0.22 * fb.fade;
+        ctx.fillStyle = fb.color;
+        ctx.beginPath(); ctx.arc(t.x, t.y, ball.circleRadius * (0.4 + idx / fb.trail.length * 0.5), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+      drawBall(ball.position.x, ball.position.y, ball.circleRadius, fb.color, fb.fade);
+    });
+
+    // 粒子
+    particles = particles.filter(function (p) { return p.life > 0; });
+    particles.forEach(function (p) {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.16; p.life -= p.decay;
+      ctx.save();
+      ctx.globalAlpha = Math.max(p.life, 0);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    // 得点ポップ
+    floaters = floaters.filter(function (f) { return now - f.born < 1050; });
+    floaters.forEach(function (f) {
+      var t = (now - f.born) / 1050;
+      ctx.save();
+      ctx.globalAlpha = 1 - t;
+      ctx.fillStyle = f.color;
+      ctx.font = '900 ' + f.size + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 6;
+      ctx.fillText(f.text, f.x, f.y - t * 56);
+      ctx.restore();
+    });
+  }
+
+  function drawBall(x, y, r, color, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.15, x, y, r);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.35, color);
+    g.addColorStop(1, color);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.35)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath(); ctx.arc(x - r * 0.36, y - r * 0.42, r * 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // ---------- メインループ ----------
+  var lastFrame = performance.now(), accumulator = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(now - lastFrame, 100);
+    lastFrame = now;
+    // ドロッパーの自動移動
+    if (dropper.auto && now > dropper.resumeAt) {
+      dropper.x += dropper.dir * W * 0.28 * dt / 1000;
+      var margin = ballRadiusFor(W, H) + 8;
+      if (dropper.x > W - margin) { dropper.x = W - margin; dropper.dir = -1; }
+      if (dropper.x < margin) { dropper.x = margin; dropper.dir = 1; }
+    }
+    accumulator += dt;
+    var steps = 0;
+    while (accumulator >= STEP && steps < 3) {
+      stepPhysics(now);
+      accumulator -= STEP;
+      steps++;
+    }
+    if (steps === 3) accumulator = 0;
+    draw(now);
+  }
+  document.addEventListener('visibilitychange', function () {
+    lastFrame = performance.now();
+    accumulator = 0;
+  });
+
+  // ---------- 入力 ----------
+  dropBtn.addEventListener('click', function () { ensureAudio(); dropBall(dropper.x); });
+  canvas.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'mouse') {
+      dropper.x = clamp(e.clientX, 24, W - 24);
+      dropper.resumeAt = performance.now() + 2500;
+    }
+  });
+  canvas.addEventListener('pointerdown', function (e) {
+    ensureAudio();
+    dropper.x = clamp(e.clientX, 24, W - 24);
+    dropper.resumeAt = performance.now() + 2500;
+    dropBall(e.clientX);
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      dropper.x = clamp(dropper.x + (e.key === 'ArrowLeft' ? -26 : 26), 24, W - 24);
+      dropper.resumeAt = performance.now() + 3000;
+      e.preventDefault();
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+      ensureAudio();
+      dropBall(dropper.x);
+      e.preventDefault();
+    }
+  });
+
+  // ---------- モード・ボタン ----------
+  function resetGame() {
+    balls.slice().forEach(removeBall);
+    score = 0; combo = 0; lastScoreAt = 0;
+    remaining = CHALLENGE_BALLS;
+    particles = []; floaters = [];
+    resultEl.style.display = 'none';
+    buildWorld();   // 配置も新しくする
+    refreshUI();
+  }
+  function setMode(next) {
+    mode = next;
+    document.getElementById('mode-free').classList.toggle('active', mode === 'free');
+    document.getElementById('mode-challenge').classList.toggle('active', mode === 'challenge');
+    resetGame();
+  }
+  document.getElementById('mode-free').addEventListener('click', function () { setMode('free'); });
+  document.getElementById('mode-challenge').addEventListener('click', function () { setMode('challenge'); });
+  document.getElementById('reset-btn').addEventListener('click', resetGame);
+  document.getElementById('retry-btn').addEventListener('click', resetGame);
+  var soundBtn = document.getElementById('sound-btn');
+  function refreshSoundBtn() { soundBtn.textContent = soundOn ? '🔊' : '🔇'; }
+  soundBtn.addEventListener('click', function () {
+    soundOn = !soundOn;
+    try { localStorage.setItem('fallingball_sound', soundOn ? 'on' : 'off'); } catch (e) {}
+    refreshSoundBtn();
+    if (soundOn) ensureAudio();
+  });
+  refreshSoundBtn();
+
+  // ---------- 初期化 ----------
+  resizeCanvas();
+  buildWorld();
+  refreshUI();
+  requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
