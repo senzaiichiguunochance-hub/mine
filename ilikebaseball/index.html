@@ -259,20 +259,19 @@
     <div class="body">
       <p>盤面は5×5。中央3×3がストライクゾーン、外周がボールゾーンです。あなたは投打とも全25マスから選べます。先攻・後攻は試合開始時にランダムで決まります。9回制、3アウトで攻守交代、同点は引き分け（延長なし）。</p>
       <p><b>投げる側</b>：狙うマスと球種（全7種）を選びます。ストレートは狙い通り、カーブは左へ1、シュートは右へ1、フォークは下へ1、スライダーは左下へ1、シンカーは右下へ1ずれて着弾します。ナックルは上下左右のどこかへランダムに1ずれ、投げた本人も着弾まで分かりません（候補マスが⚾で表示されます）。ずれが盤面の外に出る場合は、狙ったマスにそのまま着弾します。</p>
-      <p><b>打つ側</b>：マスを1つ選んで振るか、「見逃す」を選びます。振った場合は着弾位置との関係で結果が決まります。見逃した場合は、着弾がゾーン内なら見逃しストライク、ゾーン外ならボールです。</p>
+      <p><b>打つ側</b>：打撃モードは「通常」と「強打」から1球ごとに選べます（前回のモードが維持され、新規ゲームでは通常に戻ります）。<b>通常モード</b>は打つマスを3か所選び、<b>強打モード</b>は1か所だけ選びます。どちらも選んだマスに<b>完全一致</b>したときだけヒット対象です。「見逃す」も両モード共通で選べ、見逃した場合は着弾がゾーン内なら見逃しストライク、ゾーン外ならボールです。</p>
       <table>
-        <tr><th>結果</th><th>一致</th><th>となり（上下左右）</th></tr>
-        <tr><td>ホームラン</td><td>5%</td><td>1%</td></tr>
-        <tr><td>3塁打</td><td>3%</td><td>1%</td></tr>
-        <tr><td>2塁打</td><td>7%</td><td>3%</td></tr>
-        <tr><td>ヒット</td><td>80%</td><td>30%</td></tr>
-        <tr><td>ファール</td><td>—</td><td>40%</td></tr>
-        <tr><td>アウト</td><td>5%</td><td>25%</td></tr>
+        <tr><th>結果</th><th>通常（3マス・一致）</th><th>強打（1マス・一致）</th></tr>
+        <tr><td>ホームラン</td><td>3%</td><td>30%</td></tr>
+        <tr><td>3塁打</td><td>2%</td><td>3%</td></tr>
+        <tr><td>2塁打</td><td>5%</td><td>7%</td></tr>
+        <tr><td>ヒット</td><td>60%</td><td>55%</td></tr>
+        <tr><td>アウト</td><td>30%</td><td>5%</td></tr>
       </table>
-      <p>振って2マス以上離れた場合は、着弾がボールゾーンでも空振りストライクです（ボールになるのは見逃したときだけ）。2ストライク後のファールではストライクは増えません。3ストライクで三振、4ボールで四球です。</p>
+      <p>通常モードでは、選んだマスのとなり（上下左右）に着弾してもヒットにはならず空振りストライクです。強打モードでは、となり着弾のとき50%でファール、残り50%は空振りストライクになります。振って外れた場合は、着弾がボールゾーンでも空振りストライクです（ボールになるのは見逃したときだけ）。2ストライク後のファールではストライクは増えません。3ストライクで三振、4ボールで四球です。</p>
       <p>走者はヒットの塁打数だけ進みます（単打1つ、二塁打2つ、三塁打3つ、本塁打は全員生還）。四球は押し出される走者だけ進みます。アウト・ファールでは走者はそのままです。</p>
       <p>9回裏に後攻が勝ち越すとサヨナラで即終了します（本塁打以外は勝ち越しに必要な得点まで加算）。9回表終了時点で後攻がリードしていれば裏はありません。</p>
-      <p>CPUは強さのないランダムです（投球の狙いは中央3×3内、球種は7種から均等）。打撃では選球眼があり、ボール球は75%、ストライクは15%の確率で見逃します。振るときは中央3×3内から均等に選びます。試合は1球ごとに自動保存され、次回起動時に続きから再開できます。</p>
+      <p>CPUは強さのないランダムです（投球の狙いは中央3×3内、球種は7種から均等）。打撃では選球眼があり、ボール球は75%、ストライクは15%の確率で見逃します。CPUも打席ごとに通常／強打をランダムに選び（打席の間は同じモードで、選ぶマスは1球ごとに中央3×3内からランダムに選び直します）、通常は3マス、強打は1マスを狙います。試合は1球ごとに自動保存され、次回起動時に続きから再開できます。</p>
       <p>カットイン画像は、このHTMLと同じ階層のフォルダに置きます。<b>common/</b> には playball.png（試合開始）、gameset.png（試合終了）、game01.png〜game09.png と omote.png／ura.png（各回の表裏開始時に2枚並べて表示）を置きます。<b>team1/</b>（先攻チーム）と <b>team2/</b>（後攻チーム）には hit001.png〜hit009.png と pit001.png〜pit009.png を置くと、ヒットでは攻撃側チームのhit系、三振では守備側チームのpit系がカットイン表示されます。選ばれるのは置いてある画像の中からだけなので、例えば hit003.png だけ置けばヒットのたびにそれが表示され、hit001.png と hit005.png だけならその2枚から等確率で選ばれます。該当フォルダに1枚もない場合は表示されず、そのまま進行します。</p>
     </div>
   </details>
@@ -327,9 +326,12 @@ var PITCH_TYPES = {
 };
 var PITCH_KEYS = ["straight","curve","shoot","fork","slider","sinker","knuckle"];
 var KNUCKLE_DIRS = [{dx:0,dy:-1},{dx:0,dy:1},{dx:-1,dy:0},{dx:1,dy:0}];
-/* 結果テーブル（累積%） */
-var TABLE_MATCH    = [["hr",5],["triple",8],["double",15],["hit",95],["out",100]];
-var TABLE_NEIGHBOR = [["hr",1],["triple",2],["double",5],["hit",35],["foul",75],["out",100]];
+/* 結果テーブル（累積%）。通常=3マス選択・完全一致のみ、強打=1マス選択・完全一致で本塁打30% */
+var TABLE_NORMAL = [["hr",3],["triple",5],["double",10],["hit",70],["out",100]];
+var TABLE_POWER  = [["hr",30],["triple",33],["double",40],["hit",95],["out",100]];
+var BAT_MODES = ["normal","power"];
+function batModeName(mode){ return mode === "power" ? "強打" : "通常"; }
+function requiredCells(mode){ return mode === "power" ? 1 : 3; }
 var HIT_BASES = {hit:1, double:2, triple:3, hr:4};
 
 function landingCell(aim, pitchKey, knuckleDir){
@@ -360,14 +362,22 @@ function pickFromTable(table, rand){
   for(var i=0;i<table.length;i++){ if(r < table[i][1]) return table[i][0]; }
   return table[table.length-1][0];
 }
-/* 着弾位置とスイング位置から結果種別を決める。swing が null なら見逃し */
-function judge(landing, swing, rand){
-  if(!swing){ /* 見逃し: ゾーン内は見逃しストライク、外はボール */
+/* 着弾位置と選択マス（配列）・打撃モードから結果種別を決める。
+   swingCells が null なら見逃し。完全一致のみヒット対象で、
+   通常モードのとなりは空振り、強打モードのとなりは50%ファール／50%空振り */
+function judge(landing, swingCells, mode, rand){
+  if(!swingCells){ /* 見逃し: ゾーン内は見逃しストライク、外はボール */
     return {kind: inZone(landing) ? "strike" : "ball", relation:"take"};
   }
-  var d = manhattan(landing, swing);
-  if(d === 0) return {kind:pickFromTable(TABLE_MATCH, rand), relation:"match"};
-  if(d === 1) return {kind:pickFromTable(TABLE_NEIGHBOR, rand), relation:"neighbor"};
+  var dMin = Infinity;
+  swingCells.forEach(function(c){ dMin = Math.min(dMin, manhattan(landing, c)); });
+  if(dMin === 0)
+    return {kind:pickFromTable(mode === "power" ? TABLE_POWER : TABLE_NORMAL, rand), relation:"match"};
+  if(dMin === 1){
+    if(mode === "power")
+      return {kind: rand() < 0.5 ? "foul" : "strike", relation:"neighbor"};
+    return {kind:"strike", relation:"neighbor"}; /* 通常モードはとなりでも空振り */
+  }
   return {kind:"strike", relation:"far"}; /* 振って外れたらボール球でも空振りストライク */
 }
 
@@ -377,7 +387,9 @@ function newGameState(playerFirst){
     v:1, playerFirst:!!playerFirst, inning:1, half:"top",
     outs:0, balls:0, strikes:0, bases:[false,false,false],
     top:emptyScores(), bottom:emptyScores(),
-    finished:false, winner:null, log:[], pitchCount:0, pending:null
+    finished:false, winner:null, log:[], pitchCount:0, pending:null,
+    batMode:"normal", /* プレイヤーの打撃モード（前回維持・新規は通常） */
+    cpuBatMode:null   /* CPUの現在の打席の打撃モード（打席ごとに抽選） */
   };
   s.top[0] = 0;
   return s;
@@ -395,8 +407,10 @@ function teamTotal(s, team){
 }
 function currentHalfScores(s){ return s.half === "top" ? s.top : s.bottom; }
 
-/* CPUの選択（プレイヤー入力前に決める）。狙い・スイングは3×3内一様、球種7種一様。
-   CPU打撃の見逃し判定の乱数（takeRoll）も入力前に決めておく */
+/* CPUの選択（プレイヤー入力前に決める）。狙いは3×3内一様、球種7種一様。
+   CPU打撃は打席ごとに通常／強打を50/50で抽選し（打席中は同じモード）、
+   選択マスは1球ごとに中央3×3内から重複なしでランダムに選び直す
+   （通常3マス／強打1マス）。見逃し判定の乱数（takeRoll）も入力前に決めておく */
 function cpuChoice(s, rand){
   function cell3(){ return {x:1+Math.floor(rand()*3), y:1+Math.floor(rand()*3)}; }
   if(battingTeam(s) === "you"){
@@ -405,7 +419,19 @@ function cpuChoice(s, rand){
     if(pitch === "knuckle") c.knuckleDir = Math.floor(rand()*4);
     return c;
   }
-  return {swing:cell3(), takeRoll:rand()};
+  if(BAT_MODES.indexOf(s.cpuBatMode) < 0)
+    s.cpuBatMode = rand() < 0.5 ? "normal" : "power";
+  var pool = [];
+  for(var y=1;y<=3;y++) for(var x=1;x<=3;x++) pool.push({x:x, y:y});
+  var cells = [];
+  var n = requiredCells(s.cpuBatMode);
+  for(var i=0;i<n;i++)
+    cells.push(pool.splice(Math.floor(rand()*pool.length), 1)[0]);
+  return {swingCells:cells, batMode:s.cpuBatMode, takeRoll:rand()};
+}
+/* 打席が終わる結果か（終わったらCPUのモードを次打席で再抽選する） */
+function atBatOver(kind){
+  return ["hit","double","triple","hr","out","strikeout","walk"].indexOf(kind) >= 0;
 }
 /* CPU打者が見逃すか: ボール球75% / ストライク15%（takeRollは入力前に決定済み） */
 function cpuBatterTakes(landing, pending){
@@ -539,6 +565,10 @@ function validateSave(s){
   if(typeof s.finished !== "boolean" || s.finished) return false; /* 終了済みは復元不可 */
   if(!Array.isArray(s.log) || s.log.some(function(l){ return typeof l !== "string"; })) return false;
   if(!Number.isInteger(s.pitchCount) || s.pitchCount < 0) return false;
+  /* 打撃モード（旧セーブには無いので、無い場合は通常として復元する） */
+  if(s.batMode !== undefined && BAT_MODES.indexOf(s.batMode) < 0) return false;
+  if(s.cpuBatMode !== undefined && s.cpuBatMode !== null &&
+     BAT_MODES.indexOf(s.cpuBatMode) < 0) return false;
   if(s.pending !== null){
     var p = s.pending;
     if(!p || typeof p !== "object") return false;
@@ -547,7 +577,23 @@ function validateSave(s){
       if(p.knuckleDir !== undefined &&
          !(Number.isInteger(p.knuckleDir) && p.knuckleDir >= 0 && p.knuckleDir <= 3)) return false;
     }else{
-      if(!isCell(p.swing)) return false;
+      if(p.batMode !== undefined && BAT_MODES.indexOf(p.batMode) < 0) return false;
+      if(p.swingCells !== undefined){
+        /* 新形式: 中央3×3内・重複なし・モードに応じたマス数 */
+        if(!Array.isArray(p.swingCells)) return false;
+        if(p.batMode !== undefined && p.swingCells.length !== requiredCells(p.batMode)) return false;
+        if(p.swingCells.length !== 1 && p.swingCells.length !== 3) return false;
+        var seen = {};
+        for(var i=0;i<p.swingCells.length;i++){
+          var c = p.swingCells[i];
+          if(!isCell(c) || !inZone(c)) return false;
+          var key = c.x + "," + c.y;
+          if(seen[key]) return false;
+          seen[key] = true;
+        }
+      }else if(!isCell(p.swing)){
+        return false; /* 旧形式（swing 1マス）も受け付ける */
+      }
       if(p.takeRoll !== undefined &&
          !(typeof p.takeRoll === "number" && p.takeRoll >= 0 && p.takeRoll <= 1)) return false;
     }
@@ -564,10 +610,11 @@ var SOUND_KEY = "ilikebaseball_sound";
 var state = null;
 var phase = "start"; /* start | scene（カットイン） | input | anim | over */
 var pendingTransition = null; /* 結果表示後に行う攻守交代／試合終了カットイン */
-var selCell = {x:2, y:2};
+var selCell = {x:2, y:2}; /* 投球時の狙い */
+var selCells = []; /* 打撃時の選択マス（通常3つ／強打1つ。1球ごとにリセット） */
 var selPitch = "straight";
 var selTake = false; /* 打撃時: 見逃す選択中か（マス選択と排他） */
-var lastMarks = null; /* {landing, swing} 結果表示用 */
+var lastMarks = null; /* {landing, swingCells} 結果表示用 */
 var animTimer = null;
 var soundOn = true;
 try{ soundOn = localStorage.getItem(SOUND_KEY) !== "off"; }catch(e){}
@@ -584,9 +631,25 @@ for(var y=0;y<5;y++){
       b.className = "cell" + (inZone({x:x,y:y}) ? " zone" : "");
       b.setAttribute("aria-label", (y+1) + "行" + (x+1) + "列" + (inZone({x:x,y:y}) ? "（ストライクゾーン）" : "（ボールゾーン）"));
       b.addEventListener("click", function(){
-        if(phase !== "input") return;
-        selCell = {x:x, y:y};
-        selTake = false; /* マスを選んだら振る側に戻る */
+        if(phase !== "input" || !state) return;
+        if(playerBatting()){
+          var idx = -1;
+          selCells.forEach(function(c, i){ if(c.x === x && c.y === y) idx = i; });
+          if(idx >= 0){
+            selCells.splice(idx, 1); /* タップで解除 */
+          }else if(state.batMode === "power"){
+            selCells = [{x:x, y:y}]; /* 強打は1マスのみ（選び直し） */
+          }else if(selCells.length < requiredCells(state.batMode)){
+            selCells.push({x:x, y:y});
+          }else{
+            playTone(220, .06, "sine", .04); /* 通常は3マスまで */
+            return;
+          }
+          selTake = false; /* マスを選んだら振る側に戻る */
+        }else{
+          selCell = {x:x, y:y};
+          selTake = false;
+        }
         playTone(660, .05, "sine", .04);
         render();
       });
@@ -623,8 +686,25 @@ function ensurePending(){
     if(battingTeam(state) === "you"){
       if(state.pending.pitch === "knuckle" && state.pending.knuckleDir === undefined)
         state.pending.knuckleDir = Math.floor(Math.random()*4);
-    }else if(state.pending.takeRoll === undefined){
-      state.pending.takeRoll = Math.random();
+    }else{
+      if(state.pending.takeRoll === undefined)
+        state.pending.takeRoll = Math.random();
+      if(!state.pending.swingCells){
+        /* 旧形式（swing 1マス）: そのマスを含む通常モード3マスに変換する */
+        var cells = [state.pending.swing];
+        var pool = [];
+        for(var y=1;y<=3;y++) for(var x=1;x<=3;x++)
+          if(!(x === cells[0].x && y === cells[0].y)) pool.push({x:x, y:y});
+        while(cells.length < 3)
+          cells.push(pool.splice(Math.floor(Math.random()*pool.length), 1)[0]);
+        state.pending.swingCells = cells;
+        state.pending.batMode = "normal";
+        delete state.pending.swing;
+      }
+      if(BAT_MODES.indexOf(state.pending.batMode) < 0)
+        state.pending.batMode = state.pending.swingCells.length === 1 ? "power" : "normal";
+      if(BAT_MODES.indexOf(state.cpuBatMode) < 0)
+        state.cpuBatMode = state.pending.batMode;
     }
   }
 }
@@ -633,8 +713,8 @@ function startNewGame(){
   cancelCutInQueue();
   clearTimeout(animTimer);
   hideCutIn();
-  state = newGameState(Math.random() < 0.5);
-  selCell = {x:2,y:2}; selPitch = "straight"; selTake = false; lastMarks = null;
+  state = newGameState(Math.random() < 0.5); /* 打撃モードは通常に戻る */
+  selCell = {x:2,y:2}; selCells = []; selPitch = "straight"; selTake = false; lastMarks = null;
   pendingTransition = null;
   ensurePending();
   phase = "scene";
@@ -654,7 +734,8 @@ function continueGame(saved){
   hideCutIn();
   pendingTransition = null;
   state = saved;
-  selCell = {x:2,y:2}; selPitch = "straight"; selTake = false; lastMarks = null;
+  if(BAT_MODES.indexOf(state.batMode) < 0) state.batMode = "normal"; /* 旧セーブは通常 */
+  selCell = {x:2,y:2}; selCells = []; selPitch = "straight"; selTake = false; lastMarks = null;
   ensurePending();
   phase = "input";
   hide($("startOverlay"));
@@ -939,27 +1020,31 @@ var RESULT_TEXT = {
 function throwPitch(){
   if(phase !== "input" || !state || state.finished) return;
   ensurePending();
-  var aim, pitchKey, swing, knuckleDir = null;
+  var aim, pitchKey, swingCells, batMode, knuckleDir = null;
   if(playerBatting()){
     aim = state.pending.aim; pitchKey = state.pending.pitch;
     knuckleDir = state.pending.knuckleDir;
-    swing = selTake ? null : selCell;
+    batMode = state.batMode;
+    swingCells = selTake ? null : selCells.slice();
   }else{
     aim = selCell; pitchKey = selPitch;
     if(pitchKey === "knuckle") knuckleDir = Math.floor(Math.random()*4);
-    swing = undefined; /* 着弾が決まってからCPUの見逃し判定 */
+    batMode = state.pending.batMode;
+    swingCells = undefined; /* 着弾が決まってからCPUの見逃し判定 */
   }
   var landing = landingCell(aim, pitchKey, knuckleDir);
-  if(swing === undefined){
-    swing = cpuBatterTakes(landing, state.pending) ? null : state.pending.swing;
+  if(swingCells === undefined){
+    swingCells = cpuBatterTakes(landing, state.pending) ? null : state.pending.swingCells;
   }
-  var judged = judge(landing, swing, Math.random);
+  var judged = judge(landing, swingCells, batMode, Math.random);
   selTake = false;
+  selCells = []; /* 選択マスは1球ごとにリセット（モードは維持） */
   var inningBefore = state.inning, halfBefore = state.half;
   var info = applyPitch(state, judged.kind);
   state.pending = null;
+  if(atBatOver(info.kind)) state.cpuBatMode = null; /* 次の打席でCPUモードを再抽選 */
   pendingTransition = {halfChange:info.halfChange, gameOver:info.gameOver};
-  lastMarks = {landing:landing, swing:swing};
+  lastMarks = {landing:landing, swingCells:swingCells};
   phase = "anim";
 
   var batterName = info.batting === "you" ? "YOU" : "CPU";
@@ -968,16 +1053,18 @@ function throwPitch(){
     resultLabel = judged.relation === "take" ? "見逃しストライク" : "空振りストライク";
   var main = resultLabel;
   if(info.walkoff) main = "サヨナラ！";
-  var subParts = [PITCH_TYPES[pitchKey].name];
-  if(judged.relation === "match") subParts.push("ど真ん中一致！");
-  else if(judged.relation === "neighbor") subParts.push("となりを捉えた");
+  var subParts = [PITCH_TYPES[pitchKey].name, batModeName(batMode) + "モード"];
+  if(judged.relation === "match") subParts.push("完全一致！");
+  else if(judged.relation === "neighbor")
+    subParts.push(info.kind === "foul" ? "となりでファール" : "となりでも空振り");
   else if(judged.relation === "far") subParts.push("空振り");
   else if(judged.relation === "take") subParts.push("見逃し");
   if(info.runs > 0) subParts.push(info.runs + "点追加");
   if(info.halfChange) subParts.push("チェンジ");
   var sub = subParts.join("／");
 
-  addLog(inningBefore + "回" + (halfBefore === "top" ? "表" : "裏") + " " + batterName + "：" +
+  addLog(inningBefore + "回" + (halfBefore === "top" ? "表" : "裏") + " " + batterName +
+         "（" + batModeName(batMode) + "）：" +
          PITCH_TYPES[pitchKey].name + " → " + resultLabel +
          (info.runs > 0 ? "（" + info.runs + "点）" : "") +
          (info.walkoff ? " サヨナラ！" : ""));
@@ -1087,14 +1174,33 @@ function renderPitchArea(){
   if(playerBatting()){
     var dis = phase !== "input" ? " disabled" : "";
     area.innerHTML =
-      "<div class='bat-hint'>🏏 マスを選んで振るか、見逃すか選ぼう（CPUの球種は秘密）</div>" +
+      "<div class='bat-hint'>🏏 モードとマスを選んで振るか、見逃すか選ぼう（CPUの球種は秘密）</div>" +
+      "<div class='take-row'>" +
+      "<button class='mode-btn" + (state.batMode === "normal" ? " selected" : "") + "' data-batmode='normal'" + dis +
+        ">🏏 通常モード<small>3マス選択・完全一致のみ</small></button>" +
+      "<button class='mode-btn" + (state.batMode === "power" ? " selected" : "") + "' data-batmode='power'" + dis +
+        ">💥 強打モード<small>1マス選択・一致で本塁打30%</small></button>" +
+      "</div>" +
       "<div class='take-row'>" +
       "<button class='mode-btn" + (!selTake ? " selected" : "") + "' data-mode='swing'" + dis +
         ">🏏 振る<small>選んだマスを打つ</small></button>" +
       "<button class='mode-btn" + (selTake ? " selected" : "") + "' data-mode='take'" + dis +
         ">👀 見逃す<small>ゾーン外ならボール</small></button>" +
       "</div>";
-    Array.prototype.forEach.call(area.querySelectorAll(".mode-btn"), function(btn){
+    Array.prototype.forEach.call(area.querySelectorAll("[data-batmode]"), function(btn){
+      btn.addEventListener("click", function(){
+        if(phase !== "input") return;
+        var mode = btn.getAttribute("data-batmode");
+        if(state.batMode !== mode){
+          state.batMode = mode; /* 前回のモードとして維持・保存される */
+          selCells = []; /* モード切替時は選択マスをクリア */
+          saveGame();
+        }
+        playTone(mode === "power" ? 880 : 660, .05, "sine", .04);
+        render();
+      });
+    });
+    Array.prototype.forEach.call(area.querySelectorAll("[data-mode]"), function(btn){
       btn.addEventListener("click", function(){
         if(phase !== "input") return;
         selTake = btn.getAttribute("data-mode") === "take";
@@ -1153,10 +1259,14 @@ function render(){
     el.className = "cell" + (inZone(c) ? " zone" : "");
     el.innerHTML = "";
     el.disabled = phase !== "input";
-    if(phase === "input" && c.x === selCell.x && c.y === selCell.y &&
-       !(playerBatting() && selTake)){
+    if(phase === "input" && !playerBatting() && c.x === selCell.x && c.y === selCell.y){
       el.classList.add("selected");
-      el.textContent = playerBatting() ? "🏏" : "🎯";
+      el.textContent = "🎯";
+    }
+    if(phase === "input" && playerBatting() && !selTake &&
+       selCells.some(function(sc){ return sc.x === c.x && sc.y === c.y; })){
+      el.classList.add("selected");
+      el.textContent = "🏏";
     }
     if(ghostCells.some(function(g){ return g.x === c.x && g.y === c.y; }) &&
        !(c.x === selCell.x && c.y === selCell.y)){
@@ -1168,7 +1278,8 @@ function render(){
         el.classList.add("landed");
         el.innerHTML += "<span class='mark'>⚾</span>";
       }
-      if(lastMarks.swing && c.x === lastMarks.swing.x && c.y === lastMarks.swing.y){
+      if(lastMarks.swingCells &&
+         lastMarks.swingCells.some(function(sc){ return sc.x === c.x && sc.y === c.y; })){
         el.innerHTML += "<span class='mark swing'>✕</span>";
       }
     }
@@ -1182,10 +1293,13 @@ function render(){
     confirmBtn.textContent = "🆕 新規ゲーム";
     confirmBtn.disabled = phase === "anim" || phase === "scene";
   }else if(playerBatting()){
-    promptEl.innerHTML = "<span class='role-you'>あなたの打席</span>：" +
-      (selTake ? "見逃す（ゾーン外ならボール）" : "打つマスを選ぼう");
+    var need = requiredCells(state.batMode);
+    promptEl.innerHTML = "<span class='role-you'>あなたの打席</span>（" + batModeName(state.batMode) + "）：" +
+      (selTake ? "見逃す（ゾーン外ならボール）"
+               : selCells.length >= need ? "打つ準備OK！"
+               : "打つマスをあと" + (need - selCells.length) + "つ選ぼう");
     confirmBtn.textContent = selTake ? "👀 見逃す！" : "🏏 打つ！";
-    confirmBtn.disabled = phase !== "input";
+    confirmBtn.disabled = phase !== "input" || !(selTake || selCells.length === need);
   }else{
     promptEl.innerHTML = "<span class='role-cpu'>あなたの投球</span>：狙いと球種を選ぼう（⚾＝" +
       (selPitch === "knuckle" ? "着弾候補" : "着弾") + "）";
