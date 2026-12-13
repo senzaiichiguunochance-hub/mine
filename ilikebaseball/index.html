@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>ターン制ベースボール</title>
+<style>
+  :root{
+    --bg-gradient: linear-gradient(135deg,#fff7ed,#ffedd5,#fef08a);
+    --card-bg: rgba(255,255,255,.96);
+    --card-border:#fed7aa;
+    --primary:#f97316;
+    --primary-dark:#c2410c;
+    --sub-bg:rgba(255,247,237,.75);
+    --sub-border:#ffedd5;
+    --text:#44403c;
+    --text-muted:#78716c;
+    --zone-bg:#fffdf7;
+    --zone-border:#fdba74;
+    --ball-bg:#e0f2fe;
+    --ball-border:#bae6fd;
+    --good:#16a34a;
+    --bad:#dc2626;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    background:var(--bg-gradient);color:var(--text);
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;
+    padding:12px;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+    position:relative;
+  }
+  .container{
+    background:var(--card-bg);border-radius:24px;border:2px solid var(--card-border);
+    box-shadow:0 10px 25px rgba(180,150,120,.18);
+    padding:14px;width:100%;max-width:500px;margin-top:46px;
+  }
+  h1{text-align:center;font-size:1.2rem;font-weight:900;color:var(--primary);margin-bottom:2px}
+  .subtitle{text-align:center;font-size:11px;color:var(--text-muted);margin-bottom:10px}
+
+  /* スコアボード */
+  .scoreboard{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px;table-layout:fixed}
+  .scoreboard th,.scoreboard td{border:1px solid var(--sub-border);text-align:center;padding:3px 0;background:#fff}
+  .scoreboard th{background:var(--sub-bg);color:var(--text-muted);font-weight:700}
+  .scoreboard th.team,.scoreboard td.team{width:52px;font-weight:900;font-size:12px}
+  .scoreboard td.total{font-weight:900;background:var(--sub-bg)}
+  .scoreboard .now{background:#ffedd5 !important;outline:2px solid var(--primary);outline-offset:-2px}
+  .scoreboard .you-name{color:var(--primary-dark)}
+  .scoreboard .cpu-name{color:#0369a1}
+
+  /* 状況バー */
+  .statusbar{display:flex;align-items:center;gap:10px;background:var(--sub-bg);
+    border:1px solid var(--sub-border);border-radius:14px;padding:8px 10px;margin-bottom:10px}
+  .inning-label{font-weight:900;font-size:15px;white-space:nowrap}
+  .attack-label{font-size:11px;color:var(--text-muted);white-space:nowrap}
+  .diamond{position:relative;width:52px;height:52px;flex:0 0 52px;margin-left:auto}
+  .base{position:absolute;width:15px;height:15px;background:#fff;border:2px solid #d6d3d1;
+    transform:rotate(45deg);border-radius:3px}
+  .base.on{background:var(--primary);border-color:var(--primary-dark)}
+  .base.b2{top:1px;left:18px}.base.b1{top:18px;right:1px}
+  .base.b3{top:18px;left:1px}.base.bh{bottom:1px;left:18px;background:#fef08a}
+  .bso{display:flex;flex-direction:column;gap:3px;font-size:10px;font-weight:900}
+  .bso .row{display:flex;align-items:center;gap:3px}
+  .lamp{width:11px;height:11px;border-radius:50%;background:#e7e5e4;border:1px solid #d6d3d1;display:inline-block}
+  .lamp.b.on{background:#22c55e;border-color:#15803d}
+  .lamp.s.on{background:#eab308;border-color:#a16207}
+  .lamp.o.on{background:#ef4444;border-color:#b91c1c}
+
+  .prompt{text-align:center;font-weight:900;font-size:15px;margin:4px 0 8px;min-height:22px}
+  .prompt .role-you{color:var(--primary-dark)}
+  .prompt .role-cpu{color:#0369a1}
+
+  /* 盤面 */
+  .board-wrap{position:relative;max-width:380px;margin:0 auto}
+  .board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+  .cell{
+    aspect-ratio:1/1;border-radius:12px;border:2px solid var(--ball-border);background:var(--ball-bg);
+    font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    position:relative;padding:0;color:var(--text);min-height:44px;
+    transition:transform .08s, background .12s, border-color .12s;
+  }
+  .cell.zone{background:var(--zone-bg);border-color:var(--zone-border)}
+  .cell:active{transform:scale(.94)}
+  .cell.selected{background:var(--primary);border-color:var(--primary-dark);color:#fff;
+    box-shadow:0 3px 0 var(--primary-dark)}
+  .cell.ghost{border-style:dashed;border-color:var(--primary);background:#ffedd5}
+  .cell .ghost-ball{font-size:18px;opacity:.85}
+  .cell .mark{position:absolute;font-size:24px;line-height:1;pointer-events:none}
+  .cell .mark.swing{color:var(--bad);font-weight:900;font-size:20px;right:2px;bottom:0}
+  .cell.landed{outline:3px solid #0369a1;outline-offset:-3px}
+  .cell.pop{animation:pop .45s ease}
+  @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .zone-caption{display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:5px;padding:0 2px}
+  .zone-caption .z{color:var(--primary-dark);font-weight:700}
+  .zone-caption .b{color:#0369a1;font-weight:700}
+
+  /* 結果バナー */
+  .result-banner{
+    position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;
+    background:rgba(255,251,235,.45);border-radius:16px;z-index:5;cursor:pointer;text-align:center;padding:10px;
+  }
+  .result-banner.show{display:flex}
+  .result-main{font-size:34px;font-weight:900;color:var(--primary-dark);line-height:1.15;
+    text-shadow:0 2px 0 #fff,0 -2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff,0 4px 10px rgba(255,255,255,.9);animation:pop .4s ease}
+  .result-main.good{color:var(--good)}
+  .result-main.bad{color:var(--bad)}
+  .result-sub{font-size:13px;font-weight:700;color:var(--text);margin-top:4px}
+  .result-skip{font-size:10px;color:var(--text-muted);margin-top:8px}
+
+  /* カットイン（common/ team1/ team2/ フォルダの画像を表示）
+     画面中央に、PC・スマホの画面サイズに合わせて大きく表示する */
+  .cutin-layer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4;
+    display:flex;align-items:center;justify-content:center;gap:2vw}
+  /* 回表示の2枚並び（game0X.png + omote.png/ura.png）: 合計94vw以内 */
+  .cutin-layer.pair .cutin-img{width:min(46vw,720px);height:70dvh}
+  .cutin-img{
+    /* 枠いっぱいに広げ、object-fit:contain で縦横比を保って中央に収める。
+       小さい画像も幅・高さのどちらかが上限に当たるまで拡大される */
+    width:min(94vw,960px);height:82dvh;object-fit:contain;object-position:center;
+    display:none;
+    filter:drop-shadow(0 10px 18px rgba(68,64,60,.45));
+  }
+  .cutin-img.show{display:block}
+  .cutin-img.slide-from-right{animation:cutInSlideRight .3s cubic-bezier(.25,1,.5,1) forwards}
+  .cutin-img.slide-from-left{animation:cutInSlideLeft .3s cubic-bezier(.25,1,.5,1) forwards}
+  .cutin-img.slide-from-top{animation:cutInSlideTop .35s cubic-bezier(.25,1,.5,1) forwards}
+  .cutin-img.slide-from-bottom{animation:cutInSlideBottom .35s cubic-bezier(.25,1,.5,1) forwards}
+  .cutin-img.zoom-in{transform-origin:center;animation:cutInZoomIn .45s cubic-bezier(.34,1.56,.64,1) forwards}
+  .cutin-img.zoom-out{transform-origin:center;animation:cutInZoomOut .4s cubic-bezier(.25,1,.5,1) forwards}
+  .cutin-img.rotate-in{transform-origin:center;animation:cutInRotateIn .5s cubic-bezier(.25,1,.5,1) forwards}
+  .cutin-img.flip-in{animation:cutInFlipIn .5s cubic-bezier(.25,1,.5,1) forwards}
+  @keyframes cutInSlideRight{0%{transform:translateX(200%);opacity:0}100%{transform:translateX(0);opacity:1}}
+  @keyframes cutInSlideLeft{0%{transform:translateX(-200%);opacity:0}100%{transform:translateX(0);opacity:1}}
+  @keyframes cutInSlideTop{0%{transform:translateY(-200%);opacity:0}100%{transform:translateY(0);opacity:1}}
+  @keyframes cutInSlideBottom{0%{transform:translateY(200%);opacity:0}100%{transform:translateY(0);opacity:1}}
+  @keyframes cutInZoomIn{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+  @keyframes cutInZoomOut{0%{transform:scale(3);opacity:0}100%{transform:scale(1);opacity:1}}
+  @keyframes cutInRotateIn{0%{transform:rotate(-360deg) scale(0);opacity:0}100%{transform:rotate(0) scale(1);opacity:1}}
+  @keyframes cutInFlipIn{0%{transform:perspective(800px) rotateY(90deg);opacity:0}100%{transform:perspective(800px) rotateY(0);opacity:1}}
+
+  /* 球種 */
+  .pitch-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 4px}
+  .pitch-btn{background:#fff;border:2px solid #e7e5e4;border-radius:12px;padding:8px 1px;cursor:pointer;
+    font-weight:900;font-size:12px;color:var(--text);box-shadow:0 2px 0 #d6d3d1;min-height:52px}
+  .pitch-btn small{display:block;font-size:10px;color:var(--text-muted);font-weight:700;margin-top:2px}
+  .pitch-btn.selected{border-color:var(--primary);background:#ffedd5;color:var(--primary-dark)}
+  .pitch-btn:active{transform:translateY(2px);box-shadow:none}
+  .bat-hint{text-align:center;font-size:12px;color:var(--text-muted);margin:12px 0 6px;line-height:1.6}
+  .take-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px}
+  .mode-btn{background:#fff;border:2px solid #e7e5e4;border-radius:12px;padding:10px 2px;cursor:pointer;
+    font-weight:900;font-size:14px;color:var(--text);box-shadow:0 2px 0 #d6d3d1;min-height:48px}
+  .mode-btn small{display:block;font-size:10px;color:var(--text-muted);font-weight:700;margin-top:2px}
+  .mode-btn.selected{border-color:var(--primary);background:#ffedd5;color:var(--primary-dark)}
+  .mode-btn:active{transform:translateY(2px);box-shadow:none}
+  .mode-btn:disabled{opacity:.55;cursor:default}
+
+  .btn-primary{background:var(--primary);color:#fff;border:none;border-radius:14px;padding:14px;
+    font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 var(--primary-dark);width:100%;margin-top:8px}
+  .btn-primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--primary-dark)}
+  .btn-primary:disabled{background:#d6d3d1;box-shadow:0 4px 0 #a8a29e;cursor:default}
+  .btn-row{display:flex;gap:8px;margin-top:10px}
+  .btn-secondary{flex:1;background:#fff;border:1px solid #e7e5e4;color:var(--text);font-size:12px;
+    font-weight:700;padding:9px 6px;border-radius:10px;cursor:pointer;box-shadow:0 2px 0 #d6d3d1;min-height:38px}
+  .btn-secondary:active{transform:translateY(2px);box-shadow:none}
+
+  .log-box{background:var(--sub-bg);border:1px solid var(--sub-border);border-radius:12px;
+    padding:8px 10px;margin-top:12px;max-height:132px;overflow-y:auto}
+  .log-title{font-size:11px;font-weight:900;color:var(--primary);margin-bottom:4px}
+  .log-box ul{list-style:none;font-size:12px;line-height:1.65}
+  .log-box li{border-bottom:1px dashed var(--sub-border)}
+  .log-box li:last-child{border-bottom:none}
+  .log-box .empty{color:var(--text-muted)}
+
+  details.rules{margin-top:12px;background:#fff;border:1px solid var(--sub-border);border-radius:12px;padding:10px 12px}
+  details.rules summary{font-weight:900;font-size:13px;cursor:pointer;color:var(--primary-dark);padding:4px 0}
+  details.rules .body{font-size:12px;line-height:1.75;margin-top:6px}
+  details.rules table{width:100%;border-collapse:collapse;margin:6px 0;font-size:11px}
+  details.rules th,details.rules td{border:1px solid var(--sub-border);padding:3px 4px;text-align:center}
+  details.rules th{background:var(--sub-bg)}
+
+  /* オーバーレイ */
+  .overlay{position:fixed;inset:0;background:rgba(68,64,60,.55);display:none;
+    align-items:center;justify-content:center;z-index:2000;padding:16px}
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:20px;border:2px solid var(--card-border);
+    padding:20px 18px;width:100%;max-width:400px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.25)}
+  .modal h2{font-size:20px;font-weight:900;color:var(--primary);margin-bottom:6px}
+  .modal p{font-size:13px;line-height:1.7;color:var(--text)}
+  .modal .save-summary{background:var(--sub-bg);border:1px solid var(--sub-border);border-radius:10px;
+    padding:8px;font-size:12px;margin:10px 0}
+  .modal .btn-primary{margin-top:10px}
+  .modal .btn-secondary{width:100%;margin-top:8px}
+  .modal button:disabled{opacity:.45;cursor:default}
+  .final-score{font-size:30px;font-weight:900;margin:8px 0}
+  @media (prefers-reduced-motion:reduce){
+    .cell.pop,.result-main,.cutin-img{animation:none}
+    .cell{transition:none}
+  }
+</style>
+<script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<a href="..\menu.html" style="position: absolute; top: 20px; right: 20px; font-size: 16px; color: #333; text-decoration: none; background: rgba(255,255,255,0.8); padding: 5px 10px; border-radius: 4px; z-index: 1000;">メニューに戻る</a>
+
+<div class="container">
+  <h1>⚾ ターン制ベースボール</h1>
+  <div class="subtitle">ilikebaseball｜マスを選んで読み合う、カードゲーム風野球（9回制・対CPU）</div>
+
+  <table class="scoreboard" id="scoreboard" aria-label="スコアボード"></table>
+
+  <div class="statusbar">
+    <div>
+      <div class="inning-label" id="inningLabel">—</div>
+      <div class="attack-label" id="attackLabel">—</div>
+    </div>
+    <div class="bso" aria-label="カウント">
+      <div class="row">B <span class="lamp b" id="lampB0"></span><span class="lamp b" id="lampB1"></span><span class="lamp b" id="lampB2"></span></div>
+      <div class="row">S <span class="lamp s" id="lampS0"></span><span class="lamp s" id="lampS1"></span></div>
+      <div class="row">O <span class="lamp o" id="lampO0"></span><span class="lamp o" id="lampO1"></span></div>
+    </div>
+    <div class="diamond" aria-label="塁状況">
+      <div class="base b2" id="base2"></div>
+      <div class="base b3" id="base3"></div>
+      <div class="base b1" id="base1"></div>
+      <div class="base bh"></div>
+    </div>
+  </div>
+
+  <div class="prompt" id="prompt">読み込み中…</div>
+
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="5×5盤面"></div>
+    <div class="result-banner" id="resultBanner" role="button" aria-label="結果表示。タップで次へ">
+      <div class="result-main" id="resultMain"></div>
+      <div class="result-sub" id="resultSub"></div>
+      <div class="result-skip">タップで次へ ▶</div>
+    </div>
+  </div>
+  <div class="zone-caption"><span class="b">■ 外周＝ボールゾーン</span><span class="z">■ 中央3×3＝ストライクゾーン</span></div>
+
+  <div id="pitchArea"></div>
+
+  <button class="btn-primary" id="confirmBtn">スタート</button>
+
+  <div class="btn-row">
+    <button class="btn-secondary" id="soundBtn">🔊 効果音ON</button>
+    <button class="btn-secondary" id="newGameBtn">🔄 新規ゲーム</button>
+  </div>
+
+  <div class="log-box">
+    <div class="log-title">📋 試合ログ</div>
+    <ul id="logList"><li class="empty">まだ投球がありません</li></ul>
+  </div>
+
+  <details class="rules">
+    <summary>📖 ルール説明</summary>
+    <div class="body">
+      <p>盤面は5×5。中央3×3がストライクゾーン、外周がボールゾーンです。あなたは投打とも全25マスから選べます。先攻・後攻は試合開始時にランダムで決まります。9回制、3アウトで攻守交代、同点は引き分け（延長なし）。</p>
+      <p><b>投げる側</b>：狙うマスと球種（全7種）を選びます。ストレートは狙い通り、カーブは左へ1、シュートは右へ1、フォークは下へ1、スライダーは左下へ1、シンカーは右下へ1ずれて着弾します。ナックルは上下左右のどこかへランダムに1ずれ、投げた本人も着弾まで分かりません（候補マスが⚾で表示されます）。ずれが盤面の外に出る場合は、狙ったマスにそのまま着弾します。</p>
+      <p><b>打つ側</b>：マスを1つ選んで振るか、「見逃す」を選びます。振った場合は着弾位置との関係で結果が決まります。見逃した場合は、着弾がゾーン内なら見逃しストライク、ゾーン外ならボールです。</p>
+      <table>
+        <tr><th>結果</th><th>一致</th><th>となり（上下左右）</th></tr>
+        <tr><td>ホームラン</td><td>5%</td><td>1%</td></tr>
+        <tr><td>3塁打</td><td>3%</td><td>1%</td></tr>
+        <tr><td>2塁打</td><td>7%</td><td>3%</td></tr>
+        <tr><td>ヒット</td><td>80%</td><td>30%</td></tr>
+        <tr><td>ファール</td><td>—</td><td>40%</td></tr>
+        <tr><td>アウト</td><td>5%</td><td>25%</td></tr>
+      </table>
+      <p>振って2マス以上離れた場合は、着弾がボールゾーンでも空振りストライクです（ボールになるのは見逃したときだけ）。2ストライク後のファールではストライクは増えません。3ストライクで三振、4ボールで四球です。</p>
+      <p>走者はヒットの塁打数だけ進みます（単打1つ、二塁打2つ、三塁打3つ、本塁打は全員生還）。四球は押し出される走者だけ進みます。アウト・ファールでは走者はそのままです。</p>
+      <p>9回裏に後攻が勝ち越すとサヨナラで即終了します（本塁打以外は勝ち越しに必要な得点まで加算）。9回表終了時点で後攻がリードしていれば裏はありません。</p>
+      <p>CPUは強さのないランダムです（投球の狙いは中央3×3内、球種は7種から均等）。打撃では選球眼があり、ボール球は75%、ストライクは15%の確率で見逃します。振るときは中央3×3内から均等に選びます。試合は1球ごとに自動保存され、次回起動時に続きから再開できます。</p>
+      <p>カットイン画像は、このHTMLと同じ階層のフォルダに置きます。<b>common/</b> には playball.png（試合開始）、gameset.png（試合終了）、game01.png〜game09.png と omote.png／ura.png（各回の表裏開始時に2枚並べて表示）を置きます。<b>team1/</b>（先攻チーム）と <b>team2/</b>（後攻チーム）には hit001.png〜hit009.png と pit001.png〜pit009.png を置くと、ヒットでは攻撃側チームのhit系、三振では守備側チームのpit系がカットイン表示されます。選ばれるのは置いてある画像の中からだけなので、例えば hit003.png だけ置けばヒットのたびにそれが表示され、hit001.png と hit005.png だけならその2枚から等確率で選ばれます。該当フォルダに1枚もない場合は表示されず、そのまま進行します。</p>
+    </div>
+  </details>
+</div>
+
+<!-- カットイン画像（結果表示と同時に出て、一緒に消える） -->
+<div class="cutin-layer" id="cutInLayer" aria-hidden="true"><img id="cutInImg" class="cutin-img" alt=""><img id="cutInImg2" class="cutin-img" alt=""></div>
+
+<!-- 起動時モーダル -->
+<div class="overlay" id="startOverlay">
+  <div class="modal">
+    <h2>⚾ ターン制ベースボール</h2>
+    <p>マスを選んで読み合う9回制の対CPU戦。<br>先攻・後攻はランダムで決まります。</p>
+    <div class="save-summary" id="saveSummary" style="display:none"></div>
+    <button class="btn-primary" id="continueBtn">▶ 続きから</button>
+    <button class="btn-secondary" id="startNewBtn">🆕 新規ゲーム</button>
+  </div>
+</div>
+
+<!-- 確認モーダル -->
+<div class="overlay" id="confirmOverlay">
+  <div class="modal">
+    <h2>新規ゲーム</h2>
+    <p>いまの試合を破棄して、新しい試合を始めますか？<br>保存データも上書きされます。</p>
+    <button class="btn-primary" id="confirmYesBtn">はい、新規ゲーム</button>
+    <button class="btn-secondary" id="confirmNoBtn">キャンセル</button>
+  </div>
+</div>
+
+<!-- 試合終了モーダル -->
+<div class="overlay" id="endOverlay">
+  <div class="modal">
+    <h2 id="endTitle">試合終了</h2>
+    <div class="final-score" id="finalScore"></div>
+    <p id="endMessage"></p>
+    <button class="btn-primary" id="againBtn">🆕 もう一度あそぶ</button>
+    <button class="btn-secondary" id="closeEndBtn">スコアボードを見る</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* LOGIC START（純粋ロジック：DOM非依存） */
+var PITCH_TYPES = {
+  straight:{name:"ストレート", dx:0,  dy:0},
+  curve:   {name:"カーブ",     dx:-1, dy:0},
+  shoot:   {name:"シュート",   dx:1,  dy:0},
+  fork:    {name:"フォーク",   dx:0,  dy:1},
+  slider:  {name:"スライダー", dx:-1, dy:1},
+  sinker:  {name:"シンカー",   dx:1,  dy:1},
+  knuckle: {name:"ナックル",   dx:0,  dy:0, random:true}
+};
+var PITCH_KEYS = ["straight","curve","shoot","fork","slider","sinker","knuckle"];
+var KNUCKLE_DIRS = [{dx:0,dy:-1},{dx:0,dy:1},{dx:-1,dy:0},{dx:1,dy:0}];
+/* 結果テーブル（累積%） */
+var TABLE_MATCH    = [["hr",5],["triple",8],["double",15],["hit",95],["out",100]];
+var TABLE_NEIGHBOR = [["hr",1],["triple",2],["double",5],["hit",35],["foul",75],["out",100]];
+var HIT_BASES = {hit:1, double:2, triple:3, hr:4};
+
+function landingCell(aim, pitchKey, knuckleDir){
+  var p = PITCH_TYPES[pitchKey];
+  var dx = p.dx, dy = p.dy;
+  if(p.random){ /* ナックル: 方向は投球確定時（CPUは入力前）に決める */
+    var d = KNUCKLE_DIRS[knuckleDir] || {dx:0, dy:0};
+    dx = d.dx; dy = d.dy;
+  }
+  var x = aim.x + dx, y = aim.y + dy;
+  if(x < 0 || x > 4 || y < 0 || y > 4) return {x:aim.x, y:aim.y}; /* 枠外は元の場所 */
+  return {x:x, y:y};
+}
+/* ナックルの着弾候補（上下左右のうち盤面内） */
+function knuckleCandidates(aim){
+  var out = [];
+  KNUCKLE_DIRS.forEach(function(d){
+    var x = aim.x + d.dx, y = aim.y + d.dy;
+    if(x >= 0 && x <= 4 && y >= 0 && y <= 4) out.push({x:x, y:y});
+  });
+  return out;
+}
+function inZone(c){ return c.x >= 1 && c.x <= 3 && c.y >= 1 && c.y <= 3; }
+function manhattan(a,b){ return Math.abs(a.x-b.x) + Math.abs(a.y-b.y); }
+
+function pickFromTable(table, rand){
+  var r = rand() * 100;
+  for(var i=0;i<table.length;i++){ if(r < table[i][1]) return table[i][0]; }
+  return table[table.length-1][0];
+}
+/* 着弾位置とスイング位置から結果種別を決める。swing が null なら見逃し */
+function judge(landing, swing, rand){
+  if(!swing){ /* 見逃し: ゾーン内は見逃しストライク、外はボール */
+    return {kind: inZone(landing) ? "strike" : "ball", relation:"take"};
+  }
+  var d = manhattan(landing, swing);
+  if(d === 0) return {kind:pickFromTable(TABLE_MATCH, rand), relation:"match"};
+  if(d === 1) return {kind:pickFromTable(TABLE_NEIGHBOR, rand), relation:"neighbor"};
+  return {kind:"strike", relation:"far"}; /* 振って外れたらボール球でも空振りストライク */
+}
+
+function emptyScores(){ return [null,null,null,null,null,null,null,null,null]; }
+function newGameState(playerFirst){
+  var s = {
+    v:1, playerFirst:!!playerFirst, inning:1, half:"top",
+    outs:0, balls:0, strikes:0, bases:[false,false,false],
+    top:emptyScores(), bottom:emptyScores(),
+    finished:false, winner:null, log:[], pitchCount:0, pending:null
+  };
+  s.top[0] = 0;
+  return s;
+}
+function firstTeam(s){ return s.playerFirst ? "you" : "cpu"; }
+function secondTeam(s){ return s.playerFirst ? "cpu" : "you"; }
+function battingTeam(s){ return s.half === "top" ? firstTeam(s) : secondTeam(s); }
+function scoreTotal(arr){
+  var t = 0;
+  for(var i=0;i<arr.length;i++){ if(typeof arr[i] === "number") t += arr[i]; }
+  return t;
+}
+function teamTotal(s, team){
+  return scoreTotal(team === firstTeam(s) ? s.top : s.bottom);
+}
+function currentHalfScores(s){ return s.half === "top" ? s.top : s.bottom; }
+
+/* CPUの選択（プレイヤー入力前に決める）。狙い・スイングは3×3内一様、球種7種一様。
+   CPU打撃の見逃し判定の乱数（takeRoll）も入力前に決めておく */
+function cpuChoice(s, rand){
+  function cell3(){ return {x:1+Math.floor(rand()*3), y:1+Math.floor(rand()*3)}; }
+  if(battingTeam(s) === "you"){
+    var pitch = PITCH_KEYS[Math.floor(rand()*PITCH_KEYS.length)];
+    var c = {aim:cell3(), pitch:pitch};
+    if(pitch === "knuckle") c.knuckleDir = Math.floor(rand()*4);
+    return c;
+  }
+  return {swing:cell3(), takeRoll:rand()};
+}
+/* CPU打者が見逃すか: ボール球75% / ストライク15%（takeRollは入力前に決定済み） */
+function cpuBatterTakes(landing, pending){
+  var roll = (pending && typeof pending.takeRoll === "number") ? pending.takeRoll : 1;
+  return roll < (inZone(landing) ? 0.15 : 0.75);
+}
+
+/* ヒットで走者を進める。得点数を返す */
+function advanceOnHit(s, basesHit){
+  var runs = 0, nb = [false,false,false];
+  for(var i=0;i<3;i++){
+    if(!s.bases[i]) continue;
+    var dest = i + 1 + basesHit; /* 1塁=1 … 本塁=4 */
+    if(dest >= 4) runs++; else nb[dest-1] = true;
+  }
+  if(basesHit >= 4) runs++; else nb[basesHit-1] = true;
+  s.bases = nb;
+  return runs;
+}
+/* 四球：押し出しのみ。得点数（0か1）を返す */
+function advanceOnWalk(s){
+  var runs = 0;
+  if(s.bases[0] && s.bases[1] && s.bases[2]) runs = 1;
+  if(s.bases[0] && s.bases[1]) s.bases[2] = true;
+  if(s.bases[0]) s.bases[1] = true;
+  s.bases[0] = true;
+  return runs;
+}
+function resetCount(s){ s.balls = 0; s.strikes = 0; }
+
+/* 3アウト後の遷移。infoに halfChange / gameOver を立てる */
+function afterThreeOuts(s, info){
+  s.outs = 0; resetCount(s); s.bases = [false,false,false];
+  if(s.inning === 9 && s.half === "top"){
+    if(teamTotal(s, secondTeam(s)) > teamTotal(s, firstTeam(s))){
+      s.bottom[8] = "x"; /* 9回裏なし */
+      finishGame(s, info);
+      return;
+    }
+    s.half = "bottom"; s.bottom[8] = 0; info.halfChange = true;
+    return;
+  }
+  if(s.inning === 9 && s.half === "bottom"){
+    finishGame(s, info);
+    return;
+  }
+  if(s.half === "top"){
+    s.half = "bottom"; s.bottom[s.inning-1] = 0;
+  }else{
+    s.half = "top"; s.inning++; s.top[s.inning-1] = 0;
+  }
+  info.halfChange = true;
+}
+function finishGame(s, info){
+  s.finished = true; info.gameOver = true;
+  var y = teamTotal(s,"you"), c = teamTotal(s,"cpu");
+  s.winner = y > c ? "you" : (c > y ? "cpu" : "draw");
+}
+
+/*
+ * 1球を適用する。kind は judge の結果。
+ * 戻り値 info: {kind, runs, strikeout, walk, halfChange, gameOver, walkoff, batting}
+ */
+function applyPitch(s, kind){
+  var info = {kind:kind, runs:0, strikeout:false, walk:false,
+              halfChange:false, gameOver:false, walkoff:false, batting:battingTeam(s)};
+  s.pitchCount++;
+
+  if(kind === "ball"){
+    s.balls++;
+    if(s.balls >= 4){ info.kind = "walk"; info.walk = true; info.runs = advanceOnWalk(s); resetCount(s); }
+  }else if(kind === "strike"){
+    s.strikes++;
+    if(s.strikes >= 3){ info.kind = "strikeout"; info.strikeout = true; s.outs++; resetCount(s); }
+  }else if(kind === "foul"){
+    if(s.strikes < 2) s.strikes++;
+  }else if(kind === "out"){
+    s.outs++; resetCount(s);
+  }else{ /* ヒット系 */
+    info.runs = advanceOnHit(s, HIT_BASES[kind]);
+    resetCount(s);
+  }
+
+  /* 得点加算（サヨナラ時は本塁打以外、勝ち越しに必要な分まで） */
+  if(info.runs > 0){
+    var add = info.runs;
+    if(s.inning === 9 && s.half === "bottom" && kind !== "hr"){
+      var need = teamTotal(s, firstTeam(s)) - teamTotal(s, secondTeam(s)) + 1;
+      if(need < 1) need = 1;
+      if(add > need) add = need;
+    }
+    currentHalfScores(s)[s.inning-1] += add;
+    info.runs = add;
+  }
+
+  /* サヨナラ判定 */
+  if(s.inning === 9 && s.half === "bottom" &&
+     teamTotal(s, secondTeam(s)) > teamTotal(s, firstTeam(s))){
+    info.walkoff = true;
+    finishGame(s, info);
+    return info;
+  }
+  if(s.outs >= 3) afterThreeOuts(s, info);
+  return info;
+}
+
+/* 保存データの妥当性チェック */
+function isCell(c){
+  return c && Number.isInteger(c.x) && Number.isInteger(c.y) &&
+         c.x >= 0 && c.x <= 4 && c.y >= 0 && c.y <= 4;
+}
+function validScores(a){
+  if(!Array.isArray(a) || a.length !== 9) return false;
+  for(var i=0;i<9;i++){
+    var v = a[i];
+    if(v !== null && v !== "x" && !(Number.isInteger(v) && v >= 0 && v <= 999)) return false;
+  }
+  return true;
+}
+function validateSave(s){
+  if(!s || typeof s !== "object") return false;
+  if(s.v !== 1 || typeof s.playerFirst !== "boolean") return false;
+  if(!Number.isInteger(s.inning) || s.inning < 1 || s.inning > 9) return false;
+  if(s.half !== "top" && s.half !== "bottom") return false;
+  if(!Number.isInteger(s.outs) || s.outs < 0 || s.outs > 2) return false;
+  if(!Number.isInteger(s.balls) || s.balls < 0 || s.balls > 3) return false;
+  if(!Number.isInteger(s.strikes) || s.strikes < 0 || s.strikes > 2) return false;
+  if(!Array.isArray(s.bases) || s.bases.length !== 3 ||
+     s.bases.some(function(b){ return typeof b !== "boolean"; })) return false;
+  if(!validScores(s.top) || !validScores(s.bottom)) return false;
+  if(typeof s.finished !== "boolean" || s.finished) return false; /* 終了済みは復元不可 */
+  if(!Array.isArray(s.log) || s.log.some(function(l){ return typeof l !== "string"; })) return false;
+  if(!Number.isInteger(s.pitchCount) || s.pitchCount < 0) return false;
+  if(s.pending !== null){
+    var p = s.pending;
+    if(!p || typeof p !== "object") return false;
+    if(battingTeam(s) === "you"){
+      if(!isCell(p.aim) || PITCH_KEYS.indexOf(p.pitch) < 0) return false;
+      if(p.knuckleDir !== undefined &&
+         !(Number.isInteger(p.knuckleDir) && p.knuckleDir >= 0 && p.knuckleDir <= 3)) return false;
+    }else{
+      if(!isCell(p.swing)) return false;
+      if(p.takeRoll !== undefined &&
+         !(typeof p.takeRoll === "number" && p.takeRoll >= 0 && p.takeRoll <= 1)) return false;
+    }
+  }
+  /* 現在の回のスコアが数値であること */
+  if(typeof currentHalfScores(s)[s.inning-1] !== "number") return false;
+  return true;
+}
+/* LOGIC END */
+
+/* ===== UI層 ===== */
+var SAVE_KEY = "ilikebaseball_save_v1";
+var SOUND_KEY = "ilikebaseball_sound";
+var state = null;
+var phase = "start"; /* start | scene（カットイン） | input | anim | over */
+var pendingTransition = null; /* 結果表示後に行う攻守交代／試合終了カットイン */
+var selCell = {x:2, y:2};
+var selPitch = "straight";
+var selTake = false; /* 打撃時: 見逃す選択中か（マス選択と排他） */
+var lastMarks = null; /* {landing, swing} 結果表示用 */
+var animTimer = null;
+var soundOn = true;
+try{ soundOn = localStorage.getItem(SOUND_KEY) !== "off"; }catch(e){}
+
+var $ = function(id){ return document.getElementById(id); };
+var boardEl = $("board"), promptEl = $("prompt"), confirmBtn = $("confirmBtn");
+
+/* 盤面セル生成 */
+var cellEls = [];
+for(var y=0;y<5;y++){
+  for(var x=0;x<5;x++){
+    (function(x,y){
+      var b = document.createElement("button");
+      b.className = "cell" + (inZone({x:x,y:y}) ? " zone" : "");
+      b.setAttribute("aria-label", (y+1) + "行" + (x+1) + "列" + (inZone({x:x,y:y}) ? "（ストライクゾーン）" : "（ボールゾーン）"));
+      b.addEventListener("click", function(){
+        if(phase !== "input") return;
+        selCell = {x:x, y:y};
+        selTake = false; /* マスを選んだら振る側に戻る */
+        playTone(660, .05, "sine", .04);
+        render();
+      });
+      boardEl.appendChild(b);
+      cellEls.push(b);
+    })(x,y);
+  }
+}
+function cellEl(c){ return cellEls[c.y*5 + c.x]; }
+function playerBatting(){ return state && battingTeam(state) === "you"; }
+
+function saveGame(){
+  try{
+    if(state && !state.finished) localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    else localStorage.removeItem(SAVE_KEY);
+  }catch(e){}
+}
+function loadSave(){
+  try{
+    var raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return null;
+    var s = JSON.parse(raw);
+    if(!validateSave(s)){ localStorage.removeItem(SAVE_KEY); return null; }
+    return s;
+  }catch(e){ return null; }
+}
+
+function ensurePending(){
+  if(!state || state.finished) return;
+  if(!state.pending){
+    state.pending = cpuChoice(state, Math.random);
+  }else{
+    /* 旧形式の保存データに不足分を補う（プレイヤー入力前に決める） */
+    if(battingTeam(state) === "you"){
+      if(state.pending.pitch === "knuckle" && state.pending.knuckleDir === undefined)
+        state.pending.knuckleDir = Math.floor(Math.random()*4);
+    }else if(state.pending.takeRoll === undefined){
+      state.pending.takeRoll = Math.random();
+    }
+  }
+}
+
+function startNewGame(){
+  cancelCutInQueue();
+  clearTimeout(animTimer);
+  hideCutIn();
+  state = newGameState(Math.random() < 0.5);
+  selCell = {x:2,y:2}; selPitch = "straight"; selTake = false; lastMarks = null;
+  pendingTransition = null;
+  ensurePending();
+  phase = "scene";
+  addLog("試合開始！ あなたは" + (state.playerFirst ? "先攻" : "後攻") + "です");
+  saveGame();
+  hide($("startOverlay")); hide($("confirmOverlay")); hide($("endOverlay"));
+  $("resultBanner").classList.remove("show");
+  render();
+  /* プレイボール → 1回の表 の順にカットイン（画像が無ければ即スキップ） */
+  runCutInQueue([
+    {srcs:[commonCutInSrc("playball")], duration:1300},
+    {srcs:inningCutInSrcs(1, "top"), duration:1300}
+  ], function(){ phase = "input"; render(); });
+}
+function continueGame(saved){
+  cancelCutInQueue();
+  hideCutIn();
+  pendingTransition = null;
+  state = saved;
+  selCell = {x:2,y:2}; selPitch = "straight"; selTake = false; lastMarks = null;
+  ensurePending();
+  phase = "input";
+  hide($("startOverlay"));
+  render();
+}
+function addLog(text){
+  state.log.unshift(text);
+  if(state.log.length > 40) state.log.length = 40;
+}
+
+/* ===== 効果音 ===== */
+var audioCtx = null;
+function playTone(freq, dur, type, vol, delay){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + (delay || 0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || .08, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur);
+  }catch(e){}
+}
+function playResultSound(kind, playerIsBatter){
+  var goodForPlayer = playerIsBatter
+    ? ["hit","double","triple","hr","walk","ball"].indexOf(kind) >= 0
+    : ["out","strikeout","strike","foul"].indexOf(kind) >= 0;
+  if(kind === "hr"){ [523,659,784,1046].forEach(function(f,i){ playTone(f,.22,"triangle",.1,i*.11); }); }
+  else if(goodForPlayer){ playTone(784,.12,"triangle",.09); playTone(1046,.16,"triangle",.09,.1); }
+  else if(kind === "ball" || kind === "foul"){ playTone(440,.1,"sine",.05); }
+  else{ playTone(220,.18,"sawtooth",.05); }
+}
+
+/* ===== カットイン =====
+   common/playball.png            : 新規ゲーム開始時
+   common/gameset.png             : 試合終了時（結果モーダルの前）
+   common/game01.png〜game09.png  : 各回の表裏開始時（omote.png/ura.png と2枚並び）
+   common/omote.png / ura.png     : 表 / 裏
+   team1/（先攻）team2/（後攻）   : hit001.png〜hit009.png（攻撃側のヒット）
+                                    pit001.png〜pit009.png（守備側の三振）
+                                    起動時プリロードで存在を確認し、置いてある
+                                    画像の中からだけ一様ランダムに選ぶ
+   画像はこのHTMLと同じ階層の各フォルダに置く前提。無ければ即スキップして通常進行。 */
+/* CUTIN LOGIC START */
+var CUTIN_ANIMS = ["slide-from-left","slide-from-right","slide-from-top","slide-from-bottom",
+                   "zoom-in","zoom-out","rotate-in","flip-in"];
+function cutInPrefixFor(kind){
+  if(kind === "hit" || kind === "double" || kind === "triple" || kind === "hr") return "hit";
+  if(kind === "strikeout") return "pit";
+  return null;
+}
+function commonCutInSrc(name){ return "common/" + name + ".png"; }
+function inningCutInSrcs(inning, half){
+  if(!Number.isInteger(inning) || inning < 1 || inning > 9) return [];
+  return [commonCutInSrc("game" + ("0" + inning).slice(-2)),
+          commonCutInSrc(half === "top" ? "omote" : "ura")];
+}
+/* team1=先攻チーム、team2=後攻チーム（YOU/CPUのどちらが先攻かで切り替わる） */
+function teamFolderFor(team, playerFirst){
+  var first = playerFirst ? "you" : "cpu";
+  return team === first ? "team1" : "team2";
+}
+function hitCutInFolder(batting, playerFirst){ return teamFolderFor(batting, playerFirst); }
+function pitCutInFolder(batting, playerFirst){
+  return teamFolderFor(batting === "you" ? "cpu" : "you", playerFirst);
+}
+function teamCutInSrc(folder, prefix, num){
+  return folder + "/" + prefix + ("00" + num).slice(-3) + ".png";
+}
+/* そのフォルダ・種別の候補ファイル名（001〜009） */
+function teamCutInSrcs(folder, prefix){
+  var srcs = [];
+  for(var n=1;n<=9;n++) srcs.push(teamCutInSrc(folder, prefix, n));
+  return srcs;
+}
+/* 存在するファイルだけのリストを作る（isExisting は存在確認の結果を返す関数）。
+   フォルダ・種別ごとに分けて呼ぶので、team1/team2・hit/pit のリストは混ざらない */
+function existingTeamCutInSrcs(folder, prefix, isExisting){
+  return teamCutInSrcs(folder, prefix).filter(function(src){ return !!isExisting(src); });
+}
+/* 存在するファイルのリストから一様ランダムに1枚選ぶ。空なら null（カットインなし）。
+   存在しない番号は候補に入らず、001へのフォールバックもしない
+   （001が存在すれば候補の1つとして等確率） */
+function pickExistingCutInSrc(existingSrcs, rand){
+  if(!existingSrcs || existingSrcs.length === 0) return null;
+  var i = Math.floor(rand() * existingSrcs.length);
+  if(i < 0) i = 0;
+  if(i >= existingSrcs.length) i = existingSrcs.length - 1;
+  return existingSrcs[i];
+}
+function allCutInSrcs(){
+  var srcs = [commonCutInSrc("playball"), commonCutInSrc("gameset")];
+  for(var i=1;i<=9;i++) srcs.push(commonCutInSrc("game" + ("0" + i).slice(-2)));
+  srcs.push(commonCutInSrc("omote"), commonCutInSrc("ura"));
+  ["team1","team2"].forEach(function(folder){
+    ["hit","pit"].forEach(function(prefix){
+      srcs = srcs.concat(teamCutInSrcs(folder, prefix));
+    });
+  });
+  return srcs; /* common13枚 + team1/2各18枚 = 49枚 */
+}
+/* CUTIN LOGIC END */
+
+var cutInCache = {}; /* src -> {state:"loading"|"ok"|"err", waiters:[]} */
+var cutInToken = 0;  /* スキップ後に遅れて読み込まれた画像を表示しないための世代番号 */
+var cutInQueue = []; /* 場面カットインのキュー [{srcs:[...], duration:ms}] */
+var sceneCallback = null;
+var sceneTimer = null;
+var sceneArmAt = 0;  /* 開始したクリック自体で即スキップしないための猶予 */
+function cutInImageEntry(src){
+  var entry = cutInCache[src];
+  if(entry) return entry;
+  entry = {state:"loading", waiters:[]};
+  cutInCache[src] = entry;
+  var img = new Image();
+  img.onload = function(){
+    entry.state = "ok";
+    entry.waiters.splice(0).forEach(function(fn){ fn(true); });
+  };
+  img.onerror = function(){
+    entry.state = "err";
+    entry.waiters.splice(0).forEach(function(fn){ fn(false); });
+  };
+  img.src = src;
+  return entry;
+}
+function preloadCutIns(){
+  allCutInSrcs().forEach(function(src){ cutInImageEntry(src); });
+}
+function displayCutInImages(srcs, anim){
+  var layer = $("cutInLayer");
+  var imgs = [$("cutInImg"), $("cutInImg2")];
+  layer.className = "cutin-layer" + (srcs.length > 1 ? " pair" : "");
+  imgs.forEach(function(img, i){
+    img.className = "cutin-img";
+    img.removeAttribute("src");
+    if(i < srcs.length) img.src = srcs[i];
+  });
+  void layer.offsetWidth; /* アニメーションを最初から再生させる */
+  srcs.forEach(function(src, i){
+    imgs[i].classList.add("show");
+    imgs[i].classList.add(anim); /* 2枚には同じアニメーション */
+  });
+}
+function hideCutIn(){
+  cutInToken++;
+  $("cutInLayer").className = "cutin-layer";
+  [$("cutInImg"), $("cutInImg2")].forEach(function(img){
+    img.className = "cutin-img";
+    img.removeAttribute("src");
+  });
+}
+function cancelCutInQueue(){
+  cutInQueue = [];
+  sceneCallback = null;
+  clearTimeout(sceneTimer);
+}
+/* 場面カットイン（playball / 回表示 / gameset）を順に表示し、終わったら onDone。
+   読めない画像だけの場面は待ち時間なしで即スキップする */
+function runCutInQueue(items, onDone){
+  cutInQueue = items.slice();
+  sceneCallback = onDone;
+  advanceCutInQueue();
+}
+function advanceCutInQueue(){
+  clearTimeout(sceneTimer);
+  if(cutInQueue.length === 0){
+    hideCutIn();
+    var cb = sceneCallback;
+    sceneCallback = null;
+    if(cb) cb();
+    return;
+  }
+  var item = cutInQueue.shift();
+  sceneArmAt = Date.now() + 300;
+  var token = ++cutInToken;
+  var anim = CUTIN_ANIMS[Math.floor(Math.random() * CUTIN_ANIMS.length)];
+  var srcs = item.srcs;
+  var entries = srcs.map(function(src){ return cutInImageEntry(src); });
+  function settled(){
+    return entries.every(function(e){ return e.state !== "loading"; });
+  }
+  function finishWaiting(){
+    if(token !== cutInToken || phase !== "scene") return; /* 既にスキップ済み */
+    var okSrcs = srcs.filter(function(src, i){ return entries[i].state === "ok"; });
+    if(okSrcs.length === 0){ advanceCutInQueue(); return; } /* 即スキップ */
+    displayCutInImages(okSrcs, anim); /* 片方だけ読めたら読めた方だけ */
+    sceneArmAt = Date.now() + 250;
+    clearTimeout(sceneTimer);
+    sceneTimer = setTimeout(function(){
+      if(token === cutInToken) advanceCutInQueue();
+    }, item.duration || 1300);
+  }
+  if(settled()){
+    finishWaiting();
+  }else{
+    /* プリロード中なら読み込み完了を待つが、止まらないよう上限を付ける */
+    var done = false;
+    var check = function(){
+      if(done || !settled()) return;
+      done = true;
+      finishWaiting();
+    };
+    entries.forEach(function(e){ if(e.state === "loading") e.waiters.push(check); });
+    setTimeout(function(){
+      if(done) return;
+      done = true;
+      finishWaiting();
+    }, 900);
+  }
+}
+/* 場面カットイン中は画面のどこをタップしても次へ */
+document.addEventListener("click", function(){
+  if(phase === "scene" && Date.now() >= sceneArmAt) advanceCutInQueue();
+});
+/* ヒット／三振カットイン（結果表示と同時に出て、一緒に消える）
+   起動時プリロードの読み込み成否で「存在するファイルのリスト」を作り、
+   その中から一様ランダムに選ぶ。存在しない番号は候補に入らない。
+   戻り値: カットインが出る（または出る可能性がある）なら true、
+   存在確認済みで1枚も無いことが分かっているなら false（結果表示を延ばさないため） */
+function showCutIn(folder, prefix){
+  var token = ++cutInToken;
+  var anim = CUTIN_ANIMS[Math.floor(Math.random() * CUTIN_ANIMS.length)];
+  var startedAt = Date.now();
+  /* プリロードで開始済みの存在確認を参照する（未開始ならここで開始） */
+  var entries = teamCutInSrcs(folder, prefix).map(function(src){
+    return {src:src, entry:cutInImageEntry(src)};
+  });
+  function settled(){
+    return entries.every(function(e){ return e.entry.state !== "loading"; });
+  }
+  function decide(){
+    if(token !== cutInToken || phase !== "anim") return; /* 既にスキップ済み */
+    var existing = existingTeamCutInSrcs(folder, prefix, function(src){
+      var hit = entries.filter(function(e){ return e.src === src; })[0];
+      return !!hit && hit.entry.state === "ok";
+    });
+    var picked = pickExistingCutInSrc(existing, Math.random);
+    if(picked){
+      displayCutInImages([picked], anim);
+    }else{
+      /* 1枚も無ければカットインなし。確認待ちで延びた分は結果表示を通常の長さに戻す */
+      var remain = 1150 - (Date.now() - startedAt);
+      if(remain >= 0 && animTimer){
+        clearTimeout(animTimer);
+        animTimer = setTimeout(endAnim, remain);
+      }
+    }
+  }
+  if(settled()){
+    var anyExisting = entries.some(function(e){ return e.entry.state === "ok"; });
+    decide();
+    return anyExisting;
+  }
+  /* 存在確認が終わる前にヒット／三振が発生した場合は、確認完了を待ってから候補を決める。
+     ただし長引いてもゲームが止まらないよう900msで打ち切り、その時点で
+     存在が確認できたファイルだけから選ぶ（未確認分は次回から候補に入る） */
+  var done = false;
+  var check = function(){
+    if(done || !settled()) return;
+    done = true;
+    decide();
+  };
+  entries.forEach(function(e){ if(e.entry.state === "loading") e.entry.waiters.push(check); });
+  setTimeout(function(){
+    if(done) return;
+    done = true;
+    decide();
+  }, 900);
+  return true;
+}
+
+/* ===== 1球の実行 ===== */
+var RESULT_TEXT = {
+  hr:"ホームラン！", triple:"3塁打！", double:"2塁打！", hit:"ヒット！",
+  foul:"ファール", out:"アウト", strike:"ストライク", ball:"ボール",
+  strikeout:"三振！", walk:"四球"
+};
+function throwPitch(){
+  if(phase !== "input" || !state || state.finished) return;
+  ensurePending();
+  var aim, pitchKey, swing, knuckleDir = null;
+  if(playerBatting()){
+    aim = state.pending.aim; pitchKey = state.pending.pitch;
+    knuckleDir = state.pending.knuckleDir;
+    swing = selTake ? null : selCell;
+  }else{
+    aim = selCell; pitchKey = selPitch;
+    if(pitchKey === "knuckle") knuckleDir = Math.floor(Math.random()*4);
+    swing = undefined; /* 着弾が決まってからCPUの見逃し判定 */
+  }
+  var landing = landingCell(aim, pitchKey, knuckleDir);
+  if(swing === undefined){
+    swing = cpuBatterTakes(landing, state.pending) ? null : state.pending.swing;
+  }
+  var judged = judge(landing, swing, Math.random);
+  selTake = false;
+  var inningBefore = state.inning, halfBefore = state.half;
+  var info = applyPitch(state, judged.kind);
+  state.pending = null;
+  pendingTransition = {halfChange:info.halfChange, gameOver:info.gameOver};
+  lastMarks = {landing:landing, swing:swing};
+  phase = "anim";
+
+  var batterName = info.batting === "you" ? "YOU" : "CPU";
+  var resultLabel = RESULT_TEXT[info.kind];
+  if(info.kind === "strike")
+    resultLabel = judged.relation === "take" ? "見逃しストライク" : "空振りストライク";
+  var main = resultLabel;
+  if(info.walkoff) main = "サヨナラ！";
+  var subParts = [PITCH_TYPES[pitchKey].name];
+  if(judged.relation === "match") subParts.push("ど真ん中一致！");
+  else if(judged.relation === "neighbor") subParts.push("となりを捉えた");
+  else if(judged.relation === "far") subParts.push("空振り");
+  else if(judged.relation === "take") subParts.push("見逃し");
+  if(info.runs > 0) subParts.push(info.runs + "点追加");
+  if(info.halfChange) subParts.push("チェンジ");
+  var sub = subParts.join("／");
+
+  addLog(inningBefore + "回" + (halfBefore === "top" ? "表" : "裏") + " " + batterName + "：" +
+         PITCH_TYPES[pitchKey].name + " → " + resultLabel +
+         (info.runs > 0 ? "（" + info.runs + "点）" : "") +
+         (info.walkoff ? " サヨナラ！" : ""));
+  if(info.gameOver){
+    addLog("試合終了 YOU " + teamTotal(state,"you") + " - " + teamTotal(state,"cpu") + " CPU");
+  }
+  saveGame(); /* 終了時は保存削除 */
+  render();
+
+  /* 結果バナー */
+  var banner = $("resultBanner"), mainEl = $("resultMain");
+  mainEl.textContent = main;
+  var batterGood = ["hit","double","triple","hr","walk"].indexOf(info.kind) >= 0;
+  var pitcherGood = ["out","strikeout"].indexOf(info.kind) >= 0;
+  var playerGood = info.batting === "you" ? batterGood : pitcherGood;
+  var playerBad = info.batting === "you" ? pitcherGood : batterGood;
+  mainEl.className = "result-main" + (playerGood ? " good" : (playerBad ? " bad" : ""));
+  $("resultSub").textContent = sub;
+  banner.classList.add("show");
+  var lc = cellEl(landing);
+  lc.classList.remove("pop"); void lc.offsetWidth; lc.classList.add("pop");
+  playResultSound(info.kind, info.batting === "you");
+
+  /* カットイン（ヒットは攻撃側チーム、三振は守備側チームのフォルダ。
+     置いてある画像の中からだけ選ぶ。1枚も無ければ表示も待ち時間もなし） */
+  var cutInPrefix = cutInPrefixFor(info.kind);
+  var cutInShown = false;
+  if(cutInPrefix){
+    var folder = cutInPrefix === "hit"
+      ? hitCutInFolder(info.batting, state.playerFirst)
+      : pitCutInFolder(info.batting, state.playerFirst);
+    cutInShown = showCutIn(folder, cutInPrefix);
+  }else hideCutIn();
+
+  clearTimeout(animTimer);
+  animTimer = setTimeout(endAnim, cutInShown ? 1400 : 1150);
+}
+function endAnim(){
+  if(phase !== "anim") return;
+  clearTimeout(animTimer);
+  $("resultBanner").classList.remove("show");
+  hideCutIn(); /* タップスキップでも自動進行でも結果表示と一緒に消える */
+  var trans = pendingTransition;
+  pendingTransition = null;
+  if(state.finished){
+    /* ゲームセットのカットインを表示してから結果モーダル */
+    phase = "scene";
+    render();
+    runCutInQueue([{srcs:[commonCutInSrc("gameset")], duration:1300}], function(){
+      phase = "over";
+      render();
+      showEndModal();
+    });
+  }else if(trans && trans.halfChange){
+    /* 次の表裏のカットイン（game0X + omote/ura）を表示してから入力へ */
+    phase = "scene";
+    render();
+    runCutInQueue([{srcs:inningCutInSrcs(state.inning, state.half), duration:1300}], function(){
+      ensurePending();
+      saveGame();
+      phase = "input";
+      render();
+    });
+  }else{
+    ensurePending();
+    saveGame();
+    phase = "input";
+    render();
+  }
+}
+$("resultBanner").addEventListener("click", endAnim);
+confirmBtn.addEventListener("click", throwPitch);
+
+function show(el){ el.classList.add("show"); }
+function hide(el){ el.classList.remove("show"); }
+function showEndModal(){
+  var y = teamTotal(state,"you"), c = teamTotal(state,"cpu");
+  $("finalScore").textContent = "YOU " + y + " - " + c + " CPU";
+  if(state.winner === "you"){ $("endTitle").textContent = "🏆 あなたの勝ち！"; $("endMessage").textContent = "お見事！読み勝ちの勝利です。"; }
+  else if(state.winner === "cpu"){ $("endTitle").textContent = "CPUの勝ち"; $("endMessage").textContent = "次は読み切ってリベンジしましょう。"; }
+  else{ $("endTitle").textContent = "引き分け"; $("endMessage").textContent = "9回を戦って同点、引き分けです。"; }
+  show($("endOverlay"));
+  if(state.winner === "you") [523,659,784,1046,1318].forEach(function(f,i){ playTone(f,.25,"triangle",.1,i*.13); });
+}
+
+/* ===== 描画 ===== */
+function renderScoreboard(){
+  var html = "<tr><th class='team'></th>";
+  for(var i=1;i<=9;i++) html += "<th" + (state && !state.finished && state.inning === i ? " class='now'" : "") + ">" + i + "</th>";
+  html += "<th>計</th></tr>";
+  [["top", firstTeam(state)], ["bottom", secondTeam(state)]].forEach(function(row){
+    var arr = state[row[0]], team = row[1];
+    html += "<tr><td class='team " + (team === "you" ? "you-name" : "cpu-name") + "'>" +
+            (team === "you" ? "YOU" : "CPU") + "</td>";
+    for(var i=0;i<9;i++){
+      var v = arr[i];
+      var now = !state.finished && state.half === row[0] && state.inning === i+1;
+      html += "<td" + (now ? " class='now'" : "") + ">" + (v === null ? "" : v) + "</td>";
+    }
+    html += "<td class='total'>" + scoreTotal(arr) + "</td></tr>";
+  });
+  $("scoreboard").innerHTML = html;
+}
+function renderPitchArea(){
+  var area = $("pitchArea");
+  if(!state || state.finished){ area.innerHTML = ""; return; }
+  if(playerBatting()){
+    var dis = phase !== "input" ? " disabled" : "";
+    area.innerHTML =
+      "<div class='bat-hint'>🏏 マスを選んで振るか、見逃すか選ぼう（CPUの球種は秘密）</div>" +
+      "<div class='take-row'>" +
+      "<button class='mode-btn" + (!selTake ? " selected" : "") + "' data-mode='swing'" + dis +
+        ">🏏 振る<small>選んだマスを打つ</small></button>" +
+      "<button class='mode-btn" + (selTake ? " selected" : "") + "' data-mode='take'" + dis +
+        ">👀 見逃す<small>ゾーン外ならボール</small></button>" +
+      "</div>";
+    Array.prototype.forEach.call(area.querySelectorAll(".mode-btn"), function(btn){
+      btn.addEventListener("click", function(){
+        if(phase !== "input") return;
+        selTake = btn.getAttribute("data-mode") === "take";
+        playTone(selTake ? 440 : 660, .05, "sine", .04);
+        render();
+      });
+    });
+    return;
+  }
+  var html = "<div class='pitch-row'>";
+  PITCH_KEYS.forEach(function(k){
+    var arrow = {straight:"狙い通り", curve:"← 左へ1", shoot:"右へ1 →", fork:"下へ1 ↓",
+                 slider:"↙ 左下へ1", sinker:"右下へ1 ↘", knuckle:"？ ランダム1"}[k];
+    html += "<button class='pitch-btn" + (selPitch === k ? " selected" : "") +
+            "' data-pitch='" + k + "'" + (phase !== "input" ? " disabled" : "") + ">" +
+            PITCH_TYPES[k].name + "<small>" + arrow + "</small></button>";
+  });
+  html += "</div>";
+  area.innerHTML = html;
+  Array.prototype.forEach.call(area.querySelectorAll(".pitch-btn"), function(btn){
+    btn.addEventListener("click", function(){
+      if(phase !== "input") return;
+      selPitch = btn.getAttribute("data-pitch");
+      playTone(520,.05,"sine",.04);
+      render();
+    });
+  });
+}
+function render(){
+  if(!state) return;
+  renderScoreboard();
+  $("inningLabel").textContent = state.finished ? "試合終了" :
+    state.inning + "回" + (state.half === "top" ? "表" : "裏");
+  $("attackLabel").textContent = state.finished ?
+    "YOU " + teamTotal(state,"you") + " - " + teamTotal(state,"cpu") + " CPU" :
+    (battingTeam(state) === "you" ? "YOUの攻撃" : "CPUの攻撃") +
+    "（あなたは" + (state.playerFirst ? "先攻" : "後攻") + "）";
+  for(var i=0;i<3;i++) $("lampB"+i).className = "lamp b" + (state.balls > i ? " on" : "");
+  for(var j=0;j<2;j++){
+    $("lampS"+j).className = "lamp s" + (state.strikes > j ? " on" : "");
+    $("lampO"+j).className = "lamp o" + (state.outs > j ? " on" : "");
+  }
+  $("base1").className = "base b1" + (state.bases[0] ? " on" : "");
+  $("base2").className = "base b2" + (state.bases[1] ? " on" : "");
+  $("base3").className = "base b3" + (state.bases[2] ? " on" : "");
+
+  /* 盤面 */
+  var ghostCells = [];
+  if(phase === "input" && !playerBatting() && !state.finished){
+    ghostCells = selPitch === "knuckle"
+      ? knuckleCandidates(selCell)
+      : [landingCell(selCell, selPitch)];
+  }
+  cellEls.forEach(function(el, idx){
+    var c = {x:idx % 5, y:Math.floor(idx / 5)};
+    el.className = "cell" + (inZone(c) ? " zone" : "");
+    el.innerHTML = "";
+    el.disabled = phase !== "input";
+    if(phase === "input" && c.x === selCell.x && c.y === selCell.y &&
+       !(playerBatting() && selTake)){
+      el.classList.add("selected");
+      el.textContent = playerBatting() ? "🏏" : "🎯";
+    }
+    if(ghostCells.some(function(g){ return g.x === c.x && g.y === c.y; }) &&
+       !(c.x === selCell.x && c.y === selCell.y)){
+      el.classList.add("ghost");
+      el.innerHTML = "<span class='ghost-ball'>⚾</span>";
+    }
+    if(lastMarks && (phase === "anim" || phase === "over")){
+      if(c.x === lastMarks.landing.x && c.y === lastMarks.landing.y){
+        el.classList.add("landed");
+        el.innerHTML += "<span class='mark'>⚾</span>";
+      }
+      if(lastMarks.swing && c.x === lastMarks.swing.x && c.y === lastMarks.swing.y){
+        el.innerHTML += "<span class='mark swing'>✕</span>";
+      }
+    }
+  });
+
+  renderPitchArea();
+
+  if(state.finished){
+    promptEl.textContent = state.winner === "you" ? "🏆 あなたの勝ち！" :
+      state.winner === "cpu" ? "CPUの勝ち" : "引き分け";
+    confirmBtn.textContent = "🆕 新規ゲーム";
+    confirmBtn.disabled = phase === "anim" || phase === "scene";
+  }else if(playerBatting()){
+    promptEl.innerHTML = "<span class='role-you'>あなたの打席</span>：" +
+      (selTake ? "見逃す（ゾーン外ならボール）" : "打つマスを選ぼう");
+    confirmBtn.textContent = selTake ? "👀 見逃す！" : "🏏 打つ！";
+    confirmBtn.disabled = phase !== "input";
+  }else{
+    promptEl.innerHTML = "<span class='role-cpu'>あなたの投球</span>：狙いと球種を選ぼう（⚾＝" +
+      (selPitch === "knuckle" ? "着弾候補" : "着弾") + "）";
+    confirmBtn.textContent = "⚾ 投げる！";
+    confirmBtn.disabled = phase !== "input";
+  }
+  if(state.finished && phase === "over"){
+    confirmBtn.onclick = startNewGame;
+  }else{
+    confirmBtn.onclick = null; /* addEventListener側で処理 */
+  }
+
+  var logList = $("logList");
+  if(state.log.length === 0){
+    logList.innerHTML = "<li class='empty'>まだ投球がありません</li>";
+  }else{
+    logList.innerHTML = state.log.map(function(l){
+      return "<li>" + l.replace(/&/g,"&amp;").replace(/</g,"&lt;") + "</li>";
+    }).join("");
+  }
+  $("soundBtn").textContent = soundOn ? "🔊 効果音ON" : "🔇 効果音OFF";
+}
+
+/* ===== ボタン類 ===== */
+$("soundBtn").addEventListener("click", function(){
+  soundOn = !soundOn;
+  try{ localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); }catch(e){}
+  if(soundOn) playTone(880,.08,"sine",.06);
+  render();
+});
+$("newGameBtn").addEventListener("click", function(){
+  if(phase === "anim" || phase === "scene") return;
+  if(state && !state.finished && state.pitchCount > 0) show($("confirmOverlay"));
+  else startNewGame();
+});
+$("confirmYesBtn").addEventListener("click", startNewGame);
+$("confirmNoBtn").addEventListener("click", function(){ hide($("confirmOverlay")); });
+$("againBtn").addEventListener("click", startNewGame);
+$("closeEndBtn").addEventListener("click", function(){ hide($("endOverlay")); });
+$("startNewBtn").addEventListener("click", startNewGame);
+
+/* ===== 起動 ===== */
+(function init(){
+  preloadCutIns(); /* 開始画面の間に全49枚を読み込んで存在を確認する（hit/pitは存在するファイルだけが候補になる） */
+  var saved = loadSave();
+  /* 背景表示用に保存済み or ダミー新規を表示 */
+  state = saved || newGameState(true);
+  phase = "start";
+  render();
+  var contBtn = $("continueBtn");
+  if(saved){
+    var sum = $("saveSummary");
+    sum.style.display = "block";
+    sum.textContent = "保存中の試合：" + saved.inning + "回" + (saved.half === "top" ? "表" : "裏") +
+      "／YOU " + teamTotal(saved,"you") + " - " + teamTotal(saved,"cpu") + " CPU" +
+      "／" + saved.outs + "アウト B" + saved.balls + " S" + saved.strikes +
+      "（あなたは" + (saved.playerFirst ? "先攻" : "後攻") + "）";
+    contBtn.disabled = false;
+    contBtn.addEventListener("click", function(){ continueGame(saved); });
+  }else{
+    contBtn.disabled = true;
+    contBtn.textContent = "▶ 続きから（保存なし）";
+  }
+  show($("startOverlay"));
+})();
+</script>
+</body>
+</html>
