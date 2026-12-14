@@ -89,6 +89,8 @@
   .cell .ghost-ball{font-size:18px;opacity:.85}
   .cell .mark{position:absolute;font-size:24px;line-height:1;pointer-events:none}
   .cell .mark.swing{color:var(--bad);font-weight:900;font-size:20px;right:2px;bottom:0}
+  .cell.cheat{outline:3px solid #9333ea;outline-offset:-3px}
+  .cell .mark.cheat{color:#9333ea;font-weight:900;font-size:15px;left:2px;top:0}
   .cell.landed{outline:3px solid #0369a1;outline-offset:-3px}
   .cell.pop{animation:pop .45s ease}
   @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
@@ -99,7 +101,7 @@
   /* 結果バナー */
   .result-banner{
     position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;
-    background:rgba(255,251,235,.45);border-radius:16px;z-index:5;cursor:pointer;text-align:center;padding:10px;
+    background:rgba(255,251,235,.45);border-radius:16px;z-index:7;cursor:pointer;text-align:center;padding:10px;
   }
   .result-banner.show{display:flex}
   .result-main{font-size:34px;font-weight:900;color:var(--primary-dark);line-height:1.15;
@@ -111,7 +113,7 @@
 
   /* カットイン（common/ team1/ team2/ フォルダの画像を表示）
      画面中央に、PC・スマホの画面サイズに合わせて大きく表示する */
-  .cutin-layer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4;
+  .cutin-layer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:6;
     display:flex;align-items:center;justify-content:center;gap:2vw}
   /* 回表示の2枚並び（game0X.png + omote.png/ura.png）: 合計94vw以内 */
   .cutin-layer.pair .cutin-img{width:min(46vw,720px);height:70dvh}
@@ -123,6 +125,20 @@
     filter:drop-shadow(0 10px 18px rgba(68,64,60,.45));
   }
   .cutin-img.show{display:block}
+  /* ホームラン／三振の文字画像をチームカットインの中央に重ねる。
+     カットインを隠さないよう小さめにし、カットインの0.5秒後に
+     専用エフェクト（word-pop）で出す */
+  .cutin-layer.hr-overlay .cutin-img.overlay-text{
+    position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;z-index:1;
+    width:min(70vw,600px);height:22dvh;
+  }
+  /* 文字画像専用エフェクト: 小さく傾いて出て、ぽんと跳ねて収まる */
+  .cutin-img.word-pop{transform-origin:center;
+    animation:cutInWordPop .45s cubic-bezier(.34,1.56,.64,1) forwards}
+  @keyframes cutInWordPop{
+    0%{transform:scale(.3) rotate(-6deg);opacity:0}
+    60%{transform:scale(1.15) rotate(2deg);opacity:1}
+    100%{transform:scale(1) rotate(0);opacity:1}}
   .cutin-img.slide-from-right{animation:cutInSlideRight .3s cubic-bezier(.25,1,.5,1) forwards}
   .cutin-img.slide-from-left{animation:cutInSlideLeft .3s cubic-bezier(.25,1,.5,1) forwards}
   .cutin-img.slide-from-top{animation:cutInSlideTop .35s cubic-bezier(.25,1,.5,1) forwards}
@@ -165,6 +181,11 @@
     font-weight:700;padding:9px 6px;border-radius:10px;cursor:pointer;box-shadow:0 2px 0 #d6d3d1;min-height:38px}
   .btn-secondary:active{transform:translateY(2px);box-shadow:none}
 
+  .cheat-row{margin-top:10px;background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:8px 10px}
+  .cheat-row label{font-size:13px;font-weight:900;color:#7e22ce;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .cheat-row input{width:18px;height:18px;accent-color:#9333ea;cursor:pointer}
+  .cheat-info{font-size:12px;font-weight:700;color:#6b21a8;margin-top:4px;line-height:1.6}
+  .cheat-info:empty{display:none}
   .log-box{background:var(--sub-bg);border:1px solid var(--sub-border);border-radius:12px;
     padding:8px 10px;margin-top:12px;max-height:132px;overflow-y:auto}
   .log-title{font-size:11px;font-weight:900;color:var(--primary);margin-bottom:4px}
@@ -225,11 +246,6 @@
 
   <button class="btn-primary" id="confirmBtn">スタート</button>
 
-  <div class="btn-row">
-    <button class="btn-secondary" id="soundBtn" aria-pressed="true">🔊 音ON</button>
-    <button class="btn-secondary" id="newGameBtn">🔄 新規ゲーム</button>
-  </div>
-
   <table class="scoreboard" id="scoreboard" aria-label="スコアボード"></table>
 
   <div class="statusbar">
@@ -249,6 +265,17 @@
       <div class="base bh"></div>
     </div>
   </div>
+
+  <div class="btn-row">
+    <button class="btn-secondary" id="soundBtn" aria-pressed="true">🔊 音ON</button>
+    <button class="btn-secondary" id="newGameBtn">🔄 新規ゲーム</button>
+  </div>
+
+  <div class="cheat-row">
+    <label for="cheatCheck"><input type="checkbox" id="cheatCheck">🕵 チートモード（CPUの手が見える）</label>
+    <div class="cheat-info" id="cheatInfo"></div>
+  </div>
+
   <div class="log-box">
     <div class="log-title">📋 試合ログ</div>
     <ul id="logList"><li class="empty">まだ投球がありません</li></ul>
@@ -273,6 +300,7 @@
       <p>9回裏に後攻が勝ち越すとサヨナラで即終了します（本塁打以外は勝ち越しに必要な得点まで加算）。9回表終了時点で後攻がリードしていれば裏はありません。</p>
       <p>CPUは強さのないランダムです（投球の狙いは中央3×3内、球種は7種から均等）。打撃では選球眼があり、ボール球は75%、ストライクは15%の確率で見逃します。CPUも打席ごとに通常／強打をランダムに選び（打席の間は同じモードで、選ぶマスは1球ごとに中央3×3内からランダムに選び直します）、通常は3マス、強打は1マスを狙います。試合は1球ごとに自動保存され、次回起動時に続きから再開できます。</p>
       <p><b>音</b>：音のON/OFFは起動画面でもゲーム中でも切り替えられ、前回の状態が保存されて次回もそのまま復元されます。起動画面で好きな音楽ファイルを選ぶと、音ONのときにBGMとしてループ再生されます（最初のタップ以降に再生開始）。選んだ音楽はブラウザ内に保存され、次回起動時も復元されます。音楽を選んでいなければ効果音だけが鳴ります。</p>
+      <p><b>チートモード</b>：ONの間、CPUの手（投げる位置と球種／狙っているマスとモード）が盤面と文字で表示されます。初期値はOFFで、ONにすると次回起動時もONのままです。ホームランと3アウト目の三振では短く振動します（対応端末のみ）。commonフォルダに <b>out.png</b>（打球アウト時）、<b>strikeout.png</b>（三振時）、<b>homerun.png</b>（ホームラン時）を置くと、文字のカットインが表示されます。</p>
     </div>
   </details>
 </div>
@@ -623,6 +651,9 @@ var lastMarks = null; /* {landing, swingCells} 結果表示用 */
 var animTimer = null;
 var soundOn = true;
 try{ soundOn = localStorage.getItem(SOUND_KEY) !== "off"; }catch(e){}
+var CHEAT_KEY = "ilikebaseball_cheat";
+var cheatOn = false; /* チートモード初期値OFF。手動でON/OFFした状態を保存し、次回起動時も復元 */
+try{ cheatOn = localStorage.getItem(CHEAT_KEY) === "on"; }catch(e){}
 
 var $ = function(id){ return document.getElementById(id); };
 var boardEl = $("board"), promptEl = $("prompt"), confirmBtn = $("confirmBtn");
@@ -665,6 +696,51 @@ for(var y=0;y<5;y++){
 }
 function cellEl(c){ return cellEls[c.y*5 + c.x]; }
 function playerBatting(){ return state && battingTeam(state) === "you"; }
+
+/* ===== チートモード =====
+   ONの間、プレイヤー入力前に決定済みのCPUの手（state.pending）を表示する。
+   表示のために再抽選はしない。結果表示中（anim）は出さないので、
+   着弾・スイングの印とは混ざらない。 */
+function cellLabel(c){ return (c.y+1) + "行" + (c.x+1) + "列"; }
+/* 戻り値: {marks:[{x,y,label}], text} または null（表示なし） */
+function cheatDisplay(){
+  if(!cheatOn || !state || state.finished || phase !== "input" || !state.pending)
+    return null;
+  var p = state.pending;
+  if(playerBatting()){
+    if(!p.aim || !PITCH_TYPES[p.pitch]) return null;
+    var marks = [{x:p.aim.x, y:p.aim.y, label:"◎"}]; /* 狙いマス */
+    var text = "🕵 チート：CPUは「" + PITCH_TYPES[p.pitch].name + "」を狙い " +
+               cellLabel(p.aim) + "（◎）へ";
+    if(p.pitch === "knuckle"){
+      var cands = knuckleCandidates(p.aim);
+      cands.forEach(function(c){ marks.push({x:c.x, y:c.y, label:"？"}); });
+      text += " → 着弾候補（？）" + cands.map(cellLabel).join("・");
+    }else{
+      var land = landingCell(p.aim, p.pitch, p.knuckleDir);
+      marks.push({x:land.x, y:land.y, label:"⚾"});
+      text += " → 着弾 " + cellLabel(land) + "（⚾）";
+    }
+    return {marks:marks, text:text};
+  }
+  if(!p.swingCells || p.swingCells.length === 0) return null;
+  var mode = BAT_MODES.indexOf(p.batMode) >= 0 ? p.batMode
+           : (p.swingCells.length === 1 ? "power" : "normal");
+  return {
+    marks: p.swingCells.map(function(c){ return {x:c.x, y:c.y, label:"👁"}; }),
+    text: "🕵 チート：CPUは" + batModeName(mode) + "モードで " +
+          p.swingCells.map(cellLabel).join("・") + "（👁）を狙っている"
+  };
+}
+function syncCheatCheck(){
+  var chk = $("cheatCheck");
+  if(chk) chk.checked = cheatOn;
+}
+/* ホームラン／3アウト目の三振で短く振動（Vibration.htmlの「短くブッ」=200ms）。
+   音ON/OFFとは連動しない。非対応環境では何もしない */
+function vibrateShort(){
+  try{ if(navigator && navigator.vibrate) navigator.vibrate(200); }catch(e){}
+}
 
 function saveGame(){
   try{
@@ -716,6 +792,7 @@ function ensurePending(){
 
 function startNewGame(){
   cancelCutInQueue();
+  cancelResultCutIns();
   clearTimeout(animTimer);
   hideCutIn();
   state = newGameState(Math.random() < 0.5); /* 打撃モードは通常に戻る */
@@ -736,6 +813,7 @@ function startNewGame(){
 }
 function continueGame(saved){
   cancelCutInQueue();
+  cancelResultCutIns();
   hideCutIn();
   pendingTransition = null;
   state = saved;
@@ -1045,6 +1123,11 @@ function playResultSound(kind, playerIsBatter){
    common/gameset.png             : 試合終了時（結果モーダルの前）
    common/game01.png〜game09.png  : 各回の表裏開始時（omote.png/ura.png と2枚並び）
    common/omote.png / ura.png     : 表 / 裏
+   common/out.png                 : 打球アウト時のみ（表示中は結果バナーの文字を出さない）
+   common/strikeout.png           : 三振時（チームpitカットインの0.5秒後に小さめに重ね表示。
+                                    表示中は結果バナーの文字を出さない）
+   common/homerun.png             : ホームラン時（チームhitカットインの0.5秒後に小さめに重ね表示。
+                                    表示中は結果バナーの文字を出さない）
    team1/（先攻）team2/（後攻）   : hit001.png〜hit009.png（攻撃側のヒット）
                                     pit001.png〜pit009.png（守備側の三振）
                                     起動時プリロードで存在を確認し、置いてある
@@ -1098,7 +1181,9 @@ function pickExistingCutInSrc(existingSrcs, rand){
   return existingSrcs[i];
 }
 function allCutInSrcs(){
-  var srcs = [commonCutInSrc("playball"), commonCutInSrc("gameset")];
+  var srcs = [commonCutInSrc("playball"), commonCutInSrc("gameset"),
+              commonCutInSrc("out"), commonCutInSrc("strikeout"),
+              commonCutInSrc("homerun")];
   for(var i=1;i<=9;i++) srcs.push(commonCutInSrc("game" + ("0" + i).slice(-2)));
   srcs.push(commonCutInSrc("omote"), commonCutInSrc("ura"));
   ["team1","team2"].forEach(function(folder){
@@ -1106,7 +1191,7 @@ function allCutInSrcs(){
       srcs = srcs.concat(teamCutInSrcs(folder, prefix));
     });
   });
-  return srcs; /* common13枚 + team1/2各18枚 = 49枚 */
+  return srcs; /* common16枚 + team1/2各18枚 = 52枚 */
 }
 /* CUTIN LOGIC END */
 
@@ -1136,12 +1221,18 @@ function cutInImageEntry(src){
 function preloadCutIns(){
   allCutInSrcs().forEach(function(src){ cutInImageEntry(src); });
 }
-function displayCutInImages(srcs, anim){
+function displayCutInImages(srcs, anim, overlay){
   var layer = $("cutInLayer");
   var imgs = [$("cutInImg"), $("cutInImg2")];
-  layer.className = "cutin-layer" + (srcs.length > 1 ? " pair" : "");
+  /* overlay: 2枚目（ホームラン文字画像）を1枚目の上部に重ねる。
+     それ以外の2枚は回表示の並び（pair） */
+  layer.className = "cutin-layer" +
+    (overlay && srcs.length > 1 ? " hr-overlay" : (srcs.length > 1 ? " pair" : ""));
   imgs.forEach(function(img, i){
-    img.className = "cutin-img";
+    img.onload = null;
+    img.onerror = null;
+    img.className = "cutin-img" +
+      (overlay && i === 1 ? " overlay-text" : "");
     img.removeAttribute("src");
     if(i < srcs.length) img.src = srcs[i];
   });
@@ -1155,6 +1246,8 @@ function hideCutIn(){
   cutInToken++;
   $("cutInLayer").className = "cutin-layer";
   [$("cutInImg"), $("cutInImg2")].forEach(function(img){
+    img.onload = null;
+    img.onerror = null;
     img.className = "cutin-img";
     img.removeAttribute("src");
   });
@@ -1203,7 +1296,9 @@ function advanceCutInQueue(){
   if(settled()){
     finishWaiting();
   }else{
-    /* プリロード中なら読み込み完了を待つが、止まらないよう上限を付ける */
+    /* プリロード中なら読み込み完了を待つ。上限が短いと、読み込み中の
+       画像が「無いもの」として除外され表示されないため、十分長く取る
+       （待っている間もタップで次へ進める） */
     var done = false;
     var check = function(){
       if(done || !settled()) return;
@@ -1215,68 +1310,269 @@ function advanceCutInQueue(){
       if(done) return;
       done = true;
       finishWaiting();
-    }, 900);
+    }, 10000);
   }
 }
 /* 場面カットイン中は画面のどこをタップしても次へ */
 document.addEventListener("click", function(){
   if(phase === "scene" && Date.now() >= sceneArmAt) advanceCutInQueue();
 });
-/* ヒット／三振カットイン（結果表示と同時に出て、一緒に消える）
-   起動時プリロードの読み込み成否で「存在するファイルのリスト」を作り、
-   その中から一様ランダムに選ぶ。存在しない番号は候補に入らない。
-   戻り値: カットインが出る（または出る可能性がある）なら true、
-   存在確認済みで1枚も無いことが分かっているなら false（結果表示を延ばさないため） */
-function showCutIn(folder, prefix){
+/* 結果カットインの連続表示（結果バナーと同時に出て、一緒に消える）
+   ステップを順に表示する:
+     ホームラン : チームhitカットインを先に表示し、0.5秒後に
+                  common/homerun.png を小さめ・専用エフェクトで上部に重ねる
+     ヒット系   : チームhitカットイン
+     三振       : チームpitカットインを先に表示し、0.5秒後に
+                  common/strikeout.png を小さめ・専用エフェクトで上部に重ねる
+     打球アウト : common/out.png（単独表示。専用エフェクトのみ揃える）
+   homerun.png / out.png / strikeout.png が表示される間は結果バナーの文字を出さない
+   （ホームラン／三振は文字画像が出るまでの最初の0.5秒も文字を出さず、
+   カットインだけを見せる。文字画像が無ければカットイン＋文字）
+   （画像が無ければ従来通り文字を出す。結果バナーはカットインより上に
+   重なるので、ヒット時はカットインの上に文字が見える）。
+   画像の読み込み完了は待たず即座に表示を開始し、読めた時点で見せる。
+   全部読めないステップはスキップする。タップで次のステップへ。
+   全ステップ終了後に endAnim が攻守交代／試合終了カットインへ進めるので、
+   3アウト目でも順序は壊れない。 */
+var resultCutInQueue = [];   /* [{type:"team",folder,prefix,duration} | {type:"common",src,duration}
+                                 | {type:"overlay",folder,prefix,src,duration}
+                                   （ホームラン／三振: チームカットインの0.5秒後に
+                                     文字画像を重ね表示。durationは文字画像が
+                                     出てからの表示時間）] */
+var WORD_IMAGE_DELAY = 500; /* カットイン表示から文字画像を出すまでの遅延(ms) */
+/* 結果バナーの文字（メイン＋サブ）の表示切替。タップ案内は残す */
+function setResultBannerTextVisible(visible){
+  var v = visible ? "" : "hidden";
+  $("resultMain").style.visibility = v;
+  $("resultSub").style.visibility = v;
+}
+var resultCutInTimer = null;
+var resultCutInDelayTimer = null; /* 文字画像を0.5秒遅らせるタイマー */
+var resultCutInCapTimer = null; /* 1枚も表示されないまま待ち続けないための上限 */
+var resultAnimStartedAt = 0;
+var resultCutInShownAny = false; /* 実際に表示された画像があるか */
+var resultCutInStepActive = false;
+
+function cancelResultCutIns(){
+  resultCutInQueue = [];
+  clearTimeout(resultCutInTimer);
+  clearTimeout(resultCutInDelayTimer);
+  clearTimeout(resultCutInCapTimer);
+  resultCutInTimer = null;
+  resultCutInDelayTimer = null;
+  resultCutInCapTimer = null;
+  resultCutInStepActive = false;
+  cutInToken++; /* 読み込み待ちのコールバックを無効化 */
+}
+/* 結果表示のカットイン列を開始する。steps が空でも結果表示時間は確保する */
+function startResultCutIns(steps){
+  cancelResultCutIns();
+  resultCutInQueue = steps.slice();
+  resultAnimStartedAt = Date.now();
+  resultCutInShownAny = false;
+  advanceResultCutIn();
+}
+/* タップ時: 次のステップへ。残りが無ければ結果表示を終える */
+function skipResultCutIn(){
+  if(phase !== "anim") return;
+  if(resultCutInQueue.length > 0 || resultCutInStepActive || resultCutInShownAny){
+    advanceResultCutIn();
+  }else{
+    endAnim(); /* カットインが無い結果表示はタップで即終了 */
+  }
+}
+/* チームカットインの候補を試す順に返す。
+   読み込み済み（存在確認済み）があればその中からランダムに1枚だけ。
+   無ければ読み込み中の候補をランダム順に返し、表示側で直接srcを設定して
+   読み込めたものを見せる（エラーなら次の候補へ）。全部エラーなら空。
+   以前は候補全部の読み込み完了を待っていたため、実環境でプリロードが
+   間に合わないとホームランのカットインも homerun.png も出なかった。 */
+function teamCutInCandidates(folder, prefix){
+  var srcs = teamCutInSrcs(folder, prefix);
+  var ok = srcs.filter(function(s){ return cutInImageEntry(s).state === "ok"; });
+  if(ok.length > 0) return [pickExistingCutInSrc(ok, Math.random)];
+  var loading = srcs.filter(function(s){ return cutInImageEntry(s).state === "loading"; });
+  for(var i = loading.length - 1; i > 0; i--){
+    var k = Math.floor(Math.random() * (i + 1));
+    var tmp = loading[i]; loading[i] = loading[k]; loading[k] = tmp;
+  }
+  return loading;
+}
+function advanceResultCutIn(){
+  clearTimeout(resultCutInTimer);
+  clearTimeout(resultCutInDelayTimer);
+  clearTimeout(resultCutInCapTimer);
+  resultCutInTimer = null;
+  resultCutInDelayTimer = null;
+  resultCutInCapTimer = null;
+  resultCutInStepActive = false;
+  cutInToken++; /* 前ステップの読み込みコールバックを無効化 */
+  if(phase !== "anim"){ resultCutInQueue = []; return; }
+  if(resultCutInQueue.length === 0){
+    hideCutIn();
+    setResultBannerTextVisible(true); /* 画像が無かった場合の文字表示を戻す */
+    if(resultCutInShownAny){
+      endAnim(); /* 最後のカットイン表示が終わった */
+    }else{
+      /* 1枚も表示されなかった場合は結果表示を通常の長さ（1150ms）にする */
+      var remain = 1150 - (Date.now() - resultAnimStartedAt);
+      if(remain <= 0) endAnim();
+      else resultCutInTimer = setTimeout(endAnim, remain);
+    }
+    return;
+  }
+  var step = resultCutInQueue.shift();
   var token = ++cutInToken;
   var anim = CUTIN_ANIMS[Math.floor(Math.random() * CUTIN_ANIMS.length)];
-  var startedAt = Date.now();
-  /* プリロードで開始済みの存在確認を参照する（未開始ならここで開始） */
-  var entries = teamCutInSrcs(folder, prefix).map(function(src){
-    return {src:src, entry:cutInImageEntry(src)};
+  /* 表示スロットを作る。読み込み完了は待たず、即座にsrcを設定して表示開始する */
+  var slots = [];
+  if(step.type === "team" || step.type === "overlay"){
+    var candidates = teamCutInCandidates(step.folder, step.prefix || "hit");
+    if(candidates.length > 0)
+      slots.push({kind:"team", candidates:candidates, attempt:0, src:candidates[0],
+                  loaded:false, failed:false, revealed:true});
+  }
+  if(step.type === "overlay" || step.type === "common"){
+    if(cutInImageEntry(step.src).state !== "err")
+      slots.push({kind:(step.type === "overlay" ? "overlaytext" : "common"),
+                  candidates:[step.src], attempt:0, src:step.src,
+                  loaded:false, failed:false,
+                  /* overlayの文字画像はカットインの0.5秒後に出すので最初は伏せる。
+                     カットインが無い場合は遅延なしで出す */
+                  revealed:(step.type !== "overlay" || slots.length === 0)});
+  }
+  if(slots.length === 0){ advanceResultCutIn(); return; } /* 全部無いことが確定 */
+  resultCutInStepActive = true;
+  var imgs = [$("cutInImg"), $("cutInImg2")];
+  slots.forEach(function(slot, idx){ slot.img = imgs[idx]; });
+  imgs.forEach(function(img){
+    img.onload = null;
+    img.onerror = null;
+    img.className = "cutin-img";
+    img.removeAttribute("src");
   });
-  function settled(){
-    return entries.every(function(e){ return e.entry.state !== "loading"; });
+  function overlayActive(){
+    return step.type === "overlay" && slots.length > 1 &&
+      slots.every(function(slot){ return !slot.failed; });
   }
-  function decide(){
-    if(token !== cutInToken || phase !== "anim") return; /* 既にスキップ済み */
-    var existing = existingTeamCutInSrcs(folder, prefix, function(src){
-      var hit = entries.filter(function(e){ return e.src === src; })[0];
-      return !!hit && hit.entry.state === "ok";
+  function teamSlot(){
+    for(var i=0;i<slots.length;i++) if(slots[i].kind === "team") return slots[i];
+    return null;
+  }
+  function wordSlot(){
+    for(var i=0;i<slots.length;i++)
+      if(slots[i].kind === "overlaytext") return slots[i];
+    return null;
+  }
+  function applyClasses(){
+    $("cutInLayer").className = "cutin-layer" + (overlayActive() ? " hr-overlay" : "");
+    slots.forEach(function(slot){
+      /* カットインはランダムな登場アニメーション、文字画像は専用エフェクト。
+         文字画像は revealed になるまで伏せておく（srcは設定済み） */
+      var cls = "cutin-img" +
+        (overlayActive() && slot.kind === "overlaytext" ? " overlay-text" : "") +
+        (slot.loaded && slot.revealed
+          ? " show " + (slot.kind === "team" ? anim : "word-pop") : "");
+      if(slot.img.className !== cls) slot.img.className = cls;
     });
-    var picked = pickExistingCutInSrc(existing, Math.random);
-    if(picked){
-      displayCutInImages([picked], anim);
-    }else{
-      /* 1枚も無ければカットインなし。確認待ちで延びた分は結果表示を通常の長さに戻す */
-      var remain = 1150 - (Date.now() - startedAt);
-      if(remain >= 0 && animTimer){
-        clearTimeout(animTimer);
-        animTimer = setTimeout(endAnim, remain);
-      }
+  }
+  /* homerun.png / strikeout.png がある場合は、文字画像が出るまでの
+     最初の0.5秒も含めて結果文字を出さない（カットインだけ見せる）。
+     読めなければ結果文字を戻す。out.png は表示されてから隠す */
+  function updateText(){
+    var hideText = slots.some(function(slot){
+      if(slot.failed) return false;
+      if(slot.kind === "overlaytext") return true;
+      return slot.kind === "common" && slot.loaded;
+    });
+    setResultBannerTextVisible(!hideText);
+  }
+  function scheduleAdvance(){
+    /* 表示されてから約1.4秒（step.duration）確保する。
+       文字画像が後から出たら、その分も見えるよう数え直す */
+    clearTimeout(resultCutInTimer);
+    resultCutInTimer = setTimeout(function(){
+      if(token === cutInToken) advanceResultCutIn();
+    }, step.duration || 1300);
+  }
+  var wordRevealPending = false; /* 0.5秒経過済みだがカットイン未表示 */
+  function revealWord(){
+    var word = wordSlot();
+    if(!word || word.revealed || word.failed) return;
+    word.revealed = true;
+    wordRevealPending = false;
+    applyClasses();
+    updateText();
+    /* 文字画像が出てから約1.4秒見えるよう表示時間を延ばす。
+       まだ読み込み中なら、読めた時点で onSlotLoad が数え直す */
+    scheduleAdvance();
+  }
+  function onSlotLoad(slot){
+    if(token !== cutInToken || phase !== "anim" || slot.loaded || slot.failed) return;
+    cutInImageEntry(slot.src).state = "ok";
+    slot.loaded = true;
+    resultCutInShownAny = true;
+    clearTimeout(resultCutInCapTimer); /* 表示されたら上限待ちは不要 */
+    resultCutInCapTimer = null;
+    applyClasses();
+    updateText();
+    if(slot.kind === "overlaytext" && !slot.revealed){
+      /* 文字画像は読み込めても0.5秒後まで伏せる。表示時間は revealWord で数える */
+      return;
     }
+    if(slot.kind === "team" && wordRevealPending){
+      revealWord(); /* カットインが出たので文字画像も出す */
+      return;
+    }
+    scheduleAdvance();
   }
-  if(settled()){
-    var anyExisting = entries.some(function(e){ return e.entry.state === "ok"; });
-    decide();
-    return anyExisting;
+  function onSlotError(slot){
+    if(token !== cutInToken || phase !== "anim" || slot.loaded || slot.failed) return;
+    cutInImageEntry(slot.src).state = "err";
+    slot.attempt++;
+    if(slot.attempt < slot.candidates.length){
+      slot.src = slot.candidates[slot.attempt]; /* 次の候補を試す */
+      setSlotSrc(slot);
+      return;
+    }
+    slot.failed = true;
+    slot.img.onload = null;
+    slot.img.onerror = null;
+    slot.img.removeAttribute("src"); /* 壊れたアイコンを見せない */
+    applyClasses();
+    updateText(); /* homerun/strikeout/out が読めなければ結果文字を戻す */
+    if(slots.every(function(s){ return s.failed; })){
+      advanceResultCutIn(); /* 全部読めなければ次へ（文字のみで通常の長さ） */
+      return;
+    }
+    if(slot.kind === "team") revealWord(); /* カットインが無ければ文字画像だけ出す */
+    else if(slots.some(function(s){ return s.loaded; }))
+      scheduleAdvance(); /* 文字画像が無ければカットイン＋文字で通常の長さ */
   }
-  /* 存在確認が終わる前にヒット／三振が発生した場合は、確認完了を待ってから候補を決める。
-     ただし長引いてもゲームが止まらないよう900msで打ち切り、その時点で
-     存在が確認できたファイルだけから選ぶ（未確認分は次回から候補に入る） */
-  var done = false;
-  var check = function(){
-    if(done || !settled()) return;
-    done = true;
-    decide();
-  };
-  entries.forEach(function(e){ if(e.entry.state === "loading") e.entry.waiters.push(check); });
-  setTimeout(function(){
-    if(done) return;
-    done = true;
-    decide();
-  }, 900);
-  return true;
+  function setSlotSrc(slot){
+    slot.img.onload = function(){ onSlotLoad(slot); };
+    slot.img.onerror = function(){ onSlotError(slot); };
+    slot.img.src = slot.src;
+    if(cutInImageEntry(slot.src).state === "ok") onSlotLoad(slot);
+  }
+  applyClasses();
+  updateText();
+  /* 1枚も表示されないまま長引いたら次へ進む上限（タップでも進める） */
+  resultCutInCapTimer = setTimeout(function(){
+    if(token === cutInToken) advanceResultCutIn();
+  }, 8000);
+  slots.forEach(setSlotSrc);
+  /* 文字画像はカットインの0.5秒後に出す。カットインがまだ表示されて
+     いなければ、その表示を待ってから出す（読み込み待ちゲートではない） */
+  var word = wordSlot();
+  if(word && !word.revealed && !word.failed){
+    resultCutInDelayTimer = setTimeout(function(){
+      if(token !== cutInToken || phase !== "anim") return;
+      var team = teamSlot();
+      if(team && !team.loaded && !team.failed) wordRevealPending = true;
+      else revealWord();
+    }, WORD_IMAGE_DELAY);
+  }
 }
 
 /* ===== 1球の実行 ===== */
@@ -1307,7 +1603,7 @@ function throwPitch(){
   var judged = judge(landing, swingCells, batMode, Math.random);
   selTake = false;
   selCells = []; /* 選択マスは1球ごとにリセット（モードは維持） */
-  var inningBefore = state.inning, halfBefore = state.half;
+  var inningBefore = state.inning, halfBefore = state.half, outsBefore = state.outs;
   var info = applyPitch(state, judged.kind);
   state.pending = null;
   if(atBatOver(info.kind)) state.cpuBatMode = null; /* 次の打席でCPUモードを再抽選 */
@@ -1356,24 +1652,53 @@ function throwPitch(){
   lc.classList.remove("pop"); void lc.offsetWidth; lc.classList.add("pop");
   playResultSound(info.kind, info.batting === "you");
 
-  /* カットイン（ヒットは攻撃側チーム、三振は守備側チームのフォルダ。
-     置いてある画像の中からだけ選ぶ。1枚も無ければ表示も待ち時間もなし） */
-  var cutInPrefix = cutInPrefixFor(info.kind);
-  var cutInShown = false;
-  if(cutInPrefix){
-    var folder = cutInPrefix === "hit"
-      ? hitCutInFolder(info.batting, state.playerFirst)
-      : pitCutInFolder(info.batting, state.playerFirst);
-    cutInShown = showCutIn(folder, cutInPrefix);
-  }else hideCutIn();
+  /* 振動: ホームランと3アウト目の三振で短くブッ（音ON/OFFとは独立） */
+  if(info.kind === "hr" || (info.kind === "strikeout" && outsBefore >= 2))
+    vibrateShort();
 
+  /* カットイン列。ホームランはhitカットインの0.5秒後に homerun.png、
+     三振はpitカットインの0.5秒後に strikeout.png を重ね表示、打球アウトは out.png。
+     置いてある画像の中からだけ選び、無いステップは即スキップ */
+  var steps = [];
+  if(info.kind === "hr"){
+    steps.push({type:"overlay", prefix:"hit", duration:1400,
+      folder: hitCutInFolder(info.batting, state.playerFirst),
+      src: commonCutInSrc("homerun")});
+  }else if(info.kind === "strikeout"){
+    steps.push({type:"overlay", prefix:"pit", duration:1400,
+      folder: pitCutInFolder(info.batting, state.playerFirst),
+      src: commonCutInSrc("strikeout")});
+  }else{
+    var cutInPrefix = cutInPrefixFor(info.kind);
+    if(cutInPrefix){
+      steps.push({type:"team", prefix:cutInPrefix, duration:1400,
+        folder: hitCutInFolder(info.batting, state.playerFirst)});
+    }
+    if(info.kind === "out")
+      steps.push({type:"common", src:commonCutInSrc("out"), duration:1300});
+  }
+  /* homerun.png / strikeout.png / out.png が表示確定（読み込み済み）の場合は
+     文字を先に隠す。読み込み中の場合は文字を出したまま待ち、表示ステップ側で
+     隠す（待ち時間に文字も画像も無い状態にならないように） */
+  setResultBannerTextVisible(true);
+  if(info.kind === "hr" &&
+     cutInImageEntry(commonCutInSrc("homerun")).state === "ok")
+    setResultBannerTextVisible(false);
+  if(info.kind === "strikeout" &&
+     cutInImageEntry(commonCutInSrc("strikeout")).state === "ok")
+    setResultBannerTextVisible(false);
+  if(info.kind === "out" &&
+     cutInImageEntry(commonCutInSrc("out")).state === "ok")
+    setResultBannerTextVisible(false);
   clearTimeout(animTimer);
-  animTimer = setTimeout(endAnim, cutInShown ? 1400 : 1150);
+  startResultCutIns(steps);
 }
 function endAnim(){
   if(phase !== "anim") return;
   clearTimeout(animTimer);
+  cancelResultCutIns();
   $("resultBanner").classList.remove("show");
+  setResultBannerTextVisible(true); /* 次の結果表示に備えて文字表示を戻す */
   hideCutIn(); /* タップスキップでも自動進行でも結果表示と一緒に消える */
   var trans = pendingTransition;
   pendingTransition = null;
@@ -1403,7 +1728,7 @@ function endAnim(){
     render();
   }
 }
-$("resultBanner").addEventListener("click", endAnim);
+$("resultBanner").addEventListener("click", skipResultCutIn);
 confirmBtn.addEventListener("click", throwPitch);
 
 function show(el){ el.classList.add("show"); }
@@ -1442,7 +1767,8 @@ function renderPitchArea(){
   if(playerBatting()){
     var dis = phase !== "input" ? " disabled" : "";
     area.innerHTML =
-      "<div class='bat-hint'>🏏 モードとマスを選んで振るか、見逃すか選ぼう（CPUの球種は秘密）</div>" +
+      "<div class='bat-hint'>🏏 モードとマスを選んで振るか、見逃すか選ぼう" +
+        (cheatOn ? "（チート表示中）" : "（CPUの球種は秘密）") + "</div>" +
       "<div class='take-row'>" +
       "<button class='mode-btn" + (state.batMode === "normal" ? " selected" : "") + "' data-batmode='normal'" + dis +
         ">🏏 通常モード<small>3マス選択・完全一致のみ</small></button>" +
@@ -1522,6 +1848,9 @@ function render(){
       ? knuckleCandidates(selCell)
       : [landingCell(selCell, selPitch)];
   }
+  var cheat = cheatDisplay();
+  var cheatInfoEl = $("cheatInfo");
+  if(cheatInfoEl) cheatInfoEl.textContent = cheat ? cheat.text : "";
   cellEls.forEach(function(el, idx){
     var c = {x:idx % 5, y:Math.floor(idx / 5)};
     el.className = "cell" + (inZone(c) ? " zone" : "");
@@ -1539,7 +1868,15 @@ function render(){
     if(ghostCells.some(function(g){ return g.x === c.x && g.y === c.y; }) &&
        !(c.x === selCell.x && c.y === selCell.y)){
       el.classList.add("ghost");
-      el.innerHTML = "<span class='ghost-ball'>⚾</span>";
+      el.innerHTML += "<span class='ghost-ball'>⚾</span>";
+    }
+    if(cheat){
+      cheat.marks.forEach(function(m){
+        if(m.x === c.x && m.y === c.y){
+          el.classList.add("cheat");
+          el.innerHTML += "<span class='mark cheat'>" + m.label + "</span>";
+        }
+      });
     }
     if(lastMarks && (phase === "anim" || phase === "over")){
       if(c.x === lastMarks.landing.x && c.y === lastMarks.landing.y){
@@ -1589,9 +1926,15 @@ function render(){
     }).join("");
   }
   syncSoundButtons();
+  syncCheatCheck();
 }
 
 /* ===== ボタン類 ===== */
+$("cheatCheck").addEventListener("change", function(e){
+  cheatOn = !!e.target.checked;
+  try{ localStorage.setItem(CHEAT_KEY, cheatOn ? "on" : "off"); }catch(err){}
+  render(); /* OFFにしたら即座に表示が消える */
+});
 $("soundBtn").addEventListener("click", toggleSound);
 $("startSoundBtn").addEventListener("click", toggleSound);
 $("musicSelectBtn").addEventListener("click", function(){
@@ -1620,7 +1963,7 @@ $("startNewBtn").addEventListener("click", startNewGame);
   syncMusicUi();
   probeSeFiles(); /* 効果音mp3（sound/hit.mp3・sound/strike.mp3）の存在確認 */
   restoreMusic(); /* 保存済みBGMがあれば復元（再生は最初の操作以降） */
-  preloadCutIns(); /* 開始画面の間に全49枚を読み込んで存在を確認する（hit/pitは存在するファイルだけが候補になる） */
+  preloadCutIns(); /* 開始画面の間に全51枚を読み込んで存在を確認する（hit/pitは存在するファイルだけが候補になる） */
   var saved = loadSave();
   /* 背景表示用に保存済み or ダミー新規を表示 */
   state = saved || newGameState(true);
@@ -1635,6 +1978,7 @@ $("startNewBtn").addEventListener("click", startNewGame);
       "／" + saved.outs + "アウト B" + saved.balls + " S" + saved.strikes +
       "（あなたは" + (saved.playerFirst ? "先攻" : "後攻") + "）";
     contBtn.disabled = false;
+    contBtn.className = "btn-primary"; /* 続きからがある場合は新規ゲームと同じ色 */
     contBtn.addEventListener("click", function(){ continueGame(saved); });
   }else{
     contBtn.disabled = true;
