@@ -3,8 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>婚活スペック相互変換＆市場価値診断シミュレーター</title>
-<meta name="description" content="婚活の希望条件の希少度と、あなた自身の市場価値を目安で診断。同等スペックへの相互変換、釣り合い診断つき。">
+<title>婚活市場価値＆相互変換アナライザー</title>
+<meta name="description" content="婚活の希望条件の水準と、あなた自身の市場価値を目安で診断。同等スペックへの相互変換、釣り合い診断つき。">
+<meta property="og:title" content="婚活市場価値＆相互変換アナライザー">
+<meta property="og:description" content="希望条件の水準と自分の市場価値を診断。同等スペックへの相互変換、釣り合い診断つき。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -71,6 +75,7 @@ select:focus{outline:2px solid var(--pink);background:#fff}
 .btn-sub:hover{background:#f1f5f9}
 
 /* result */
+#result-card{scroll-margin-top:88px}
 .result{border:2px solid #f9a8d4;background:linear-gradient(#fff,rgba(253,242,248,.45))}
 .result-head{text-align:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .badge{display:inline-block;padding:3px 12px;background:#fce7f3;color:var(--pink-d);font-weight:700;font-size:.72rem;border-radius:99px;margin-bottom:6px}
@@ -96,7 +101,8 @@ select:focus{outline:2px solid var(--pink);background:#fff}
 .chip-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
 .chip{background:var(--pink-l);border-radius:10px;padding:10px 12px;font-size:.85rem}
 .chip.blue{background:var(--blue-l)}
-.chip.na{opacity:.55}
+.chip.na{opacity:.75;background:#f1f5f9}
+.chip .far{color:#b45309;font-weight:700;font-size:.72rem}
 .chip small{display:block;color:var(--muted);font-size:.7rem;font-weight:700}
 .chip .eq{margin-top:2px}
 .rowlist{list-style:none;margin:0;padding:0}
@@ -123,8 +129,9 @@ select:focus{outline:2px solid var(--pink);background:#fff}
 .btn-line:hover{background:#f1f5f9}
 
 /* mini bar (mobile friendly) */
-.mini-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(15,23,42,.96);color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;transform:translateY(120%);transition:transform .25s}
-.mini-bar.show{transform:none}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mini-bar{visibility:hidden;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(15,23,42,.96);color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;transform:translateY(120%);transition:transform .25s}
+.mini-bar.show{transform:none;visibility:visible}
 .mini-bar .m-rank{font-weight:900;font-size:1.1rem;color:#fcd34d}
 .mini-bar button{background:var(--pink);color:#fff;border:0;border-radius:8px;padding:6px 14px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#0f172a;color:#fff;font-size:.8rem;padding:8px 16px;border-radius:99px;z-index:70}
@@ -151,16 +158,16 @@ select:focus{outline:2px solid var(--pink);background:#fff}
   </section>
 
   <div class="tabs" role="tablist" aria-label="入力モード">
-    <button type="button" class="tab" role="tab" data-tab="desired" aria-selected="true"><span id="tab-desired-text"></span></button>
-    <button type="button" class="tab" role="tab" data-tab="myspec" aria-selected="false"><span id="tab-myspec-text"></span></button>
+    <button type="button" class="tab" role="tab" id="tabbtn-desired" data-tab="desired" aria-selected="true" aria-controls="form-panel" tabindex="0"><span id="tab-desired-text"></span></button>
+    <button type="button" class="tab" role="tab" id="tabbtn-myspec" data-tab="myspec" aria-selected="false" aria-controls="form-panel" tabindex="-1"><span id="tab-myspec-text"></span></button>
   </div>
 
   <div class="note-box"><b>【機能解説】</b> <span id="mode-desc"></span></div>
 
-  <section class="card" aria-labelledby="form-title">
+  <section class="card" id="form-panel" role="tabpanel" aria-labelledby="tabbtn-desired">
     <div class="form-head">
       <h3 id="form-title"></h3>
-      <span class="muted">※すべて<b>任意（未指定OK）</b>です。入力内容はタブごとに保持されます。</span>
+      <span class="muted">※すべて<b>任意</b>です。「未指定」＝こだわらない、として扱います。入力内容はタブごとに保持されます。</span>
     </div>
     <div id="lock-msg" class="lock-msg">先に上の「あなたの性別」を選択すると、入力できるようになります。</div>
     <form id="sim-form" onsubmit="return false">
@@ -171,7 +178,8 @@ select:focus{outline:2px solid var(--pink);background:#fff}
     <button type="button" id="reset-btn" class="btn-sub">このタブの入力をリセット</button>
   </section>
 
-  <section id="result-card" class="card result" aria-live="polite" aria-labelledby="result-title">
+  <section id="result-card" class="card result" aria-labelledby="result-title">
+    <p id="live-summary" class="visually-hidden" aria-live="polite"></p>
     <div class="result-head">
       <span id="result-badge" class="badge">診断結果</span>
       <h3 id="result-title">診断結果</h3>
@@ -185,7 +193,7 @@ select:focus{outline:2px solid var(--pink);background:#fff}
       </div>
       <div class="gauge-box">
         <div class="gauge-top"><span id="gauge-label">全体における位置</span><span id="result-percentile" class="pct">—</span></div>
-        <div class="gauge" id="gauge" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="希少度ゲージ"><i id="percentile-bar"></i></div>
+        <div class="gauge" id="gauge" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="上位パーセント（小さいほど上位）"><i id="percentile-bar"></i></div>
         <div class="gauge-scale"><span>ありふれた層</span><span>上位50%</span><span>幻・最上位</span></div>
         <p class="advice" id="percentile-advice"></p>
         <p class="conf" id="confidence"></p>
@@ -211,7 +219,7 @@ select:focus{outline:2px solid var(--pink);background:#fff}
     <div class="result-foot">
       <p class="disclaimer">
         ※数値は公的統計などを参考にした作者の<b>概算値（目安）</b>で、特定の統計そのものではありません。比較対象は「同性の婚活層全体」を想定しています。
-        結果は娯楽・目安であり、実際の相性や成婚の可否を示すものではありません。
+        結果は娯楽・目安であり、実際の相性や成婚の可否を示すものではありません。「条件つきリンク」には入力内容（年収・資産など）が含まれるため、共有先にご注意ください。
       </p>
       <div class="actions">
         <button type="button" id="copy-btn" class="btn-line" hidden>条件つきリンクをコピー</button>
@@ -221,9 +229,9 @@ select:focus{outline:2px solid var(--pink);background:#fff}
   </section>
 </main>
 
-<div class="mini-bar" id="mini-bar" aria-hidden="true">
-  <div><span class="m-rank" id="mini-rank"></span> <span id="mini-pct"></span></div>
-  <button type="button" id="mini-go" tabindex="-1">結果を見る</button>
+<div class="mini-bar" id="mini-bar">
+  <div><span id="mini-mode"></span> <span class="m-rank" id="mini-rank"></span> <span id="mini-pct"></span></div>
+  <button type="button" id="mini-go">結果を見る</button>
 </div>
 
 <script>
@@ -312,7 +320,7 @@ const SPEC = [
     } },
   { id:'family', group:'life', corr:'life', short:'兄弟順', weight:{ male:.35, female:.35 },
     title:{ des:'兄弟順（長男・長女かどうか）', my:'あなたの兄弟順' },
-    opts: both([ O('長男・長女以外（次男・次女以下）','次男・次女以下',.42), O(null,'長男・長女',1,'my') ]) },
+    opts: both([ O('長男・長女以外（次男・次女以下）','次男・次女以下',.42), O(null,'長男・長女（ひとりっ子含む）',1,'my') ]) },
   { id:'housework', group:'life', corr:'life', short:'家事育児', weight:{ male:.5, female:.4 },
     title:{ des:'共働き・家事育児の姿勢', my:'あなたの家事育児の姿勢' },
     opts:{
@@ -324,17 +332,18 @@ const SPEC = [
 const GROUPS = [ ['basic','基本・身体スペック'], ['econ','経済力・学歴・キャリア'], ['life','生活観・家庭環境'] ];
 const WITHIN = { econ:.5, body:.75, life:.85, age:1, looks:1 }; // グループ内の重なり（小さいほど強く相関）
 const ACROSS = .85;                                            // グループ間の重なり
-const RHO = .35;                                              // 自分モードで仮定する項目間の相関
+const RHO_SAME = .6;                                          // 総合スコアで仮定する同グループ項目間の相関
+const RHO_DIFF = .25;                                         // 総合スコアで仮定する異グループ項目間の相関
 
 const RANKS = [ {max:2,r:'S'}, {max:5,r:'A+'}, {max:15,r:'A'}, {max:35,r:'B+'}, {max:60,r:'B'}, {max:Infinity,r:'C'} ];
 const RANK_TEXT = {
   desired:{
-    'S':'条件を満たす人は100人に1〜2人。出会えたら奇跡級の「幻」レベルの高望みです',
-    'A+':'かなり希少。出会える母数が極めて限られます',
-    'A':'希少な人気層。競争率が高くなりがちです',
-    'B+':'やや希少。行動量しだいで十分出会える範囲です',
-    'B':'標準的な水準。出会いの母数は十分あります',
-    'C':'条件は広め。出会いの母数は非常に大きいです'
+    'S':'条件の水準は最上位クラス。相手側でも選ばれる側の筆頭層への希望です',
+    'A+':'条件の水準はかなり高め。人気層への希望です',
+    'A':'条件の水準は高め。競争率が高くなりがちです',
+    'B+':'条件の水準はやや高め。行動量しだいで十分狙える範囲です',
+    'B':'標準的な水準の条件です',
+    'C':'条件の水準は控えめです'
   },
   myspec:{
     'S':'婚活市場の最上位。「選ばれる側」の筆頭層です',
@@ -346,9 +355,8 @@ const RANK_TEXT = {
   }
 };
 
-const state = { gender:null, tab:'desired', values:{ desired:{}, myspec:{} }, results:{ desired:null, myspec:null } };
+const state = { gender:null, tab:'desired', values:{ desired:{}, myspec:{} }, results:{ desired:null, myspec:null }, pending:null };
 const targetGender = (tab = state.tab) => state.gender ? (tab === 'desired' ? opp(state.gender) : state.gender) : null;
-const applies = (a, g) => !a.genders || a.genders.includes(g);
 
 /* ---- 正規分布 ---- */
 function normInv(p){ // Acklam: Φ(z)=p となる z
@@ -367,7 +375,7 @@ function normCdf(x){ // Abramowitz-Stegun 26.2.17
   const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
   return x>0 ? 1-p : p;
 }
-const clampShare = s => Math.min(Math.max(s, 0.0005), 0.9995);
+const clampShare = s => Math.min(Math.max(s, 1e-7), 1 - 1e-7);
 const topZ = share => -normInv(clampShare(share));   // 上位シェア → 高いほど優秀な z
 const shareFromZ = z => normCdf(-z);                 // z → 上位シェア
 
@@ -393,7 +401,6 @@ function collectItems(tab){
   const tg = targetGender(tab); if(!tg) return [];
   const items = [];
   SPEC.forEach(a => {
-    if(!applies(a, tg)) return;
     const v = state.values[tab][a.id]; if(v === undefined || v === '') return;
     const idx = Number(v), list = a.opts[tg], o = list && list[idx]; if(!o) return;
     if(tab === 'desired' && o.only === 'my') return;
@@ -403,27 +410,37 @@ function collectItems(tab){
   return items;
 }
 
+/* 総合水準: 項目別zの重み付き平均を、項目間相関を仮定した標準偏差で割り戻して上位シェアに戻す。
+   希望・自分どちらのタブも同じ物差しで測るため、釣り合い比較と相互変換が一致する。 */
+function levelShare(items, tg){
+  let sw = 0, sz = 0;
+  items.forEach(i => { i.w = i.attr.weight[tg] ?? .5; i.z = topZ(i.share); sw += i.w; sz += i.w * i.z; });
+  let varSum = 0;
+  items.forEach(a => items.forEach(b => {
+    const rho = a === b ? 1 : (a.corr === b.corr ? RHO_SAME : RHO_DIFF);
+    varSum += a.w * b.w * rho;
+  }));
+  const sd = Math.sqrt(varSum) / sw; // 項目が1つなら sd=1（補正なし）
+  return shareFromZ(sz / sw / sd);
+}
 function evaluate(tab){
   const items = collectItems(tab); if(!items.length) return null;
   const tg = targetGender(tab);
-  let share;
-  if(tab === 'desired'){
-    share = jointShare(items.map(i => ({ p:i.share, corr:i.corr })));
-  } else {
-    let sw = 0, sw2 = 0, sz = 0;
-    items.forEach(i => { const w = i.attr.weight[tg] ?? .5; i.z = topZ(i.share); sw += w; sw2 += w * w; sz += w * i.z; });
-    // 重み付き平均はばらつきが縮むため、項目間の相関RHOを仮定した標準偏差で割り戻す（項目が1つなら補正なし）
-    const sd = Math.sqrt(RHO + (1 - RHO) * sw2 / (sw * sw));
-    share = shareFromZ(sz / sw / sd);
-  }
+  const share = levelShare(items, tg);
+  // 希望モードでは「全条件を同時に満たす人の割合（母数）」を別指標として併記する
+  const poolShare = tab === 'desired' ? jointShare(items.map(i => ({ p:i.share, corr:i.corr }))) : null;
   const pct = Math.min(Math.max(share * 100, 0.01), 99.9);
-  return { tab, tg, items, count:items.length, pct, z:topZ(pct / 100) };
+  const totalW = SPEC.reduce((sum, a) => sum + (a.weight[tg] ?? .5), 0);
+  const coverage = items.reduce((sum, i) => sum + i.w, 0) / totalW;
+  return { tab, tg, items, count:items.length, pct, z:topZ(share),
+           poolPct: poolShare === null ? null : poolShare * 100, coverage,
+           provisional: items.length < 4 };
 }
 function recalc(){ state.results.desired = evaluate('desired'); state.results.myspec = evaluate('myspec'); }
 
 const rankOf = pct => RANKS.find(r => pct <= r.max).r;
-const confOf = n => (n >= 6 ? '高' : n >= 3 ? '中' : '低');
-const totalFields = () => { const tg = targetGender() || 'male'; return SPEC.filter(a => applies(a, tg)).length; };
+const confOf = coverage => (coverage >= .6 ? '高' : coverage >= .35 ? '中' : '低');
+const totalFields = () => SPEC.length;
 
 /* ---- 寄与度（希望モード） ---- */
 function contributions(res){
@@ -443,14 +460,13 @@ function contributions(res){
 
 /* ---- 相互変換: 近い希少度の選択肢を逆引き ---- */
 function nearestOpt(attr, gender, share){
-  if(!applies(attr, gender)) return null;
-  const t = Math.max(share, 0.0005);
+  const t = Math.max(share, 1e-7);
   let best = null, bd = Infinity;
   attr.opts[gender].filter(o => o.only !== 'my').forEach(o => {
     const d = Math.abs(Math.log(o.p / t));
     if(d < bd){ bd = d; best = o; }
   });
-  return best;
+  return best ? { o:best, ratio:Math.max(best.p, t) / Math.min(best.p, t) } : null;
 }
 
 /* ---- 釣り合い診断 ---- */
@@ -463,13 +479,15 @@ function compareResults(){
   else if(dz > .5){ tone = 'warn'; title = 'ややチャレンジ気味'; text = '理想はやや高めです。条件の優先順位をつけると、出会える母数を増やせます。'; }
   else if(dz >= -.5){ tone = 'ok'; title = 'おおむね釣り合っています'; text = 'あなたの市場価値と希望条件のバランスは現実的な範囲です。'; }
   else { tone = 'ok'; title = '余裕あり（もう少し上も狙える）'; text = 'あなたの市場価値に対して、希望条件は控えめです。理想を少し上げても現実的です。'; }
-  return { d, m, dz, tone, title, text, lowConf: Math.min(d.count, m.count) < 3 };
+  return { d, m, dz, tone, title, text, lowConf: d.provisional || m.provisional || Math.min(d.coverage, m.coverage) < .35 };
 }
 
 function fmtPct(x){ if(x <= 0.01) return '0.01%未満'; return (x < 1 ? x.toFixed(2) : x.toFixed(1)) + '%'; }
 const fmtTop = x => '上位 ' + fmtPct(x);
 const toPct = share => Math.min(Math.max(share * 100, 0.01), 99.9);
+const fmtPoolTop = pct => '上位 ' + (pct < 0.01 ? '0.01%未満' : fmtPct(pct));
 function oneIn(pct){
+  if(pct < 0.01) return '約 1 万人に 1 人より少ない割合です';
   if(pct >= 50) return '半数以上の人が該当します';
   const n = 100 / pct;
   return '約 ' + (n >= 100 ? Math.round(n).toLocaleString('ja-JP') : n.toFixed(n < 10 ? 1 : 0)) + ' 人に 1 人の割合です';
@@ -486,17 +504,18 @@ function renderChrome(){
   const g = state.gender, tab = state.tab, tg = targetGender();
   $('gender-female').setAttribute('aria-pressed', String(g === 'female'));
   $('gender-male').setAttribute('aria-pressed', String(g === 'male'));
-  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+  $('form-panel').setAttribute('aria-labelledby', 'tabbtn-' + tab);
   $('tab-desired-text').textContent = g ? `【タブ1】相手への希望を入力（${GL[g]} → ${GL[opp(g)]}）` : '【タブ1】相手への希望を入力';
   $('tab-myspec-text').textContent = '【タブ2】私のスペックを入力（私の市場価値）';
 
   if(!g){
     $('mode-desc').innerHTML = tab === 'desired'
-      ? '相手に求める希望条件を入力すると、条件を満たす人の<b>希少度（上位％）</b>と、<b>同じ希少度になる自分側のスペック</b>を算出します。'
+      ? '相手に求める希望条件を入力すると、条件の<b>水準（上位％相当）</b>と<b>全条件を満たす人の割合（母数）</b>、<b>同じ水準になる自分側のスペック</b>を算出します。'
       : 'あなた自身のスペックを入力すると、<b>市場価値ランク</b>と<b>同格の相手の目安</b>を判定します。';
     $('form-title').textContent = tab === 'desired' ? '相手に求める希望条件を入力' : 'あなたの現実のスペックを入力';
   } else if(tab === 'desired'){
-    $('mode-desc').innerHTML = `${GL[tg]}に求める希望条件を入力すると、条件を満たす人の希少度（上位％）を算出し、<b>「同じ希少度になる${GL[g]}側（あなた側）のスペック」</b>に項目ごとに換算します。`;
+    $('mode-desc').innerHTML = `${GL[tg]}に求める希望条件を入力すると、条件の水準（上位％相当）と全条件を満たす人の割合（母数）を算出し、<b>「同じ水準になる${GL[g]}側（あなた側）のスペック」</b>に項目ごとに換算します。`;
     $('form-title').textContent = `相手（${GL[tg]}）に求める希望条件を入力`;
   } else {
     $('mode-desc').innerHTML = `あなた自身（${GL[g]}）のスペックを入力してください。同性の婚活層の中での<b>「あなたの市場価値ランク」</b>と、<b>「同格の${GL[opp(g)]}の目安」</b>を判定します。`;
@@ -511,7 +530,7 @@ function renderForm(){
   const wrap = $('fields'); wrap.innerHTML = '';
   const tab = state.tab, tg = targetGender() || 'male', mk = modeKey(tab);
   GROUPS.forEach(([gid, gname]) => {
-    const attrs = SPEC.filter(a => a.group === gid && applies(a, tg));
+    const attrs = SPEC.filter(a => a.group === gid);
     if(!attrs.length) return;
     const h = document.createElement('div'); h.className = 'group-title'; h.textContent = gname; wrap.appendChild(h);
     const grid = document.createElement('div'); grid.className = 'field-grid'; wrap.appendChild(grid);
@@ -533,11 +552,12 @@ function renderForm(){
 }
 
 function setEmpty(msg){
+  $('live-summary').textContent = '';
   $('result-rank').textContent = '—';
   $('rank-desc').textContent = '';
   $('result-percentile').textContent = '—';
   $('percentile-bar').style.width = '0%';
-  $('gauge').setAttribute('aria-valuenow', '0');
+  $('gauge').setAttribute('aria-valuenow', '100'); $('gauge').setAttribute('aria-valuetext', '未診断');
   $('percentile-advice').textContent = msg;
   $('confidence').textContent = '';
   $('detail-card').hidden = true;
@@ -548,31 +568,33 @@ function renderResults(){
   const tab = state.tab, res = state.results[tab], tg = targetGender();
   $('result-badge').textContent = tab === 'desired' ? '希望条件の診断結果' : '市場価値の診断結果';
   $('result-title').textContent = tab === 'desired' ? '高望み度アナライズ' : 'あなたの市場価値アナライズ';
-  $('rank-subtext').textContent = tab === 'desired' ? '希望条件の希少度ランク' : '総合市場価値ランク';
-  $('gauge-label').textContent = tab === 'desired' ? '条件を満たす人の割合（希少度）' : '同性の婚活層での位置';
+  $('rank-subtext').textContent = tab === 'desired' ? '希望条件の水準ランク' : '総合市場価値ランク';
+  $('gauge-label').textContent = tab === 'desired' ? '条件水準の位置（項目平均）' : '同性の婚活層での位置';
 
   if(!state.gender){ setEmpty('先に性別を選択してください。'); renderCompare(); updateMini(null); return; }
   if(!res){
-    setEmpty(tab === 'desired' ? '条件を選択すると、希少度と同等スペックが試算されます。' : 'スペックを選択すると、市場価値ランクが試算されます。');
+    setEmpty(tab === 'desired' ? '条件を選択すると、条件水準・母数と同等スペックが試算されます。' : 'スペックを選択すると、市場価値ランクが試算されます。');
     renderCompare(); updateMini(null); return;
   }
 
   const rank = rankOf(res.pct);
-  $('result-rank').textContent = rank + ' ランク';
-  $('rank-desc').textContent = RANK_TEXT[tab][rank];
+  $('result-rank').textContent = rank + ' ランク' + (res.provisional ? '（暫定）' : '');
+  $('rank-desc').textContent = (res.provisional ? '入力が4項目未満のため暫定判定です。' : '') + RANK_TEXT[tab][rank];
+  $('live-summary').textContent = `${tab === 'desired' ? '希望条件' : '市場価値'}は${rank}ランク${res.provisional ? '（暫定）' : ''}、${fmtTop(res.pct)}です。`;
   $('result-percentile').textContent = fmtTop(res.pct);
   const fill = Math.max(2, 100 - res.pct);
   $('percentile-bar').style.width = fill.toFixed(1) + '%';
-  $('gauge').setAttribute('aria-valuenow', String(Math.round(fill)));
+  $('gauge').setAttribute('aria-valuenow', String(Math.round(res.pct)));
+  $('gauge').setAttribute('aria-valuetext', fmtTop(res.pct));
   $('percentile-advice').textContent = tab === 'desired'
-    ? `すべての条件を満たす${GL[tg]}は、${oneIn(res.pct)}`
+    ? `条件の水準は【${fmtTop(res.pct)}】相当です。一方、全条件を同時に満たす${GL[tg]}は${fmtPoolTop(res.poolPct)}で、${oneIn(res.poolPct)}。条件の数が多いほど母数は小さくなります。`
     : `あなたは同性の婚活層の【${fmtTop(res.pct)}】あたりに位置します。`;
-  const conf = confOf(res.count);
-  $('confidence').textContent = `入力 ${res.count} / ${totalFields()} 項目｜精度の目安：${conf}` + (res.count < 3 ? '（入力が少ないほど目安の幅が広がります）' : '');
+  const conf = confOf(res.coverage);
+  $('confidence').textContent = `入力 ${res.count} / ${totalFields()} 項目（重みカバー率 ${Math.round(res.coverage * 100)}%）｜精度の目安：${conf}` + (res.provisional ? '（4項目以上入力すると正式判定になります）' : '');
 
   if(tab === 'desired') renderDesired(res); else renderMy(res);
   renderCompare();
-  updateMini({ rank, pct:res.pct });
+  updateMini({ rank: rank + (res.provisional ? '（暫定）' : ''), pct:res.pct, mode: tab === 'desired' ? '希望条件' : '市場価値' });
 }
 
 function renderDesired(res){
@@ -582,25 +604,24 @@ function renderDesired(res){
   if(!cs.length){ $('detail-card').hidden = true; }
   else {
     $('detail-card').hidden = false;
-    $('detail-title').textContent = multi ? '🔎 高望み度への影響が大きい条件 TOP3' : '🔎 条件を緩めるなら';
+    $('detail-title').textContent = multi ? '🔎 母数への影響が大きい条件 TOP3' : '🔎 条件を緩めるなら';
     $('detail-body').innerHTML = '<ul class="rowlist">' + cs.map(c => {
       const parts = [];
-      if(multi) parts.push(`外すと ${fmtTop(toPct(c.base))} → <b>${fmtTop(toPct(c.without))}</b>`);
-      if(c.relaxed) parts.push(`1段階緩めて「${c.next.o.label}」にすると <b>${fmtTop(toPct(c.relaxed))}</b>`);
+      if(multi) parts.push(`外すと母数は ${fmtPoolTop(c.base * 100)} → <b>${fmtPoolTop(c.without * 100)}</b>`);
+      if(c.relaxed) parts.push(`1段階緩めて「${c.next.o.label}」にすると母数は <b>${fmtPoolTop(c.relaxed * 100)}</b>`);
       return `<li class="rowitem"><div><b>${c.item.attr.short}：${c.item.o.label}</b> <span class="muted">（単独で ${fmtTop(toPct(c.item.share))}）</span></div><div class="r-sub">${parts.join(' ／ ')}</div></li>`;
     }).join('') + '</ul>';
   }
 
   $('equiv-card').hidden = false;
-  $('equiv-title').textContent = `⚖ 【同等価値】同じ希少度になる『${GL[self]}側（あなた側）』のスペック`;
-  let skipped = 0;
+  $('equiv-title').textContent = `⚖ 【同等価値】同じ水準になる『${GL[self]}側（あなた側）』のスペック`;
   const cls = self === 'male' ? 'chip blue' : 'chip';
   $('equiv-list').innerHTML = res.items.map(it => {
     const eq = nearestOpt(it.attr, self, it.share);
-    if(!eq){ skipped++; return `<div class="chip na"><small>${it.attr.short}</small>希望：${it.o.label}<div class="eq">対応する項目なし</div></div>`; }
-    return `<div class="${cls}"><small>${it.attr.short}</small>希望：${it.o.label}（${fmtTop(toPct(it.share))}）<div class="eq">${GL[self]}なら → <b>${eq.label}</b>（${fmtTop(toPct(eq.p))}）</div></div>`;
+    const far = eq.ratio > 3;
+    return `<div class="${far ? 'chip na' : cls}"><small>${it.attr.short}</small>希望：${it.o.label}（${fmtTop(toPct(it.share))}）<div class="eq">${GL[self]}なら → <b>${eq.o.label}</b>（${fmtTop(toPct(eq.o.p))}）${far ? '<span class="far"> ※近い水準の選択肢がありません（最も近いもの）</span>' : ''}</div></div>`;
   }).join('');
-  $('equiv-note').textContent = '※各項目を「同じくらい珍しい水準」に1対1で置き換えた目安です。' + (skipped ? 'バストサイズなど対応する項目がない条件は変換できません。' : '');
+  $('equiv-note').textContent = '※各項目を「同じくらい珍しい水準」に1対1で置き換えた目安です。';
 }
 
 function renderMy(res){
@@ -617,11 +638,12 @@ function renderMy(res){
   $('equiv-title').textContent = `🎯 【ターゲット】あなたと同格（${fmtTop(res.pct)}）の『${GL[opposite]}』の目安`;
   const cls = opposite === 'male' ? 'chip blue' : 'chip';
   const t = res.pct / 100;
-  $('equiv-list').innerHTML = SPEC.filter(a => a.showTarget && applies(a, opposite)).map(a => {
-    const o = nearestOpt(a, opposite, t);
-    return `<div class="${cls}"><small>${a.short}</small><b>${o.label}</b><span class="muted">（${fmtTop(toPct(o.p))}）</span></div>`;
+  $('equiv-list').innerHTML = SPEC.filter(a => a.showTarget).map(a => {
+    const eq = nearestOpt(a, opposite, t);
+    const far = eq.ratio > 3;
+    return `<div class="${far ? 'chip na' : cls}"><small>${a.short}</small><b>${eq.o.label}</b><span class="muted">（${fmtTop(toPct(eq.o.p))}）</span>${far ? '<div class="far">近い水準の選択肢がありません（最も近いもの）</div>' : ''}</div>`;
   }).join('');
-  $('equiv-note').textContent = '※同じ上位％に相当する各項目の水準です。すべてを満たす相手を探す必要はなく、いくつかの項目で近い水準の相手が現実的な層の目安です。';
+  $('equiv-note').textContent = '※主要8項目について、同じ上位％に相当する各項目の水準です。すべてを満たす相手を探す必要はなく、いくつかの項目で近い水準の相手が現実的な層の目安です。';
 }
 
 function renderCompare(){
@@ -637,14 +659,16 @@ function renderCompare(){
   }
   const bar = pct => Math.max(2, 100 - pct).toFixed(0);
   body.innerHTML = `
-    <div class="pos"><div class="pos-top"><span><b>希望する相手の希少度</b></span><span class="muted">${fmtTop(c.d.pct)}</span></div><div class="pos-bar"><i style="width:${bar(c.d.pct)}%"></i></div></div>
+    <div class="pos"><div class="pos-top"><span><b>希望条件の水準</b></span><span class="muted">${fmtTop(c.d.pct)}</span></div><div class="pos-bar"><i style="width:${bar(c.d.pct)}%"></i></div></div>
     <div class="pos"><div class="pos-top"><span><b>あなたの市場価値</b></span><span class="muted">${fmtTop(c.m.pct)}</span></div><div class="pos-bar"><i style="width:${bar(c.m.pct)}%"></i></div></div>
+    <p class="sub-note">※釣り合いは「条件水準」と「市場価値」を同じ物差しで比べています。全条件を同時に満たす相手の割合（母数）は${fmtPoolTop(c.d.poolPct)}で、${oneIn(c.d.poolPct)}。</p>
     <div class="verdict ${c.tone}"><strong>${c.title}</strong><p>${c.text}</p>${c.lowConf ? '<p class="muted">※入力項目が少ないため、判定の幅は大きめです。</p>' : ''}</div>`;
 }
 
 function updateMini(info){
   const bar = $('mini-bar');
   if(!info){ bar.classList.remove('show'); bar.dataset.has = ''; return; }
+  $('mini-mode').textContent = info.mode;
   $('mini-rank').textContent = info.rank + ' ランク';
   $('mini-pct').textContent = fmtTop(info.pct);
   bar.dataset.has = '1';
@@ -654,39 +678,54 @@ function updateMini(info){
 /* ---- URL（条件つきリンク） ---- */
 function syncUrl(){
   try{
-    const p = new URLSearchParams();
-    if(state.gender) p.set('g', state.gender);
+    const p = new URLSearchParams(location.search); // utm等の既存パラメータは保持する
+    if(state.gender) p.set('g', state.gender); else p.delete('g');
     p.set('t', state.tab);
-    [['desired','d'], ['myspec','m']].forEach(([tab, key]) => {
-      const s = Object.entries(state.values[tab]).filter(([,v]) => v !== '').map(([k,v]) => k + '.' + v).join(',');
-      if(s) p.set(key, s);
-    });
-    history.replaceState(null, '', '?' + p.toString());
+    if(state.gender || !state.pending){
+      [['desired','d'], ['myspec','m']].forEach(([tab, key]) => {
+        const str = Object.entries(state.values[tab]).filter(([,v]) => v !== '').map(([k,v]) => k + '.' + v).join(',');
+        if(str) p.set(key, str); else p.delete(key);
+      });
+    } // 性別未選択で条件つきリンクを開いた直後は、元の条件パラメータを消さない
+    history.replaceState(null, '', '?' + p.toString() + location.hash);
   }catch(e){}
+}
+function applyPairs(tab, raw){
+  const tg = targetGender(tab); if(!tg || !raw) return;
+  raw.split(',').forEach(pair => {
+    const parts = pair.split('.');
+    if(parts.length !== 2 || !/^\d+$/.test(parts[1])) return; // 1e0 / 1.5 / +1 等は受け付けない
+    const a = SPEC.find(x => x.id === parts[0]); if(!a) return;
+    const o = a.opts[tg][Number(parts[1])]; if(!o) return;
+    if(tab === 'desired' && o.only === 'my') return;
+    state.values[tab][a.id] = String(Number(parts[1]));
+  });
 }
 function parseUrl(){
   try{
     const q = new URLSearchParams(location.search);
     const g = q.get('g'); if(g === 'male' || g === 'female') state.gender = g;
     if(q.get('t') === 'myspec') state.tab = 'myspec';
-    if(!state.gender) return;
-    [['desired','d'], ['myspec','m']].forEach(([tab, key]) => {
-      const tg = targetGender(tab);
-      (q.get(key) || '').split(',').forEach(pair => {
-        const [id, v] = pair.split('.');
-        const a = SPEC.find(x => x.id === id); if(!a || !applies(a, tg)) return;
-        const o = a.opts[tg][Number(v)]; if(!o) return;
-        if(tab === 'desired' && o.only === 'my') return;
-        state.values[tab][id] = String(Number(v));
-      });
-    });
+    if(!state.gender){
+      if(q.get('d') || q.get('m')) state.pending = { desired:q.get('d'), myspec:q.get('m') };
+      return;
+    }
+    applyPairs('desired', q.get('d'));
+    applyPairs('myspec', q.get('m'));
   }catch(e){}
 }
 
 /* ---- 操作 ---- */
 function setGender(g){
   if(state.gender === g) return;
+  const hasInput = Object.values(state.values).some(v => Object.keys(v).length);
+  if(state.gender && hasInput && !window.confirm('性別を切り替えると、入力内容がリセットされます。よろしいですか？')) return;
   state.gender = g; state.values = { desired:{}, myspec:{} };
+  if(state.pending){ // 性別なしの条件つきリンクで開いた場合、ここで条件を復元する
+    applyPairs('desired', state.pending.desired);
+    applyPairs('myspec', state.pending.myspec);
+    state.pending = null;
+  }
   renderAll();
 }
 function setTab(t){ state.tab = t; renderAll(); }
@@ -694,16 +733,22 @@ function renderAll(){ renderChrome(); renderForm(); update(); }
 function update(){ recalc(); renderResults(); syncUrl(); }
 
 function toast(msg){
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.querySelectorAll('.toast').forEach(el => el.remove());
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), 1800);
 }
 function shareX(){
   const res = state.results[state.tab];
   if(!res){ toast('先に条件を入力してください'); return; }
-  const mode = state.tab === 'desired' ? '希望条件診断' : '市場価値診断';
-  const text = `【婚活市場価値＆相互変換アナライザー】\n診断モード: ${mode}\n判定ランク: ${rankOf(res.pct)}ランク (${fmtTop(res.pct)})\n\nあなたの婚活市場価値・希望条件のバランスをチェックしよう！\n#婚活シミュレーター #婚活市場価値 #婚活`;
-  let url = 'https://x.com/intent/post?text=' + encodeURIComponent(text);
-  if(/^https?:$/.test(location.protocol)) url += '&url=' + encodeURIComponent(location.origin + location.pathname);
+  const label = state.tab === 'desired' ? '私の希望条件の水準' : '私の市場価値';
+  // ページURLを投稿文の中に直接入れる（条件そのものは含めず、性別とタブだけ引き継ぐ）
+  let pageUrl = '';
+  if(/^https?:$/.test(location.protocol)){
+    const q = new URLSearchParams({ g:state.gender, t:state.tab });
+    pageUrl = location.origin + location.pathname + '?' + q.toString();
+  }
+  const text = `【婚活市場価値＆相互変換アナライザー】\n${label}: ${rankOf(res.pct)}ランク${res.provisional ? '（暫定）' : ''} (${fmtTop(res.pct)}相当)\n\nあなたの婚活市場価値・希望条件のバランスをチェックしよう！${pageUrl ? '\n' + pageUrl : ''}\n#婚活シミュレーター #婚活市場価値 #婚活`;
+  const url = 'https://x.com/intent/post?text=' + encodeURIComponent(text);
   window.open(url, '_blank', 'noopener');
 }
 function copyLink(){
@@ -717,13 +762,29 @@ function init(){
   parseUrl();
   $('gender-female').addEventListener('click', () => setGender('female'));
   $('gender-male').addEventListener('click', () => setGender('male'));
-  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  const tabBtns = [...document.querySelectorAll('.tab')];
+  tabBtns.forEach((b, i) => {
+    b.addEventListener('click', () => setTab(b.dataset.tab));
+    b.addEventListener('keydown', e => {
+      let j = null;
+      if(e.key === 'ArrowRight') j = (i + 1) % tabBtns.length;
+      else if(e.key === 'ArrowLeft') j = (i + tabBtns.length - 1) % tabBtns.length;
+      else if(e.key === 'Home') j = 0;
+      else if(e.key === 'End') j = tabBtns.length - 1;
+      if(j === null) return;
+      e.preventDefault(); setTab(tabBtns[j].dataset.tab); tabBtns[j].focus();
+    });
+  });
   $('fields').addEventListener('change', e => {
     const s = e.target.closest('select'); if(!s) return;
     state.values[state.tab][s.dataset.attr] = s.value;
     update();
   });
-  $('reset-btn').addEventListener('click', () => { state.values[state.tab] = {}; renderForm(); update(); });
+  $('reset-btn').addEventListener('click', () => {
+    if(!Object.keys(state.values[state.tab]).length) return;
+    if(!window.confirm('このタブの入力をリセットします。よろしいですか？')) return;
+    state.values[state.tab] = {}; renderForm(); update();
+  });
   $('share-btn').addEventListener('click', shareX);
   $('copy-btn').addEventListener('click', copyLink);
   $('mini-go').addEventListener('click', () => $('result-card').scrollIntoView({ behavior:'smooth', block:'start' }));
