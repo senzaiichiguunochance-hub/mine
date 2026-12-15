@@ -125,12 +125,11 @@
     filter:drop-shadow(0 10px 18px rgba(68,64,60,.45));
   }
   .cutin-img.show{display:block}
-  /* ホームラン／三振の文字画像をチームカットインの中央に重ねる。
-     カットインを隠さないよう小さめにし、カットインの0.5秒後に
-     専用エフェクト（word-pop）で出す */
+  /* ホームラン／三振／打球アウトの文字画像をチームカットインの中央に
+     縮小なしで重ね、カットインと同時に専用エフェクト（word-pop）で出す */
   .cutin-layer.hr-overlay .cutin-img.overlay-text{
     position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;z-index:1;
-    width:min(70vw,600px);height:22dvh;
+    width:min(94vw,960px);height:82dvh;
   }
   /* 文字画像専用エフェクト: 小さく傾いて出て、ぽんと跳ねて収まる */
   .cutin-img.word-pop{transform-origin:center;
@@ -242,9 +241,9 @@
   </div>
   <div class="zone-caption"><span class="b">■ 外周＝ボールゾーン</span><span class="z">■ 中央3×3＝ストライクゾーン</span></div>
 
-  <div id="pitchArea"></div>
-
   <button class="btn-primary" id="confirmBtn">スタート</button>
+
+  <div id="pitchArea"></div>
 
   <table class="scoreboard" id="scoreboard" aria-label="スコアボード"></table>
 
@@ -300,7 +299,7 @@
       <p>9回裏に後攻が勝ち越すとサヨナラで即終了します（本塁打以外は勝ち越しに必要な得点まで加算）。9回表終了時点で後攻がリードしていれば裏はありません。</p>
       <p>CPUは強さのないランダムです（投球の狙いは中央3×3内、球種は7種から均等）。打撃では選球眼があり、ボール球は75%、ストライクは15%の確率で見逃します。CPUも打席ごとに通常／強打をランダムに選び（打席の間は同じモードで、選ぶマスは1球ごとに中央3×3内からランダムに選び直します）、通常は3マス、強打は1マスを狙います。試合は1球ごとに自動保存され、次回起動時に続きから再開できます。</p>
       <p><b>音</b>：音のON/OFFは起動画面でもゲーム中でも切り替えられ、前回の状態が保存されて次回もそのまま復元されます。起動画面で好きな音楽ファイルを選ぶと、音ONのときにBGMとしてループ再生されます（最初のタップ以降に再生開始）。選んだ音楽はブラウザ内に保存され、次回起動時も復元されます。音楽を選んでいなければ効果音だけが鳴ります。</p>
-      <p><b>チートモード</b>：ONの間、CPUの手（投げる位置と球種／狙っているマスとモード）が盤面と文字で表示されます。初期値はOFFで、ONにすると次回起動時もONのままです。ホームランと3アウト目の三振では短く振動します（対応端末のみ）。commonフォルダに <b>out.png</b>（打球アウト時）、<b>strikeout.png</b>（三振時）、<b>homerun.png</b>（ホームラン時）を置くと、文字のカットインが表示されます。</p>
+      <p><b>チートモード</b>：ONの間、CPUの手（投げる位置と球種／狙っているマスとモード）が盤面と文字で表示されます。初期値はOFFで、ONにすると次回起動時もONのままです。ホームランでは短く振動します（対応端末のみ）。commonフォルダに <b>out.png</b>（打球アウト時）、<b>strikeout.png</b>（三振時）、<b>homerun.png</b>（ホームラン時）を置くと、文字のカットインが表示されます。</p>
     </div>
   </details>
 </div>
@@ -736,7 +735,7 @@ function syncCheatCheck(){
   var chk = $("cheatCheck");
   if(chk) chk.checked = cheatOn;
 }
-/* ホームラン／3アウト目の三振で短く振動（Vibration.htmlの「短くブッ」=200ms）。
+/* ホームランで短く振動（Vibration.htmlの「短くブッ」=200ms）。
    音ON/OFFとは連動しない。非対応環境では何もしない */
 function vibrateShort(){
   try{ if(navigator && navigator.vibrate) navigator.vibrate(200); }catch(e){}
@@ -1123,13 +1122,15 @@ function playResultSound(kind, playerIsBatter){
    common/gameset.png             : 試合終了時（結果モーダルの前）
    common/game01.png〜game09.png  : 各回の表裏開始時（omote.png/ura.png と2枚並び）
    common/omote.png / ura.png     : 表 / 裏
-   common/out.png                 : 打球アウト時のみ（表示中は結果バナーの文字を出さない）
-   common/strikeout.png           : 三振時（チームpitカットインの0.5秒後に小さめに重ね表示。
-                                    表示中は結果バナーの文字を出さない）
-   common/homerun.png             : ホームラン時（チームhitカットインの0.5秒後に小さめに重ね表示。
-                                    表示中は結果バナーの文字を出さない）
+   common/out.png                 : 打球アウト時（守備側チームoutカットインと同時に
+                                    中央・縮小なしで重ね表示。表示中は結果文字なし）
+   common/strikeout.png           : 三振時（チームpitカットインと同時に中央・縮小なしで
+                                    重ね表示。表示中は結果バナーの文字を出さない）
+   common/homerun.png             : ホームラン時（チームhitカットインと同時に中央・縮小なしで
+                                    重ね表示。表示中は結果バナーの文字を出さない）
    team1/（先攻）team2/（後攻）   : hit001.png〜hit009.png（攻撃側のヒット）
                                     pit001.png〜pit009.png（守備側の三振）
+                                    out001.png〜out009.png（守備側の打球アウト）
                                     起動時プリロードで存在を確認し、置いてある
                                     画像の中からだけ一様ランダムに選ぶ
    画像はこのHTMLと同じ階層の各フォルダに置く前提。無ければ即スキップして通常進行。 */
@@ -1139,6 +1140,7 @@ var CUTIN_ANIMS = ["slide-from-left","slide-from-right","slide-from-top","slide-
 function cutInPrefixFor(kind){
   if(kind === "hit" || kind === "double" || kind === "triple" || kind === "hr") return "hit";
   if(kind === "strikeout") return "pit";
+  if(kind === "out") return "out";
   return null;
 }
 function commonCutInSrc(name){ return "common/" + name + ".png"; }
@@ -1187,11 +1189,11 @@ function allCutInSrcs(){
   for(var i=1;i<=9;i++) srcs.push(commonCutInSrc("game" + ("0" + i).slice(-2)));
   srcs.push(commonCutInSrc("omote"), commonCutInSrc("ura"));
   ["team1","team2"].forEach(function(folder){
-    ["hit","pit"].forEach(function(prefix){
+    ["hit","pit","out"].forEach(function(prefix){
       srcs = srcs.concat(teamCutInSrcs(folder, prefix));
     });
   });
-  return srcs; /* common16枚 + team1/2各18枚 = 52枚 */
+  return srcs; /* common16枚 + team1/2各27枚 = 70枚 */
 }
 /* CUTIN LOGIC END */
 
@@ -1224,7 +1226,7 @@ function preloadCutIns(){
 function displayCutInImages(srcs, anim, overlay){
   var layer = $("cutInLayer");
   var imgs = [$("cutInImg"), $("cutInImg2")];
-  /* overlay: 2枚目（ホームラン文字画像）を1枚目の上部に重ねる。
+  /* overlay: 2枚目（文字画像）を1枚目の中央に重ねる。
      それ以外の2枚は回表示の並び（pair） */
   layer.className = "cutin-layer" +
     (overlay && srcs.length > 1 ? " hr-overlay" : (srcs.length > 1 ? " pair" : ""));
@@ -1319,15 +1321,13 @@ document.addEventListener("click", function(){
 });
 /* 結果カットインの連続表示（結果バナーと同時に出て、一緒に消える）
    ステップを順に表示する:
-     ホームラン : チームhitカットインを先に表示し、0.5秒後に
-                  common/homerun.png を小さめ・専用エフェクトで上部に重ねる
+     ホームラン : チームhitカットインと common/homerun.png を同時表示
+                  （文字画像は中央・縮小なし・専用エフェクト）
      ヒット系   : チームhitカットイン
-     三振       : チームpitカットインを先に表示し、0.5秒後に
-                  common/strikeout.png を小さめ・専用エフェクトで上部に重ねる
-     打球アウト : common/out.png（単独表示。専用エフェクトのみ揃える）
+     三振       : チームpitカットインと common/strikeout.png を同時表示
+     打球アウト : 守備側チームoutカットインと common/out.png を同時表示
    homerun.png / out.png / strikeout.png が表示される間は結果バナーの文字を出さない
-   （ホームラン／三振は文字画像が出るまでの最初の0.5秒も文字を出さず、
-   カットインだけを見せる。文字画像が無ければカットイン＋文字）
+   （文字画像が無ければカットイン＋文字、チーム画像が無ければ文字画像のみ）
    （画像が無ければ従来通り文字を出す。結果バナーはカットインより上に
    重なるので、ヒット時はカットインの上に文字が見える）。
    画像の読み込み完了は待たず即座に表示を開始し、読めた時点で見せる。
@@ -1336,10 +1336,9 @@ document.addEventListener("click", function(){
    3アウト目でも順序は壊れない。 */
 var resultCutInQueue = [];   /* [{type:"team",folder,prefix,duration} | {type:"common",src,duration}
                                  | {type:"overlay",folder,prefix,src,duration}
-                                   （ホームラン／三振: チームカットインの0.5秒後に
-                                     文字画像を重ね表示。durationは文字画像が
-                                     出てからの表示時間）] */
-var WORD_IMAGE_DELAY = 500; /* カットイン表示から文字画像を出すまでの遅延(ms) */
+                                   （ホームラン／三振／打球アウト: チームカットインと
+                                     文字画像を同時表示。durationは表示時間）] */
+var WORD_IMAGE_DELAY = 0; /* カットイン表示から文字画像を出すまでの遅延(ms)。0=遅延なし */
 /* 結果バナーの文字（メイン＋サブ）の表示切替。タップ案内は残す */
 function setResultBannerTextVisible(visible){
   var v = visible ? "" : "hidden";
@@ -1347,7 +1346,7 @@ function setResultBannerTextVisible(visible){
   $("resultSub").style.visibility = v;
 }
 var resultCutInTimer = null;
-var resultCutInDelayTimer = null; /* 文字画像を0.5秒遅らせるタイマー */
+var resultCutInDelayTimer = null; /* 文字画像の表示遅延タイマー（現在は遅延0秒） */
 var resultCutInCapTimer = null; /* 1枚も表示されないまま待ち続けないための上限 */
 var resultAnimStartedAt = 0;
 var resultCutInShownAny = false; /* 実際に表示された画像があるか */
@@ -1387,15 +1386,28 @@ function skipResultCutIn(){
    読み込めたものを見せる（エラーなら次の候補へ）。全部エラーなら空。
    以前は候補全部の読み込み完了を待っていたため、実環境でプリロードが
    間に合わないとホームランのカットインも homerun.png も出なかった。 */
+var lastTeamCutInSrc = {}; /* フォルダ/種別 -> 前回出したカットイン画像。連続を避ける */
 function teamCutInCandidates(folder, prefix){
   var srcs = teamCutInSrcs(folder, prefix);
+  var key = folder + "/" + prefix;
+  var last = lastTeamCutInSrc[key];
   var ok = srcs.filter(function(s){ return cutInImageEntry(s).state === "ok"; });
-  if(ok.length > 0) return [pickExistingCutInSrc(ok, Math.random)];
+  if(ok.length > 0){
+    /* 前回と同じ画像は、他に候補がある場合は除く（1枚だけならそのまま） */
+    var pool = ok.length > 1 ? ok.filter(function(s){ return s !== last; }) : ok;
+    var picked = pickExistingCutInSrc(pool, Math.random);
+    lastTeamCutInSrc[key] = picked;
+    return [picked];
+  }
   var loading = srcs.filter(function(s){ return cutInImageEntry(s).state === "loading"; });
   for(var i = loading.length - 1; i > 0; i--){
     var k = Math.floor(Math.random() * (i + 1));
     var tmp = loading[i]; loading[i] = loading[k]; loading[k] = tmp;
   }
+  if(loading.length > 1 && loading[0] === last){
+    var t = loading[0]; loading[0] = loading[1]; loading[1] = t;
+  }
+  if(loading.length > 0) lastTeamCutInSrc[key] = loading[0];
   return loading;
 }
 function advanceResultCutIn(){
@@ -1437,7 +1449,7 @@ function advanceResultCutIn(){
       slots.push({kind:(step.type === "overlay" ? "overlaytext" : "common"),
                   candidates:[step.src], attempt:0, src:step.src,
                   loaded:false, failed:false,
-                  /* overlayの文字画像はカットインの0.5秒後に出すので最初は伏せる。
+                  /* overlayの文字画像は遅延設定（現在0秒）まで伏せる。
                      カットインが無い場合は遅延なしで出す */
                   revealed:(step.type !== "overlay" || slots.length === 0)});
   }
@@ -1476,9 +1488,8 @@ function advanceResultCutIn(){
       if(slot.img.className !== cls) slot.img.className = cls;
     });
   }
-  /* homerun.png / strikeout.png がある場合は、文字画像が出るまでの
-     最初の0.5秒も含めて結果文字を出さない（カットインだけ見せる）。
-     読めなければ結果文字を戻す。out.png は表示されてから隠す */
+  /* homerun.png / strikeout.png / out.png がある場合は結果文字を出さない。
+     読めなければ結果文字を戻す */
   function updateText(){
     var hideText = slots.some(function(slot){
       if(slot.failed) return false;
@@ -1495,7 +1506,7 @@ function advanceResultCutIn(){
       if(token === cutInToken) advanceResultCutIn();
     }, step.duration || 1300);
   }
-  var wordRevealPending = false; /* 0.5秒経過済みだがカットイン未表示 */
+  var wordRevealPending = false; /* 遅延経過済みだがカットイン未表示 */
   function revealWord(){
     var word = wordSlot();
     if(!word || word.revealed || word.failed) return;
@@ -1517,7 +1528,7 @@ function advanceResultCutIn(){
     applyClasses();
     updateText();
     if(slot.kind === "overlaytext" && !slot.revealed){
-      /* 文字画像は読み込めても0.5秒後まで伏せる。表示時間は revealWord で数える */
+      /* 文字画像は読み込めても遅延（現在0秒）まで伏せる。表示時間は revealWord で数える */
       return;
     }
     if(slot.kind === "team" && wordRevealPending){
@@ -1562,7 +1573,7 @@ function advanceResultCutIn(){
     if(token === cutInToken) advanceResultCutIn();
   }, 8000);
   slots.forEach(setSlotSrc);
-  /* 文字画像はカットインの0.5秒後に出す。カットインがまだ表示されて
+  /* 文字画像は遅延（現在0秒）後に出す。カットインがまだ表示されて
      いなければ、その表示を待ってから出す（読み込み待ちゲートではない） */
   var word = wordSlot();
   if(word && !word.revealed && !word.failed){
@@ -1652,12 +1663,12 @@ function throwPitch(){
   lc.classList.remove("pop"); void lc.offsetWidth; lc.classList.add("pop");
   playResultSound(info.kind, info.batting === "you");
 
-  /* 振動: ホームランと3アウト目の三振で短くブッ（音ON/OFFとは独立） */
-  if(info.kind === "hr" || (info.kind === "strikeout" && outsBefore >= 2))
+  /* 振動: ホームランだけ短くブッ（音ON/OFFとは独立） */
+  if(info.kind === "hr")
     vibrateShort();
 
-  /* カットイン列。ホームランはhitカットインの0.5秒後に homerun.png、
-     三振はpitカットインの0.5秒後に strikeout.png を重ね表示、打球アウトは out.png。
+  /* カットイン列。ホームランはhitカットイン＋homerun.png、三振はpitカットイン＋
+     strikeout.png、打球アウトは守備側outカットイン＋out.png を同時表示。
      置いてある画像の中からだけ選び、無いステップは即スキップ */
   var steps = [];
   if(info.kind === "hr"){
@@ -1668,14 +1679,16 @@ function throwPitch(){
     steps.push({type:"overlay", prefix:"pit", duration:1400,
       folder: pitCutInFolder(info.batting, state.playerFirst),
       src: commonCutInSrc("strikeout")});
+  }else if(info.kind === "out"){
+    steps.push({type:"overlay", prefix:"out", duration:1400,
+      folder: pitCutInFolder(info.batting, state.playerFirst),
+      src: commonCutInSrc("out")});
   }else{
     var cutInPrefix = cutInPrefixFor(info.kind);
     if(cutInPrefix){
       steps.push({type:"team", prefix:cutInPrefix, duration:1400,
         folder: hitCutInFolder(info.batting, state.playerFirst)});
     }
-    if(info.kind === "out")
-      steps.push({type:"common", src:commonCutInSrc("out"), duration:1300});
   }
   /* homerun.png / strikeout.png / out.png が表示確定（読み込み済み）の場合は
      文字を先に隠す。読み込み中の場合は文字を出したまま待ち、表示ステップ側で
