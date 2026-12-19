@@ -104,6 +104,10 @@
     background:rgba(255,251,235,.45);border-radius:16px;z-index:7;cursor:pointer;text-align:center;padding:10px;
   }
   .result-banner.show{display:flex}
+  /* 文字画像表示中は結果文字だけでなくバナーの背景（半透明の箱）も
+     タップ案内も出さない（タップ判定の範囲はそのまま） */
+  .result-banner.text-hidden{background:transparent}
+  .result-banner.text-hidden .result-skip{visibility:hidden}
   .result-main{font-size:34px;font-weight:900;color:var(--primary-dark);line-height:1.15;
     text-shadow:0 2px 0 #fff,0 -2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff,0 4px 10px rgba(255,255,255,.9);animation:pop .4s ease}
   .result-main.good{color:var(--good)}
@@ -125,8 +129,16 @@
     filter:drop-shadow(0 10px 18px rgba(68,64,60,.45));
   }
   .cutin-img.show{display:block}
+  /* ホームラン動画（common/homerun.mp4）: カットインと同じ大きさ感で中央表示 */
+  .cutin-video{
+    width:min(94vw,960px);height:82dvh;object-fit:contain;object-position:center;
+    display:none;
+    filter:drop-shadow(0 10px 18px rgba(68,64,60,.45));
+  }
+  .cutin-video.show{display:block}
   /* ホームラン／三振／打球アウトの文字画像をチームカットインの中央に
-     縮小なしで重ね、カットインと同時に専用エフェクト（word-pop）で出す */
+     縮小なしで重ね、カットインと同時に専用エフェクト（word-pop）で出す。
+     プレイボールの文字画像を動画に重ねるときも同じ配置を使う */
   .cutin-layer.hr-overlay .cutin-img.overlay-text{
     position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;z-index:1;
     width:min(94vw,960px);height:82dvh;
@@ -299,13 +311,13 @@
       <p>9回裏に後攻が勝ち越すとサヨナラで即終了します（本塁打以外は勝ち越しに必要な得点まで加算）。9回表終了時点で後攻がリードしていれば裏はありません。</p>
       <p>CPUは強さのないランダムです（投球の狙いは中央3×3内、球種は7種から均等）。打撃では選球眼があり、ボール球は75%、ストライクは15%の確率で見逃します。CPUも打席ごとに通常／強打をランダムに選び（打席の間は同じモードで、選ぶマスは1球ごとに中央3×3内からランダムに選び直します）、通常は3マス、強打は1マスを狙います。試合は1球ごとに自動保存され、次回起動時に続きから再開できます。</p>
       <p><b>音</b>：音のON/OFFは起動画面でもゲーム中でも切り替えられ、前回の状態が保存されて次回もそのまま復元されます。起動画面で好きな音楽ファイルを選ぶと、音ONのときにBGMとしてループ再生されます（最初のタップ以降に再生開始）。選んだ音楽はブラウザ内に保存され、次回起動時も復元されます。音楽を選んでいなければ効果音だけが鳴ります。</p>
-      <p><b>チートモード</b>：ONの間、CPUの手（投げる位置と球種／狙っているマスとモード）が盤面と文字で表示されます。初期値はOFFで、ONにすると次回起動時もONのままです。ホームランでは短く振動します（対応端末のみ）。commonフォルダに <b>out.png</b>（打球アウト時）、<b>strikeout.png</b>（三振時）、<b>homerun.png</b>（ホームラン時）を置くと、文字のカットインが表示されます。</p>
+      <p><b>チートモード</b>：ONの間、CPUの手（投げる位置と球種／狙っているマスとモード）が盤面と文字で表示されます。初期値はOFFで、ONにすると次回起動時もONのままです。ホームランでは短く振動します（対応端末のみ）。commonフォルダに <b>out.png</b>（打球アウト時）、<b>strikeout.png</b>（三振時）、<b>homerun.png</b>（ホームラン時）を置くと、文字のカットインが表示されます。<b>homerun.mp4</b> を置くと、ホームラン時に動画が再生されます。<b>pkayball.mp4</b> を置くと、試合開始時に動画が再生されます。</p>
     </div>
   </details>
 </div>
 
 <!-- カットイン画像（結果表示と同時に出て、一緒に消える） -->
-<div class="cutin-layer" id="cutInLayer" aria-hidden="true"><img id="cutInImg" class="cutin-img" alt=""><img id="cutInImg2" class="cutin-img" alt=""></div>
+<div class="cutin-layer" id="cutInLayer" aria-hidden="true"><video id="cutInVideo" class="cutin-video" playsinline preload="metadata"></video><img id="cutInImg" class="cutin-img" alt=""><img id="cutInImg2" class="cutin-img" alt=""></div>
 
 <!-- 起動時モーダル -->
 <div class="overlay" id="startOverlay">
@@ -804,9 +816,13 @@ function startNewGame(){
   hide($("startOverlay")); hide($("confirmOverlay")); hide($("endOverlay"));
   $("resultBanner").classList.remove("show");
   render();
-  /* プレイボール → 1回の表 の順にカットイン（画像が無ければ即スキップ） */
+  /* プレイボール → 1回の表 の順にカットイン（無ければ即スキップ） */
   runCutInQueue([
-    {srcs:[commonCutInSrc("playball")], duration:1300},
+    /* ホームランと同じ方式: 動画 pkayball.mp4（無ければ playball.mp4）を
+       背景に最後まで再生し、文字画像 playball.png を1.5秒重ねる。
+       動画が無ければ文字画像のみ、文字画像が無ければ動画のみ */
+    {videoSrcs:PLAYBALL_VIDEO_SRCS, wordSrc:commonCutInSrc("playball"),
+     duration:1500},
     {srcs:inningCutInSrcs(1, "top"), duration:1300}
   ], function(){ phase = "input"; render(); });
 }
@@ -1118,7 +1134,12 @@ function playResultSound(kind, playerIsBatter){
 }
 
 /* ===== カットイン =====
-   common/playball.png            : 新規ゲーム開始時
+   common/playball.png            : 新規ゲーム開始時（文字画像。動画と同時表示し
+                                    1.5秒重ねる）
+   common/pkayball.mp4            : プレイボール動画。あれば背景として最後まで再生し、
+                                    playball.png を1.5秒重ねる。無ければ
+                                    common/playball.mp4 も試す。どちらも無ければ
+                                    文字画像のみ従来表示
    common/gameset.png             : 試合終了時（結果モーダルの前）
    common/game01.png〜game09.png  : 各回の表裏開始時（omote.png/ura.png と2枚並び）
    common/omote.png / ura.png     : 表 / 裏
@@ -1128,6 +1149,9 @@ function playResultSound(kind, playerIsBatter){
                                     重ね表示。表示中は結果バナーの文字を出さない）
    common/homerun.png             : ホームラン時（チームhitカットインと同時に中央・縮小なしで
                                     重ね表示。表示中は結果バナーの文字を出さない）
+   common/homerun.mp4             : ホームラン動画。あればチームhitカットインの代わりに
+                                    背景として最後まで再生し、homerun.png を
+                                    1.5秒重ねる。無ければチームカットイン表示
    team1/（先攻）team2/（後攻）   : hit001.png〜hit009.png（攻撃側のヒット）
                                     pit001.png〜pit009.png（守備側の三振）
                                     out001.png〜out009.png（守備側の打球アウト）
@@ -1202,6 +1226,8 @@ var cutInToken = 0;  /* スキップ後に遅れて読み込まれた画像を�
 var cutInQueue = []; /* 場面カットインのキュー [{srcs:[...], duration:ms}] */
 var sceneCallback = null;
 var sceneTimer = null;
+var sceneWordTimer = null;  /* プレイボール文字画像（1.5秒）を消すタイマー */
+var sceneVideoTimer = null; /* プレイボール動画の開始待ち／終了保険タイマー */
 var sceneArmAt = 0;  /* 開始したクリック自体で即スキップしないための猶予 */
 function cutInImageEntry(src){
   var entry = cutInCache[src];
@@ -1223,7 +1249,57 @@ function cutInImageEntry(src){
 function preloadCutIns(){
   allCutInSrcs().forEach(function(src){ cutInImageEntry(src); });
 }
+/* カットイン動画。ホームラン（common/homerun.mp4）はチームhitカットインの
+   代わりに背景として再生し、文字画像 homerun.png を1.5秒重ねる。
+   プレイボール（common/pkayball.mp4、無ければ common/playball.mp4）も
+   同じ方式で playball.png を1.5秒重ねる。
+   無い／読めない場合は従来表示（ホームラン: チームhitカットイン＋文字画像、
+   プレイボール: 文字画像のみ）に戻る */
+var HOMERUN_VIDEO_SRC = "common/homerun.mp4";
+var PLAYBALL_VIDEO_SRCS = ["common/pkayball.mp4", "common/playball.mp4"];
+var homerunVideoState = "unknown"; /* unknown | ok | err */
+var cutInVideoStates = {}; /* src -> unknown | ok | err */
+function setCutInVideoState(src, state){
+  cutInVideoStates[src] = state;
+  if(src === HOMERUN_VIDEO_SRC) homerunVideoState = state;
+}
+function cutInVideoEl(){ return $("cutInVideo"); }
+function stopCutInVideo(){
+  var v = cutInVideoEl();
+  if(!v) return;
+  v.onplaying = null;
+  v.onended = null;
+  v.onerror = null;
+  v.onloadeddata = null;
+  try{ v.pause(); }catch(e){}
+  v.className = "cutin-video";
+}
+/* 起動時にメタデータだけ読んで存在を確認する（無ければ err として覚え、
+   最初から従来表示にする）。再生用要素とは別の要素で確認する */
+function probeCutInVideo(src){
+  if(cutInVideoStates[src]) return;
+  setCutInVideoState(src, "unknown");
+  var v = document.createElement("video");
+  var settled = false;
+  v.preload = "metadata";
+  v.addEventListener("loadedmetadata", function(){
+    if(settled) return;
+    settled = true;
+    setCutInVideoState(src, "ok");
+  });
+  v.addEventListener("error", function(){
+    if(settled) return;
+    settled = true;
+    setCutInVideoState(src, "err");
+  }, true);
+  v.src = src;
+}
+function probeHomerunVideo(){ probeCutInVideo(HOMERUN_VIDEO_SRC); }
+function probePlayballVideos(){
+  PLAYBALL_VIDEO_SRCS.forEach(function(src){ probeCutInVideo(src); });
+}
 function displayCutInImages(srcs, anim, overlay){
+  stopCutInVideo();
   var layer = $("cutInLayer");
   var imgs = [$("cutInImg"), $("cutInImg2")];
   /* overlay: 2枚目（文字画像）を1枚目の中央に重ねる。
@@ -1245,6 +1321,7 @@ function displayCutInImages(srcs, anim, overlay){
   });
 }
 function hideCutIn(){
+  stopCutInVideo();
   cutInToken++;
   $("cutInLayer").className = "cutin-layer";
   [$("cutInImg"), $("cutInImg2")].forEach(function(img){
@@ -1258,6 +1335,11 @@ function cancelCutInQueue(){
   cutInQueue = [];
   sceneCallback = null;
   clearTimeout(sceneTimer);
+  clearTimeout(sceneWordTimer);
+  clearTimeout(sceneVideoTimer);
+  sceneWordTimer = null;
+  sceneVideoTimer = null;
+  stopCutInVideo();
 }
 /* 場面カットイン（playball / 回表示 / gameset）を順に表示し、終わったら onDone。
    読めない画像だけの場面は待ち時間なしで即スキップする */
@@ -1266,8 +1348,163 @@ function runCutInQueue(items, onDone){
   sceneCallback = onDone;
   advanceCutInQueue();
 }
+/* プレイボール動画＋文字画像（ホームラン動画と同じ方式）。
+   動画は背景で最後まで再生し、文字画像は同時・中央・縮小なしで
+   item.duration（1.5秒）重ねて消える。動画が無い／読めない場合は
+   文字画像のみ、文字画像が無ければ動画のみ、両方無ければ即スキップ。
+   タップスキップ時は advanceCutInQueue 側で動画を止める */
+function advanceSceneVideo(item, token){
+  var wordSrc = item.wordSrc;
+  var wordEntry = wordSrc ? cutInImageEntry(wordSrc) : null;
+  var candidates = (item.videoSrcs || []).filter(function(src){
+    return cutInVideoStates[src] !== "err";
+  });
+  var wordLoaded = false;
+  var wordFailed = !wordSrc || wordEntry.state === "err";
+  var wordExpired = false;
+  var videoPlaying = false, videoReady = false, videoFailed = false;
+  var attempt = 0;
+  if(candidates.length === 0 && wordFailed){ advanceCutInQueue(); return; }
+  var imgs = [$("cutInImg"), $("cutInImg2")];
+  var wordImg = candidates.length > 0 ? imgs[1] : imgs[0];
+  imgs.forEach(function(img){
+    img.onload = null;
+    img.onerror = null;
+    img.className = "cutin-img";
+    img.removeAttribute("src");
+  });
+  function alive(){ return token === cutInToken && phase === "scene"; }
+  function applyClasses(){
+    $("cutInLayer").className = "cutin-layer" +
+      (candidates.length > 0 && !videoFailed && !wordFailed ? " hr-overlay" : "");
+    var v = cutInVideoEl();
+    if(v) v.className = "cutin-video" +
+      (!videoFailed && (videoPlaying || videoReady) ? " show" : "");
+    wordImg.className = "cutin-img" +
+      (candidates.length > 0 && !videoFailed ? " overlay-text" : "") +
+      (wordLoaded && !wordExpired ? " show word-pop" : "");
+  }
+  function scheduleWordHide(){
+    if(sceneWordTimer || wordExpired || !wordLoaded || wordFailed) return;
+    if(candidates.length > 0 && !videoPlaying && !videoFailed) return;
+    sceneWordTimer = setTimeout(function(){
+      sceneWordTimer = null;
+      if(!alive()) return;
+      wordExpired = true;
+      applyClasses();
+      /* 動画が無い（文字画像のみ）場合は表示時間の終了で次へ */
+      if(candidates.length === 0 || videoFailed) advanceCutInQueue();
+    }, item.duration || 1500);
+  }
+  function fallbackWordOnly(){
+    if(videoFailed || !alive()) return;
+    videoFailed = true;
+    stopCutInVideo();
+    clearTimeout(sceneVideoTimer); sceneVideoTimer = null;
+    wordExpired = false; /* 文字画像は改めて1.5秒出す */
+    clearTimeout(sceneWordTimer); sceneWordTimer = null;
+    applyClasses();
+    if(wordFailed){ advanceCutInQueue(); return; }
+    scheduleWordHide(); /* 読み込み中なら完了時に予約が入る */
+  }
+  function nextCandidate(){
+    if(!alive() || videoFailed) return;
+    if(candidates[attempt]) setCutInVideoState(candidates[attempt], "err");
+    stopCutInVideo();
+    clearTimeout(sceneVideoTimer); sceneVideoTimer = null;
+    videoPlaying = false; videoReady = false;
+    attempt++;
+    if(attempt < candidates.length) startCandidate();
+    else fallbackWordOnly();
+  }
+  function startCandidate(){
+    var v = cutInVideoEl();
+    if(!v){ fallbackWordOnly(); return; }
+    var src = candidates[attempt];
+    v.muted = !soundOn; /* 動画の音声はゲームの音ON/OFFに従う */
+    v.playsInline = true;
+    if(v.getAttribute("src") !== src) v.src = src;
+    try{ v.currentTime = 0; }catch(e){}
+    v.onloadeddata = function(){
+      if(!alive()) return;
+      videoReady = true;
+      setCutInVideoState(src, "ok");
+      applyClasses();
+    };
+    v.onplaying = function(){
+      if(!alive()) return;
+      videoPlaying = true;
+      videoReady = true;
+      setCutInVideoState(src, "ok");
+      clearTimeout(sceneTimer); sceneTimer = null; /* 上限待ちは不要 */
+      clearTimeout(sceneVideoTimer); sceneVideoTimer = null;
+      applyClasses();
+      scheduleWordHide(); /* 文字画像は1.5秒 */
+      /* ended が来ない場合の保険（動画の残り時間＋余裕） */
+      var remain = (isFinite(v.duration) && v.duration > 0)
+        ? Math.max(0, v.duration - v.currentTime) * 1000 + 1500 : 6000;
+      sceneVideoTimer = setTimeout(function(){
+        if(alive()) advanceCutInQueue();
+      }, remain);
+    };
+    v.onended = function(){
+      if(alive()) advanceCutInQueue(); /* 最後まで再生して次へ */
+    };
+    v.onerror = function(){ nextCandidate(); };
+    /* 再生が始まらないまま長引いたら次の候補／文字画像のみに切り替える */
+    sceneVideoTimer = setTimeout(function(){
+      if(alive() && !videoPlaying) nextCandidate();
+    }, 4000);
+    function tryPlay(){
+      var pr;
+      try{ pr = v.play(); }catch(e){ nextCandidate(); return; }
+      if(pr && pr.catch) pr.catch(function(){
+        if(!alive()) return;
+        if(!v.muted){
+          /* 音声付き自動再生がブロックされたらミュートで再生する */
+          v.muted = true;
+          tryPlay();
+        }else nextCandidate();
+      });
+    }
+    tryPlay();
+  }
+  applyClasses();
+  sceneArmAt = Date.now() + 250;
+  /* 何も表示されないまま長引いたら次へ進む上限（タップでも進める） */
+  sceneTimer = setTimeout(function(){
+    if(alive() && !videoPlaying && !wordLoaded) advanceCutInQueue();
+  }, 8000);
+  if(!wordFailed){
+    wordImg.onload = function(){
+      if(!alive() || wordLoaded || wordFailed) return;
+      wordEntry.state = "ok";
+      wordLoaded = true;
+      clearTimeout(sceneTimer); sceneTimer = null;
+      applyClasses();
+      scheduleWordHide();
+    };
+    wordImg.onerror = function(){
+      if(!alive() || wordLoaded || wordFailed) return;
+      wordEntry.state = "err";
+      wordFailed = true;
+      wordImg.removeAttribute("src"); /* 壊れたアイコンを見せない */
+      applyClasses();
+      if(candidates.length === 0 || videoFailed) advanceCutInQueue();
+    };
+    wordImg.src = wordSrc;
+    if(wordEntry.state === "ok") wordImg.onload();
+  }
+  if(candidates.length > 0) startCandidate();
+  else scheduleWordHide();
+}
 function advanceCutInQueue(){
   clearTimeout(sceneTimer);
+  clearTimeout(sceneWordTimer);
+  clearTimeout(sceneVideoTimer);
+  sceneWordTimer = null;
+  sceneVideoTimer = null;
+  stopCutInVideo(); /* タップスキップ・終了時は動画も止める */
   if(cutInQueue.length === 0){
     hideCutIn();
     var cb = sceneCallback;
@@ -1279,16 +1516,33 @@ function advanceCutInQueue(){
   sceneArmAt = Date.now() + 300;
   var token = ++cutInToken;
   var anim = CUTIN_ANIMS[Math.floor(Math.random() * CUTIN_ANIMS.length)];
-  var srcs = item.srcs;
-  var entries = srcs.map(function(src){ return cutInImageEntry(src); });
+  if(item.videoSrcs){ advanceSceneVideo(item, token); return; }
+  /* srcGroups は代替候補の組（組ごとに最初に読めた1枚を使う）。
+     通常の srcs は1枚ずつの組として扱う */
+  var srcGroups = item.srcGroups ||
+    item.srcs.map(function(src){ return [src]; });
+  var entries = [];
+  srcGroups.forEach(function(group){
+    group.forEach(function(src){ entries.push(cutInImageEntry(src)); });
+  });
   function settled(){
     return entries.every(function(e){ return e.state !== "loading"; });
   }
   function finishWaiting(){
     if(token !== cutInToken || phase !== "scene") return; /* 既にスキップ済み */
-    var okSrcs = srcs.filter(function(src, i){ return entries[i].state === "ok"; });
+    var okSrcs = [];
+    srcGroups.forEach(function(group){
+      for(var i = 0; i < group.length; i++){
+        if(cutInImageEntry(group[i]).state === "ok"){
+          okSrcs.push(group[i]);
+          break;
+        }
+      }
+    });
     if(okSrcs.length === 0){ advanceCutInQueue(); return; } /* 即スキップ */
-    displayCutInImages(okSrcs, anim); /* 片方だけ読めたら読めた方だけ */
+    /* overlay 指定時は2枚目を1枚目の中央に重ねる（プレイボール）。
+       片方だけ読めたら読めた方だけを通常表示する */
+    displayCutInImages(okSrcs, anim, !!item.overlay);
     sceneArmAt = Date.now() + 250;
     clearTimeout(sceneTimer);
     sceneTimer = setTimeout(function(){
@@ -1321,8 +1575,9 @@ document.addEventListener("click", function(){
 });
 /* 結果カットインの連続表示（結果バナーと同時に出て、一緒に消える）
    ステップを順に表示する:
-     ホームラン : チームhitカットインと common/homerun.png を同時表示
-                  （文字画像は中央・縮小なし・専用エフェクト）
+     ホームラン : common/homerun.mp4 があれば動画を背景に最後まで再生し、
+                  common/homerun.png を同時表示（文字画像は中央・縮小なし・
+                  専用エフェクト・1.5秒）。動画が無ければチームhitカットインと同時表示
      ヒット系   : チームhitカットイン
      三振       : チームpitカットインと common/strikeout.png を同時表示
      打球アウト : 守備側チームoutカットインと common/out.png を同時表示
@@ -1339,11 +1594,13 @@ var resultCutInQueue = [];   /* [{type:"team",folder,prefix,duration} | {type:"c
                                    （ホームラン／三振／打球アウト: チームカットインと
                                      文字画像を同時表示。durationは表示時間）] */
 var WORD_IMAGE_DELAY = 0; /* カットイン表示から文字画像を出すまでの遅延(ms)。0=遅延なし */
-/* 結果バナーの文字（メイン＋サブ）の表示切替。タップ案内は残す */
+/* 結果バナーの文字（メイン＋サブ）の表示切替。タップ案内は残す。
+   文字を隠すときはバナーの背景（半透明の箱）も一緒に消す */
 function setResultBannerTextVisible(visible){
   var v = visible ? "" : "hidden";
   $("resultMain").style.visibility = v;
   $("resultSub").style.visibility = v;
+  $("resultBanner").classList.toggle("text-hidden", !visible);
 }
 var resultCutInTimer = null;
 var resultCutInDelayTimer = null; /* 文字画像の表示遅延タイマー（現在は遅延0秒） */
@@ -1353,6 +1610,7 @@ var resultCutInShownAny = false; /* 実際に表示された画像があるか *
 var resultCutInStepActive = false;
 
 function cancelResultCutIns(){
+  stopCutInVideo(); /* タップスキップ・終了時は動画も止める */
   resultCutInQueue = [];
   clearTimeout(resultCutInTimer);
   clearTimeout(resultCutInDelayTimer);
@@ -1386,31 +1644,41 @@ function skipResultCutIn(){
    読み込めたものを見せる（エラーなら次の候補へ）。全部エラーなら空。
    以前は候補全部の読み込み完了を待っていたため、実環境でプリロードが
    間に合わないとホームランのカットインも homerun.png も出なかった。 */
-var lastTeamCutInSrc = {}; /* フォルダ/種別 -> 前回出したカットイン画像。連続を避ける */
+var lastTeamCutInSrc = {}; /* フォルダ/種別 -> 前回実際に表示したカットイン画像。連続を避ける。
+                              候補を選んだ時点ではなく、表示できた時点で記録する
+                              （読み込み中の候補が無いファイルで失敗し、別の候補が
+                              表示された場合に、表示された方を前回として覚えるため） */
 function teamCutInCandidates(folder, prefix){
   var srcs = teamCutInSrcs(folder, prefix);
   var key = folder + "/" + prefix;
   var last = lastTeamCutInSrc[key];
   var ok = srcs.filter(function(s){ return cutInImageEntry(s).state === "ok"; });
-  if(ok.length > 0){
-    /* 前回と同じ画像は、他に候補がある場合は除く（1枚だけならそのまま） */
-    var pool = ok.length > 1 ? ok.filter(function(s){ return s !== last; }) : ok;
-    var picked = pickExistingCutInSrc(pool, Math.random);
-    lastTeamCutInSrc[key] = picked;
-    return [picked];
-  }
   var loading = srcs.filter(function(s){ return cutInImageEntry(s).state === "loading"; });
   for(var i = loading.length - 1; i > 0; i--){
     var k = Math.floor(Math.random() * (i + 1));
     var tmp = loading[i]; loading[i] = loading[k]; loading[k] = tmp;
   }
-  if(loading.length > 1 && loading[0] === last){
-    var t = loading[0]; loading[0] = loading[1]; loading[1] = t;
+  /* 前回画像は候補の最後に回す。他が全部無い場合（＝実質1枚だけ）に
+     限って表示されるので、他に存在する候補がある限り連続しない */
+  var li = last ? loading.indexOf(last) : -1;
+  if(li >= 0) loading.splice(li, 1);
+  var pool = ok.filter(function(s){ return s !== last; });
+  if(pool.length > 0){
+    var picked = pickExistingCutInSrc(pool, Math.random);
+    /* 表示に失敗した場合の予備も後ろに付ける（前回画像は一番最後）。
+       前回の記録は表示できた時点（onSlotLoad）で行う */
+    return [picked].concat(
+      pool.filter(function(s){ return s !== picked; }),
+      loading,
+      last ? [last] : []);
   }
-  if(loading.length > 0) lastTeamCutInSrc[key] = loading[0];
-  return loading;
+  /* 読み込み済みが前回画像だけでも、読み込み中の候補が残っていれば
+     そちらを先に試す。全部無いファイルだった場合だけ前回画像に戻る */
+  if(loading.length > 0) return loading.concat(last ? [last] : []);
+  return ok; /* 候補が前回画像1枚だけ、または全部無い場合 */
 }
 function advanceResultCutIn(){
+  stopCutInVideo(); /* 前ステップの動画が残っていたら止める（タップスキップ含む） */
   clearTimeout(resultCutInTimer);
   clearTimeout(resultCutInDelayTimer);
   clearTimeout(resultCutInCapTimer);
@@ -1438,10 +1706,17 @@ function advanceResultCutIn(){
   var anim = CUTIN_ANIMS[Math.floor(Math.random() * CUTIN_ANIMS.length)];
   /* 表示スロットを作る。読み込み完了は待たず、即座にsrcを設定して表示開始する */
   var slots = [];
-  if(step.type === "team" || step.type === "overlay"){
+  /* ホームラン動画がある（未確認含む）場合はチームカットインの代わりに
+     動画を背景にする。読めなければ後からチームカットインに切り替える */
+  var useVideo = !!(step.videoSrc && homerunVideoState !== "err");
+  var videoPlaying = false, videoReady = false, videoFailed = false;
+  var wordExpired = false; /* 文字画像の表示時間（ホームラン動画時は1.5秒）が終わったか */
+  var wordHideTimer = null, videoSafetyTimer = null, videoStartTimer = null;
+  if((step.type === "team" || step.type === "overlay") && !useVideo){
     var candidates = teamCutInCandidates(step.folder, step.prefix || "hit");
     if(candidates.length > 0)
       slots.push({kind:"team", candidates:candidates, attempt:0, src:candidates[0],
+                  key:step.folder + "/" + (step.prefix || "hit"),
                   loaded:false, failed:false, revealed:true});
   }
   if(step.type === "overlay" || step.type === "common"){
@@ -1453,7 +1728,7 @@ function advanceResultCutIn(){
                      カットインが無い場合は遅延なしで出す */
                   revealed:(step.type !== "overlay" || slots.length === 0)});
   }
-  if(slots.length === 0){ advanceResultCutIn(); return; } /* 全部無いことが確定 */
+  if(slots.length === 0 && !useVideo){ advanceResultCutIn(); return; } /* 全部無いことが確定 */
   resultCutInStepActive = true;
   var imgs = [$("cutInImg"), $("cutInImg2")];
   slots.forEach(function(slot, idx){ slot.img = imgs[idx]; });
@@ -1464,7 +1739,8 @@ function advanceResultCutIn(){
     img.removeAttribute("src");
   });
   function overlayActive(){
-    return step.type === "overlay" && slots.length > 1 &&
+    return step.type === "overlay" &&
+      (slots.length > 1 || (useVideo && !videoFailed)) &&
       slots.every(function(slot){ return !slot.failed; });
   }
   function teamSlot(){
@@ -1478,12 +1754,17 @@ function advanceResultCutIn(){
   }
   function applyClasses(){
     $("cutInLayer").className = "cutin-layer" + (overlayActive() ? " hr-overlay" : "");
+    var v = cutInVideoEl();
+    if(v) v.className = "cutin-video" +
+      (useVideo && !videoFailed && (videoPlaying || videoReady) ? " show" : "");
     slots.forEach(function(slot){
       /* カットインはランダムな登場アニメーション、文字画像は専用エフェクト。
-         文字画像は revealed になるまで伏せておく（srcは設定済み） */
+         文字画像は revealed になるまで伏せておく（srcは設定済み）。
+         動画再生中は文字画像だけ1.5秒で消し、動画は最後まで流す */
       var cls = "cutin-img" +
         (overlayActive() && slot.kind === "overlaytext" ? " overlay-text" : "") +
-        (slot.loaded && slot.revealed
+        (slot.loaded && slot.revealed &&
+         !(slot.kind === "overlaytext" && wordExpired)
           ? " show " + (slot.kind === "team" ? anim : "word-pop") : "");
       if(slot.img.className !== cls) slot.img.className = cls;
     });
@@ -1491,20 +1772,35 @@ function advanceResultCutIn(){
   /* homerun.png / strikeout.png / out.png がある場合は結果文字を出さない。
      読めなければ結果文字を戻す */
   function updateText(){
-    var hideText = slots.some(function(slot){
-      if(slot.failed) return false;
-      if(slot.kind === "overlaytext") return true;
-      return slot.kind === "common" && slot.loaded;
-    });
+    var hideText = (useVideo && !videoFailed && (videoPlaying || videoReady)) ||
+      slots.some(function(slot){
+        if(slot.failed) return false;
+        if(slot.kind === "overlaytext") return !wordExpired;
+        return slot.kind === "common" && slot.loaded;
+      });
     setResultBannerTextVisible(!hideText);
   }
   function scheduleAdvance(){
+    /* 動画再生中は動画の終了（ended）で次へ進むので、ここでは予約しない */
+    if(useVideo && !videoFailed) return;
     /* 表示されてから約1.4秒（step.duration）確保する。
        文字画像が後から出たら、その分も見えるよう数え直す */
     clearTimeout(resultCutInTimer);
     resultCutInTimer = setTimeout(function(){
       if(token === cutInToken) advanceResultCutIn();
     }, step.duration || 1300);
+  }
+  /* 動画再生中、文字画像だけを1.5秒で消す */
+  function scheduleWordHide(){
+    if(wordHideTimer || wordExpired) return;
+    var word = wordSlot();
+    if(!word || word.failed || !word.loaded || !word.revealed) return;
+    wordHideTimer = setTimeout(function(){
+      if(token !== cutInToken) return;
+      wordExpired = true;
+      applyClasses();
+      updateText();
+    }, step.duration || 1400);
   }
   var wordRevealPending = false; /* 遅延経過済みだがカットイン未表示 */
   function revealWord(){
@@ -1514,6 +1810,10 @@ function advanceResultCutIn(){
     wordRevealPending = false;
     applyClasses();
     updateText();
+    if(useVideo && !videoFailed){
+      if(videoPlaying) scheduleWordHide();
+      return;
+    }
     /* 文字画像が出てから約1.4秒見えるよう表示時間を延ばす。
        まだ読み込み中なら、読めた時点で onSlotLoad が数え直す */
     scheduleAdvance();
@@ -1522,6 +1822,8 @@ function advanceResultCutIn(){
     if(token !== cutInToken || phase !== "anim" || slot.loaded || slot.failed) return;
     cutInImageEntry(slot.src).state = "ok";
     slot.loaded = true;
+    if(slot.kind === "team" && slot.key)
+      lastTeamCutInSrc[slot.key] = slot.src; /* 実際に表示した画像を前回として記録 */
     resultCutInShownAny = true;
     clearTimeout(resultCutInCapTimer); /* 表示されたら上限待ちは不要 */
     resultCutInCapTimer = null;
@@ -1534,6 +1836,10 @@ function advanceResultCutIn(){
     if(slot.kind === "team" && wordRevealPending){
       revealWord(); /* カットインが出たので文字画像も出す */
       return;
+    }
+    if(useVideo && !videoFailed){
+      if(slot.kind === "overlaytext" && videoPlaying) scheduleWordHide();
+      return; /* 次へ進むのは動画終了時 */
     }
     scheduleAdvance();
   }
@@ -1552,13 +1858,102 @@ function advanceResultCutIn(){
     slot.img.removeAttribute("src"); /* 壊れたアイコンを見せない */
     applyClasses();
     updateText(); /* homerun/strikeout/out が読めなければ結果文字を戻す */
-    if(slots.every(function(s){ return s.failed; })){
+    if(slots.every(function(s){ return s.failed; }) &&
+       !(useVideo && !videoFailed)){
       advanceResultCutIn(); /* 全部読めなければ次へ（文字のみで通常の長さ） */
       return;
     }
-    if(slot.kind === "team") revealWord(); /* カットインが無ければ文字画像だけ出す */
+    if(slot.kind === "team"){
+      var word = wordSlot();
+      if(word && word.revealed && word.loaded) scheduleAdvance();
+      else revealWord(); /* カットインが無ければ文字画像だけ出す */
+    }
     else if(slots.some(function(s){ return s.loaded; }))
       scheduleAdvance(); /* 文字画像が無ければカットイン＋文字で通常の長さ */
+  }
+  /* 動画が無い／読めない／再生できない場合は、従来の
+     チームhitカットイン＋文字画像表示に切り替える */
+  function fallbackToTeam(){
+    if(!useVideo || videoFailed || token !== cutInToken || phase !== "anim") return;
+    videoFailed = true;
+    setCutInVideoState(step.videoSrc, "err");
+    stopCutInVideo();
+    clearTimeout(wordHideTimer); wordHideTimer = null;
+    clearTimeout(videoSafetyTimer); videoSafetyTimer = null;
+    clearTimeout(videoStartTimer); videoStartTimer = null;
+    wordExpired = false; /* 文字画像はカットインと一緒に改めて出す（1.5秒） */
+    var word = wordSlot();
+    if(word) word.revealed = true;
+    var candidates = teamCutInCandidates(step.folder, step.prefix || "hit");
+    var team = null;
+    if(candidates.length > 0){
+      team = {kind:"team", candidates:candidates, attempt:0, src:candidates[0],
+              key:step.folder + "/" + (step.prefix || "hit"),
+              loaded:false, failed:false, revealed:true, img:imgs[1]};
+      slots.push(team);
+    }
+    applyClasses();
+    updateText();
+    if(team) setSlotSrc(team);
+    else if(word && word.loaded && !word.failed) scheduleAdvance();
+    else if(!word || word.failed) advanceResultCutIn();
+    /* 文字画像読み込み中なら、その完了時（onSlotLoad）に進む予約が入る */
+  }
+  function startVideo(){
+    var v = cutInVideoEl();
+    if(!v){ fallbackToTeam(); return; }
+    v.muted = !soundOn; /* 動画の音声はゲームの音ON/OFFに従う */
+    v.playsInline = true;
+    if(v.getAttribute("src") !== step.videoSrc) v.src = step.videoSrc;
+    try{ v.currentTime = 0; }catch(e){}
+    v.onloadeddata = function(){
+      if(token !== cutInToken) return;
+      videoReady = true;
+      setCutInVideoState(step.videoSrc, "ok");
+      applyClasses();
+      updateText();
+    };
+    v.onplaying = function(){
+      if(token !== cutInToken || phase !== "anim") return;
+      videoPlaying = true;
+      videoReady = true;
+      setCutInVideoState(step.videoSrc, "ok");
+      resultCutInShownAny = true;
+      clearTimeout(resultCutInCapTimer);
+      resultCutInCapTimer = null;
+      clearTimeout(videoStartTimer); videoStartTimer = null;
+      applyClasses();
+      updateText();
+      scheduleWordHide(); /* 文字画像は1.5秒 */
+      /* ended が来ない場合の保険（動画の残り時間＋余裕） */
+      var remain = (isFinite(v.duration) && v.duration > 0)
+        ? Math.max(0, v.duration - v.currentTime) * 1000 + 1500 : 6000;
+      clearTimeout(videoSafetyTimer);
+      videoSafetyTimer = setTimeout(function(){
+        if(token === cutInToken) advanceResultCutIn();
+      }, remain);
+    };
+    v.onended = function(){
+      if(token === cutInToken) advanceResultCutIn(); /* 最後まで再生して次へ */
+    };
+    v.onerror = function(){ fallbackToTeam(); };
+    /* 再生が始まらないまま長引いたらチームカットインに切り替える */
+    videoStartTimer = setTimeout(function(){
+      if(token === cutInToken && !videoPlaying) fallbackToTeam();
+    }, 4000);
+    function tryPlay(){
+      var p;
+      try{ p = v.play(); }catch(e){ fallbackToTeam(); return; }
+      if(p && p.catch) p.catch(function(){
+        if(token !== cutInToken) return;
+        if(!v.muted){
+          /* 音声付き自動再生がブロックされたらミュートで再生する */
+          v.muted = true;
+          tryPlay();
+        }else fallbackToTeam();
+      });
+    }
+    tryPlay();
   }
   function setSlotSrc(slot){
     slot.img.onload = function(){ onSlotLoad(slot); };
@@ -1584,6 +1979,7 @@ function advanceResultCutIn(){
       else revealWord();
     }, WORD_IMAGE_DELAY);
   }
+  if(useVideo) startVideo(); /* 文字画像と同時に動画再生を開始する */
 }
 
 /* ===== 1球の実行 ===== */
@@ -1672,9 +2068,9 @@ function throwPitch(){
      置いてある画像の中からだけ選び、無いステップは即スキップ */
   var steps = [];
   if(info.kind === "hr"){
-    steps.push({type:"overlay", prefix:"hit", duration:1400,
+    steps.push({type:"overlay", prefix:"hit", duration:1500,
       folder: hitCutInFolder(info.batting, state.playerFirst),
-      src: commonCutInSrc("homerun")});
+      src: commonCutInSrc("homerun"), videoSrc:HOMERUN_VIDEO_SRC});
   }else if(info.kind === "strikeout"){
     steps.push({type:"overlay", prefix:"pit", duration:1400,
       folder: pitCutInFolder(info.batting, state.playerFirst),
@@ -1976,7 +2372,9 @@ $("startNewBtn").addEventListener("click", startNewGame);
   syncMusicUi();
   probeSeFiles(); /* 効果音mp3（sound/hit.mp3・sound/strike.mp3）の存在確認 */
   restoreMusic(); /* 保存済みBGMがあれば復元（再生は最初の操作以降） */
-  preloadCutIns(); /* 開始画面の間に全51枚を読み込んで存在を確認する（hit/pitは存在するファイルだけが候補になる） */
+  preloadCutIns(); /* 開始画面の間に全70枚を読み込んで存在を確認する（hit/pitは存在するファイルだけが候補になる） */
+  probeHomerunVideo(); /* common/homerun.mp4 の存在確認（メタデータのみ） */
+  probePlayballVideos(); /* common/pkayball.mp4 / playball.mp4 の存在確認 */
   var saved = loadSave();
   /* 背景表示用に保存済み or ダミー新規を表示 */
   state = saved || newGameState(true);
