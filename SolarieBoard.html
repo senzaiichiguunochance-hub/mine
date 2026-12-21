@@ -700,10 +700,164 @@
             .car::after { top: 9px; }
         }
 
+        /* ===== 天気：晴天／夕日／夜／雨／雪（更新ボタンでランダム） ===== */
+        body::before { transition: filter 1.4s ease; }
+        .rail-scene { transition: filter 1.4s ease; }
+        .page-wrap { transition: background 1.4s ease, box-shadow 1.4s ease; }
+
+        .weather-tint {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            transition: opacity 1.4s ease;
+        }
+        .weather-precip {
+            position: fixed; inset: 0; z-index: 50; pointer-events: none;
+            opacity: 0; transition: opacity 1.2s ease;
+        }
+        .weather-badge {
+            position: fixed; top: 20px; left: 20px; z-index: 1000;
+            padding: 6px 14px; border-radius: 999px;
+            background: rgba(255,255,255,0.82); color: #33502f;
+            font-size: 0.85rem; font-weight: bold; letter-spacing: 1px;
+            box-shadow: 0 4px 14px rgba(40,70,35,0.30);
+            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            transition: background 1.2s ease, color 1.2s ease;
+        }
+        @media (max-width: 600px) {
+            .weather-badge { top: 12px; left: 12px; font-size: 0.78rem; padding: 5px 11px; }
+        }
+
+        /* 晴天（初期状態） */
+        body[data-weather="sunny"]::before { filter: saturate(1.05); }
+
+        /* 夕日 */
+        body[data-weather="sunset"]::before {
+            filter: sepia(0.45) saturate(1.4) hue-rotate(-14deg) brightness(0.9) contrast(1.06);
+        }
+        body[data-weather="sunset"] .weather-tint {
+            background:
+                radial-gradient(ellipse 55% 42% at 78% 18%, rgba(255,140,50,0.42), transparent 70%),
+                linear-gradient(180deg, rgba(255,120,70,0.16) 0%, rgba(120,60,130,0.20) 78%, rgba(60,35,90,0.30) 100%);
+        }
+        body[data-weather="sunset"] .rail-scene { filter: sepia(0.35) saturate(1.25) brightness(0.92); }
+        body[data-weather="sunset"] .weather-badge { background: rgba(255,226,196,0.88); color: #7a3c14; }
+
+        /* 夜 */
+        body[data-weather="night"]::before {
+            filter: brightness(0.4) saturate(0.62) hue-rotate(14deg) contrast(1.06);
+        }
+        body[data-weather="night"] .weather-tint {
+            background:
+                radial-gradient(circle 34px at 84% 11%, #fdf6d8 0 30px, rgba(253,246,216,0.35) 42px, transparent 78px),
+                linear-gradient(180deg, rgba(10,18,55,0.42) 0%, rgba(8,14,40,0.30) 60%, rgba(5,10,30,0.45) 100%);
+        }
+        body[data-weather="night"] .weather-precip {
+            opacity: 1;
+            background-image:
+                radial-gradient(circle, rgba(255,255,255,0.95) 1.1px, transparent 1.8px),
+                radial-gradient(circle, rgba(255,255,255,0.7) 0.9px, transparent 1.5px),
+                radial-gradient(circle, rgba(200,220,255,0.85) 1.3px, transparent 2px);
+            background-size: 190px 190px, 260px 260px, 140px 140px;
+            background-position: 20px 10px, 90px 60px, 50px 110px;
+            -webkit-mask-image: linear-gradient(180deg, #000 0 55%, transparent 82%);
+            mask-image: linear-gradient(180deg, #000 0 55%, transparent 82%);
+            animation: star-twinkle 2.8s ease-in-out infinite alternate;
+        }
+        @keyframes star-twinkle { from { opacity: 0.55; } to { opacity: 1; } }
+        body[data-weather="night"] .rail-scene { filter: brightness(0.78) saturate(0.8); }
+        body[data-weather="night"] .page-wrap {
+            background: linear-gradient(160deg, rgba(255,250,235,0.9), rgba(255,240,214,0.78));
+            box-shadow: 0 24px 60px rgba(5,10,35,0.6), 0 0 44px rgba(255,205,120,0.35), inset 0 1px 0 #fff;
+        }
+        body[data-weather="night"] .car .windows {
+            filter: brightness(1.25) sepia(0.35);
+            box-shadow: inset 0 0 0 1px rgba(40,55,75,0.55), inset 0 -6px 8px rgba(0,0,0,0.35),
+                        0 0 14px rgba(255,210,120,0.55);
+        }
+        body[data-weather="night"] .weather-badge { background: rgba(22,32,68,0.85); color: #f2e9c9; }
+
+        /* 雨 */
+        body[data-weather="rain"]::before {
+            filter: brightness(0.7) saturate(0.58) contrast(0.95);
+        }
+        body[data-weather="rain"] .weather-tint {
+            background: linear-gradient(180deg, rgba(70,90,115,0.34) 0%, rgba(60,80,105,0.22) 55%, rgba(45,65,90,0.34) 100%);
+        }
+        body[data-weather="rain"] .weather-precip {
+            opacity: 1;
+            background-image:
+                repeating-linear-gradient(102deg, transparent 0 17px, rgba(205,228,255,0.5) 17px 18.5px, transparent 18.5px 38px),
+                repeating-linear-gradient(102deg, transparent 0 26px, rgba(180,212,248,0.32) 26px 27px, transparent 27px 55px);
+            background-size: 150px 260px, 210px 340px;
+            animation: rain-fall 0.42s linear infinite;
+        }
+        @keyframes rain-fall {
+            from { background-position: 30px -260px, 60px -340px; }
+            to   { background-position: -25px 0, -12px 0; }
+        }
+        body[data-weather="rain"] .rail-scene { filter: brightness(0.84) saturate(0.78); }
+        body[data-weather="rain"] .rail-scene .ballast { filter: brightness(0.78); }
+        body[data-weather="rain"] .weather-badge { background: rgba(214,230,245,0.9); color: #2c4a68; }
+
+        /* 雪 */
+        body[data-weather="snow"]::before {
+            filter: brightness(1.07) saturate(0.52) contrast(0.92);
+        }
+        body[data-weather="snow"] .weather-tint {
+            background: linear-gradient(180deg, rgba(225,238,252,0.30) 0%, rgba(240,247,255,0.14) 55%, rgba(235,244,255,0.34) 100%);
+        }
+        body[data-weather="snow"] .weather-precip {
+            opacity: 1;
+            background-image:
+                radial-gradient(circle, rgba(255,255,255,0.98) 2.6px, transparent 3.6px),
+                radial-gradient(circle, rgba(255,255,255,0.9) 1.8px, transparent 2.7px),
+                radial-gradient(circle, rgba(255,255,255,0.8) 1.2px, transparent 2px);
+            background-size: 210px 210px, 300px 300px, 150px 150px;
+            animation: snow-fall 8.5s linear infinite;
+        }
+        @keyframes snow-fall {
+            from { background-position: 0 -210px, 60px -300px, 30px -150px; }
+            to   { background-position: 55px 0, 5px 0, 72px 0; }
+        }
+        body[data-weather="snow"] .rail-scene { filter: brightness(1.03) saturate(0.72); }
+        body[data-weather="snow"] .rail-scene .ballast { filter: brightness(1.28) saturate(0.35); }
+        body[data-weather="snow"] .rail-scene::after { filter: brightness(1.7) saturate(0.25); }
+        body[data-weather="snow"] .car::before { filter: brightness(1.18); }
+        body[data-weather="snow"] .weather-badge { background: rgba(248,252,255,0.92); color: #40607e; }
+
+        /* 前照灯の光の筋（暗い天気ほど強く） */
+        .car.head .headlight::after {
+            content: ""; position: absolute; top: 50%; width: 96px; height: 36px;
+            transform: translateY(-50%); opacity: 0; transition: opacity 1.2s ease;
+            clip-path: polygon(0 40%, 100% 0, 100% 100%, 0 60%);
+            pointer-events: none;
+        }
+        .train.dir-ltr .car.head .headlight::after {
+            left: 78%;
+            background: linear-gradient(90deg, rgba(255,242,175,0.5), transparent);
+        }
+        .train.dir-rtl .car.head .headlight::after {
+            right: 78%; transform: translateY(-50%) scaleX(-1);
+            background: linear-gradient(90deg, rgba(255,242,175,0.5), transparent);
+        }
+        body[data-weather="night"] .car.head .headlight::after { opacity: 1; }
+        body[data-weather="rain"] .car.head .headlight::after,
+        body[data-weather="snow"] .car.head .headlight::after { opacity: 0.6; }
+        body[data-weather="sunset"] .car.head .headlight::after { opacity: 0.4; }
+        body[data-weather="night"] .car.head .headlight,
+        body[data-weather="rain"] .car.head .headlight {
+            box-shadow: 0 0 16px 6px rgba(255,233,138,0.9);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .weather-precip { animation: none !important; }
+        }
+
     </style>
 <script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
-<body>
+<body data-weather="sunny">
+<div class="weather-tint" aria-hidden="true"></div>
+<div class="weather-precip" aria-hidden="true"></div>
+<div class="weather-badge" id="weatherBadge">☀ 晴天</div>
 <a href="menu.html" style="position: absolute; top: 20px; right: 20px; font-size: 16px; color: #333; text-decoration: none; background: rgba(255,255,255,0.8); padding: 5px 10px; border-radius: 4px; z-index: 1000;">メニューに戻る</a>
 
     <div class="page-wrap">
@@ -1109,8 +1263,8 @@
             soundOn = !soundOn;
             try { localStorage.setItem('solarie-sound', soundOn ? 'on' : 'off'); } catch (e) {}
             updateSoundBtn();
-            if (soundOn) { ensureAudio(); playFlapTick(); }
-            else { stopGatan(); }
+            if (soundOn) { ensureAudio(); playFlapTick(); updateWeatherSound(); }
+            else { stopGatan(); stopWeatherSound(); }
         }
         // パタパタの反転音：短いノイズのクリック
         function playFlapTick() {
@@ -1217,11 +1371,11 @@
                 train.style.setProperty('--stripe', stripePalette[stripeIndex % stripePalette.length]);
                 stripeIndex++;
             }
-            // 両数：通常1〜6両、レアは種類ごとに少し長め
+            // 両数：最短3両・最長8両（レアは少し長め）
             let carCount;
-            if (rareCls === 'rare-shinkansen' || rareCls === 'rare-freight') carCount = randInt(4, 6);
-            else if (rareCls === 'rare-doctor') carCount = randInt(3, 5);
-            else carCount = randInt(1, 6);
+            if (rareCls === 'rare-shinkansen' || rareCls === 'rare-freight') carCount = randInt(5, 8);
+            else if (rareCls === 'rare-doctor') carCount = randInt(4, 7);
+            else carCount = randInt(3, 8);
             buildTrain(carCount, rareCls === 'rare-freight', trainDir);
             train.classList.toggle('dir-ltr', trainDir === 1);
             train.classList.toggle('dir-rtl', trainDir !== 1);
@@ -1242,10 +1396,65 @@
         }
         window.addEventListener('load', () => setTimeout(() => { const r = runTrain(5200); if (r) addRareLog(r); }, 600));
 
+
+        // ===== 天気：更新ボタンを押すたびにランダム（同じ天気は続かない） =====
+        const weatherTypes = [
+            { id: 'sunny',  label: '☀ 晴天' },
+            { id: 'sunset', label: '🌇 夕日' },
+            { id: 'night',  label: '🌙 夜' },
+            { id: 'rain',   label: '🌧 雨' },
+            { id: 'snow',   label: '❄ 雪' }
+        ];
+        let currentWeather = 'sunny';
+        let weatherNoise = null;
+        function stopWeatherSound() {
+            if (weatherNoise) {
+                try { weatherNoise.stop(); } catch (e) {}
+                weatherNoise = null;
+            }
+        }
+        // 音ONのときだけ、雨は雨音・雪は静かな風の音を合成して流す
+        function updateWeatherSound() {
+            stopWeatherSound();
+            if (!soundOn || !audioCtx) return;
+            if (currentWeather !== 'rain' && currentWeather !== 'snow') return;
+            const ctx = audioCtx;
+            const len = ctx.sampleRate * 2;
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            let last = 0;
+            for (let i = 0; i < len; i++) {
+                const white = Math.random() * 2 - 1;
+                last = (last + 0.03 * white) / 1.03; // 少し丸めたノイズ
+                d[i] = currentWeather === 'rain' ? white * 0.55 + last * 1.6 : last * 2.4;
+            }
+            const src = ctx.createBufferSource();
+            src.buffer = buf; src.loop = true;
+            const f = ctx.createBiquadFilter(); f.type = 'lowpass';
+            f.frequency.value = currentWeather === 'rain' ? 1500 : 420;
+            const g = ctx.createGain();
+            g.gain.value = currentWeather === 'rain' ? 0.045 : 0.02;
+            src.connect(f); f.connect(g); g.connect(ctx.destination);
+            src.start();
+            weatherNoise = src;
+        }
+        function pickWeather() {
+            let next = currentWeather;
+            while (next === currentWeather) {
+                next = weatherTypes[Math.floor(Math.random() * weatherTypes.length)].id;
+            }
+            currentWeather = next;
+            document.body.dataset.weather = next;
+            const badge = document.getElementById('weatherBadge');
+            if (badge) badge.textContent = weatherTypes.find(w => w.id === next).label;
+            updateWeatherSound();
+        }
+
         function startSequence() {
             const btn = document.getElementById('btn');
             btn.disabled = true;
             if (soundOn) ensureAudio(); // ボタン押下がユーザー操作なので、ここで音を有効化できる
+            pickWeather(); // 天気もこのタイミングで変わる
 
             const totalDuration = Math.floor(Math.random() * 3000) + 2000;
             const startTime = Date.now();
