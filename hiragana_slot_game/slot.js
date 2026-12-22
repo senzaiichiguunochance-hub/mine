@@ -1,5 +1,5 @@
 'use strict';
-const H=80,API='https://ja.wiktionary.org/w/api.php',MAX_LOG=100,ROUND_N=10,CHAR_OPTIONS=[1,2,3,4,5,6,7];
+const API='https://ja.wiktionary.org/w/api.php',MAX_LOG=100,ROUND_N=10,CHAR_OPTIONS=[1,2,3,4,5,6,7];
 const BASE='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん';
 const DAKU='がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ',SMALL='ゃゅょっぁぃぅぇぉ',FREQ='あいうえかきくこさしすたとなにのはまもらりるれん';
 const ids=['charCount','spinSpeed','script','mode','optDaku','optSmall','optEasy','startBtn','allStopBtn','resultWord','statusMessage','meaning','linkContainer','logTbody','clearLogBtn','csvBtn','onlyWin','soundBtn','vol','themeBtn','reelContainer','scoreBar','shareModal','shareText','shareX','shareLine','shareCopy','shareClose'];
@@ -7,7 +7,7 @@ const E={};ids.forEach(i=>E[i]=document.getElementById(i));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const SEL=['charCount','spinSpeed','script','mode'],CHK=['optDaku','optSmall','optEasy'];
 const NG1='をんゃゅょっぁぃぅぇぉヲンャュョッァィゥェォ';
-let strip=[],reels=[],st='idle',last=0,rounds=0,rWins=0,cache=new Map();
+let strip=[],reels=[],st='idle',last=0,rounds=0,rWins=0,cache=new Map(),H=80;
 let score=ls.get('slot_score',{tries:0,wins:0,streak:0,best:0}),logs=ls.get('slot_log',[]);
 
 /* ---- 設定 ---- */
@@ -51,7 +51,14 @@ for(let i=0;i<n;i++){
   sb.onclick=()=>stopReel(i);
   win.onclick=()=>{if(st!=='idle')return;r.held=!r.held;win.classList.toggle('held',r.held)};
   col.append(win,sb);E.reelContainer.append(col);reels.push(r);draw(r)}
+const fc=E.reelContainer.querySelector('.reel-char');if(fc&&fc.getBoundingClientRect().height)H=fc.getBoundingClientRect().height;reels.forEach(draw);
 E.resultWord.textContent='--';E.meaning.textContent='';E.linkContainer.textContent='';setState('idle')}
+
+/* 画面サイズが変わったらリール高さを測り直して位置を合わせる */
+let rszT;addEventListener('resize',()=>{clearTimeout(rszT);rszT=setTimeout(()=>{
+const el=E.reelContainer.querySelector('.reel-char');if(!el)return;
+const nh=el.getBoundingClientRect().height;if(!nh||Math.abs(nh-H)<.5)return;
+const ratio=nh/H;reels.forEach(r=>{r.pos*=ratio;r.from*=ratio;r.to*=ratio;draw(r)});H=nh},120)});
 
 /* ---- 状態管理 ---- */
 function setState(s){st=s;const idle=s==='idle';E.startBtn.disabled=!idle;E.allStopBtn.disabled=s!=='spin';
@@ -77,7 +84,7 @@ function tick(now){const dt=Math.min(now-last,50),sp=+E.spinSpeed.value;last=now
   if(act)requestAnimationFrame(tick)}
 function stopReel(i){const r=reels[i];if(!r||r.state!=='spin')return;
   r.state='stopping';r.sb.disabled=true;r.from=r.pos;r.to=Math.ceil(r.pos/H)*H;r.t0=performance.now();play('stop')}
-function finishReel(r){r.pos=r.to%(r.strip.length*H);r.ch=r.strip[r.pos/H];r.state='idle';r.win.classList.remove('spin');
+function finishReel(r){r.pos=r.to%(r.strip.length*H);r.ch=r.strip[Math.round(r.pos/H)%r.strip.length];r.state='idle';r.win.classList.remove('spin');
   r.win.classList.add('bounce');setTimeout(()=>r.win.classList.remove('bounce'),300);draw(r);updateWord();
   if(reels.every(x=>x.state==='idle'))onAllStopped()}
 const stopAll=()=>reels.forEach((_,i)=>stopReel(i));
