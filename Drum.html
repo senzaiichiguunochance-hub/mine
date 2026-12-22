@@ -259,9 +259,11 @@
   body.is-live .stage-eq span { animation-play-state: running; opacity: 1; }
   @keyframes eq-bounce { from { transform: scaleY(.18); } to { transform: scaleY(1); } }
 
-  /* 楽器を主役に：パッドをタイトルの直下へ */
-  .pads { order: 3; gap: 14px; margin-bottom: 20px; }
-  .panel-bgm { order: 4; } .panel-main { order: 5; } .history-panel { order: 6; }
+  /* 配置：設定パネル → ドラム4つ → Rhythm Log → BGM選択 */
+  .panel-main { order: 3; }
+  .pads { order: 4; gap: 14px; margin-bottom: 20px; }
+  .history-panel { order: 5; margin-bottom: 20px; }
+  .panel-bgm { order: 6; margin-bottom: 0; }
 
   .panel { border-radius: 18px; }
   .panel-bgm { background: rgba(236,72,153,.10); border-color: rgba(244,114,182,.38); }
@@ -396,6 +398,7 @@
 
 
   @media (max-width: 560px) {
+    .history-panel { margin-bottom: 14px; }
     .pads { grid-template-columns: repeat(2, 1fr); }
     .pad { height: 162px; }
     h1 { white-space: normal; font-size: 22px; line-height: 1.35; }
@@ -418,26 +421,6 @@
   <h1>簡易ドラム<span class="t-pink">演奏シミュレーター</span></h1>
   <p class="subtitle">夕焼けの広場で、あなただけのグルーヴを。</p>
   <div class="stage-eq" id="stage-eq" aria-hidden="true"></div>
-
-  <div class="panel panel-bgm" id="bgm-panel">
-    <span class="panel-title rose">💿 Background BGM</span>
-    <div class="row bgm-row" style="align-items:center;">
-      <input type="file" id="mp3-input" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" class="hidden">
-      <button type="button" id="file-btn" class="btn-file">音楽ファイルを選択</button>
-      <div class="file-box">
-        <span id="file-name">Select your favorite track...</span>
-        <audio id="bgm-player" class="hidden" preload="metadata"></audio>
-        <button type="button" id="play-btn" class="btn-play hidden" aria-pressed="false" aria-label="BGMを再生">Play</button>
-      </div>
-    </div>
-    <div class="bgm-controls hidden" id="bgm-controls">
-      <input type="range" id="seek-bar" min="0" max="1000" value="0" aria-label="BGMの再生位置">
-      <span class="time-label" id="time-label">0:00 / 0:00</span>
-      <label class="check-label"><input type="checkbox" id="loop-check"> ループ</label>
-    </div>
-    <div id="bgm-status" role="alert"></div>
-    <span class="desc">ファイルをこの枠にドラッグ＆ドロップしても読み込めます（mp3 / m4a / wav / ogg / aac / flac）</span>
-  </div>
 
   <div class="panel panel-main">
     <div class="tempo-row">
@@ -516,6 +499,26 @@
     <div id="history-container">
       <span class="history-placeholder" id="history-placeholder">音を奏でると、ここに美しい足跡が残ります…</span>
     </div>
+  </div>
+
+  <div class="panel panel-bgm" id="bgm-panel">
+    <span class="panel-title rose">💿 Background BGM</span>
+    <div class="row bgm-row" style="align-items:center;">
+      <input type="file" id="mp3-input" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" class="hidden">
+      <button type="button" id="file-btn" class="btn-file">音楽ファイルを選択</button>
+      <div class="file-box">
+        <span id="file-name">Select your favorite track...</span>
+        <audio id="bgm-player" class="hidden" preload="metadata"></audio>
+        <button type="button" id="play-btn" class="btn-play hidden" aria-pressed="false" aria-label="BGMを再生">Play</button>
+      </div>
+    </div>
+    <div class="bgm-controls hidden" id="bgm-controls">
+      <input type="range" id="seek-bar" min="0" max="1000" value="0" aria-label="BGMの再生位置">
+      <span class="time-label" id="time-label">0:00 / 0:00</span>
+      <label class="check-label"><input type="checkbox" id="loop-check"> ループ</label>
+    </div>
+    <div id="bgm-status" role="alert"></div>
+    <span class="desc">ファイルをこの枠にドラッグ＆ドロップしても読み込めます（mp3 / m4a / wav / ogg / aac / flac）</span>
   </div>
 </div>
 
