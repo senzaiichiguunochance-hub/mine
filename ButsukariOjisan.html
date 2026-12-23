@@ -166,8 +166,8 @@ canvas{display:block}
 <div id="howto-section" class="hidden">
 <div class="howto">
 <div><b>🎯 ルール</b><br>足元のリングが緑の人＝ぶつかってOK＆成長。赤い人は大きいので、そのまま当たると0.13倍小さくなる（黄色はあと少し）。0.20倍まで小さくなると消滅。ビーム3発で相手は1秒停止。⚔️刃アイテム中は主人公の周りを3本の巨大な刃が回り、触れた敵はビームが当たったときと同じく小さくなる。</div>
-<div><b>🔥 コンボ＆フィーバー</b><br>4秒以内に連続ヒットでコンボ加算。10コンボで8秒フィーバー（無敵＋速い＋ビーム連射）。</div>
-<div><b>🎁 アイテム（6種）</b><br>時間制限のあるものは全部10秒：🌟無敵10秒 / 🔱8方向ビーム10秒（前後左右＋斜め4方向） / 👟スピードアップ10秒（羽が生えて速くなる） / ⚔️刃10秒（3本が周りを回転）。時間制限なし：🥤巨大化 / ❤️ハート（サイズ全回復）。アイテム持ちを倒すと2個確定ドロップ。自然発生も多めで、光の柱が目印。</div>
+<div><b>🔥 コンボ＆フィーバー</b><br>4秒以内に連続ヒットでコンボ加算。5コンボで8秒フィーバー（ランダムで①🌟無敵＋👟スピードアップ、②⚔️刃＋🔱8方向ビーム＋👟スピードアップ。フィーバー中はスコア2倍）。</div>
+<div><b>🎁 アイテム（6種）</b><br>時間制限のあるものは全部10秒：🌟無敵10秒 / 🔱8方向ビーム10秒（前後左右＋斜め4方向） / 👟スピードアップ10秒（羽が生えて速くなり、ダッシュしてもスタミナが減らない） / ⚔️刃10秒（3本が周りを回転）。時間制限なし：🥤巨大化 / ❤️ハート（サイズ全回復。すでに1.00倍以上で大きくならない場合は、フィーバーの2種類のうちランダムな1種類が10秒）。アイテム持ちを倒すと2個確定ドロップ。自然発生も多めで、光の柱が目印。</div>
 <div><b>👥 敵の種類</b><br>一般人・逃げ足さん（速い・高得点）・追跡さん・ガードさん（正面ビーム無効・5発で盾消滅）・アイテム持ち。星のアホ毛とマフラーが主人公で、フードの色はプレイごとにランダム。敵も同じマスコット族で、タイプごとにハチマキ・眉毛・帽子・頭のプレゼント箱などの見た目が付きます。</div>
 </div>
 </div>
@@ -240,7 +240,7 @@ var fxRings=[],popTexts=[],ambientPts=null,ambientVel=null,camShake=0,chargeOrb=
 var keys={},isActive=false,isPaused=false;
 var camYaw=0,camPitch=0.32;
 var combo=0,comboTimer=0,maxCombo=0,score=0,koCount=0,totalKO=0,totalScore=0;
-var fever=false,feverTimer=0,beamCooldown=0,chargeTime=0,isCharging=false;
+var fever=false,feverTimer=0,feverType=0,beamCooldown=0,chargeTime=0,isCharging=false;var FEVER_HITS=5; // 5ヒット（5コンボ）でフィーバー
 var dashStamina=100,dashing=false,dashingNow=false;
 var elapsedStage=0;
 var currentStage=0,koTarget=10;
@@ -820,7 +820,7 @@ spawnParticles(mesh.position,0xff9ec4,charged?10:5);if(charged)camShake=Math.max
 beams.push({mesh:mesh,dir:dir,speed:36,life:1.6,charged:!!charged,big:big,hit:new Set(),pierceBudget:pierceBudget||null,trail:0});
 }
 function fireBeam(charged){
-if(beamCooldown>0)return;beamCooldown=fever?0.12:(rapidTimer>0?0.16:0.32);
+if(beamCooldown>0)return;beamCooldown=rapidTimer>0?0.16:0.32;
 var dir=new THREE.Vector3(0,0,1).applyQuaternion(player.quaternion);
 var pierceBudget=pierceTimer>0?{count:0,max:3}:null;
 if(triTimer>0){
@@ -915,13 +915,19 @@ if(!t)t=types[0];
 var mesh=buildItemMesh(t);
 mesh.position.copy(pos);mesh.position.y=1;scene.add(mesh);items.push({mesh:mesh,type:t.k,emoji:t.e,timer:10,bob:Math.random()*6});
 }
+function randomFeverType(){return Math.random()<0.5?1:2}
+function feverBundleLabel(type){return type===1?'🌟無敵＋👟スピードアップ':'⚔️刃＋🔱8方向ビーム＋👟スピードアップ'}
+// フィーバーの2種類：①無敵＋スピードアップ ②刃＋8方向ビーム＋スピードアップ。
+// スピードアップ中（speedTimer>0）はダッシュしてもスタミナが減らない。
+// 既に効いているアイテムの残り時間は短くしない。
+function grantFeverBundle(type,duration){speedTimer=Math.max(speedTimer,duration);if(type===1){starTimer=Math.max(starTimer,duration)}else{bladeTimer=Math.max(bladeTimer,duration);triTimer=Math.max(triTimer,duration)}return type}
 function applyItem(type){
 sItem(type);
 if(type==='drink'){playerScale=Math.min(MAX_PLAYER_SCALE,playerScale+0.18);toast('🥤 巨大化！ +0.18');score+=100}
-if(type==='speed'){speedTimer=10;activeItem='👟 スピードアップ 10秒';activeItemTimer=10;toast('👟 スピードアップ！ 10秒間')}
+if(type==='speed'){speedTimer=10;activeItem='👟 スピードアップ＋スタミナ消費なし 10秒';activeItemTimer=10;toast('👟 スピードアップ！ 10秒間ダッシュしてもスタミナが減らない！',1800)}
 if(type==='rapid'){rapidTimer=8;activeItem='⚡ ビーム連射 8秒';activeItemTimer=8;toast('⚡ ビーム連射！')}
 if(type==='shield'){shield=true;activeItem='🛡️ シールド';activeItemTimer=999;toast('🛡️ シールド装備！次の被弾を防ぐ')}
-if(type==='heart'){if(playerScale<1){playerScale=1;toast('❤️ サイズ全回復！ 1.00倍に戻った！')}else{score+=200;toast('❤️ サイズは十分！ +200点')}}
+if(type==='heart'){if(playerScale<1){playerScale=1;toast('❤️ サイズ全回復！ 1.00倍に戻った！')}else{var _heartType=grantFeverBundle(randomFeverType(),10);toast('❤️ サイズは十分！ '+feverBundleLabel(_heartType)+' 10秒！',2200)}}
 if(type==='star'){starTimer=10;activeItem='🌟 無敵 10秒';activeItemTimer=10;toast('🌟 無敵！ 10秒間なんでもぶつかれる！')}
 if(type==='pierce'){pierceTimer=8;activeItem='🎯 貫通ビーム 8秒';activeItemTimer=8;toast('🎯 貫通ビーム！ 8秒間')}
 if(type==='tri'){triTimer=10;activeItem='🔱 8方向ビーム 10秒';activeItemTimer=10;toast('🔱 8方向ビーム！ 10秒間')}
@@ -935,13 +941,13 @@ if(type==='shock'){npcs.forEach(function(p){if(p.mesh.visible&&!p.flying){p.upda
 updatePlayerScale();updateHUD();
 }
 function updatePlayerScale(){var s=0.45*playerScale;player.scale.set(s,s,s);$('size-num').textContent=playerScale.toFixed(2)+'倍';var pct=Math.max(0,Math.min(100,(playerScale-1)/(MAX_PLAYER_SCALE-1)*100));$('gauge-fill').style.width=pct+'%'}
-function addCombo(){combo++;comboTimer=4;maxCombo=Math.max(maxCombo,combo);if(combo%5===0&&combo!==10)bell(PENTA[Math.min(combo,PENTA.length-1)]*2,0,0.05,0.45);if(combo===10&&!fever){fever=true;feverTimer=8;toast('🔥 フィーバー！無敵＆高速＆連射！',2200);if(player){spawnFxRing(player.position,0xffd166,7,0.8);spawnStars(player.position,16);spawnParticles(player.position,0xffd166,30)}camShake=Math.max(camShake,0.25);sFever()}}
+function addCombo(){combo++;comboTimer=4;maxCombo=Math.max(maxCombo,combo);if(combo%5===0&&combo!==FEVER_HITS)bell(PENTA[Math.min(combo,PENTA.length-1)]*2,0,0.05,0.45);if(combo===FEVER_HITS&&!fever){fever=true;feverTimer=8;feverType=grantFeverBundle(randomFeverType(),8);toast('🔥 フィーバー！'+feverBundleLabel(feverType)+'！',2200);if(player){spawnFxRing(player.position,0xffd166,7,0.8);spawnStars(player.position,16);spawnParticles(player.position,0xffd166,30)}camShake=Math.max(camShake,0.25);sFever()}}
 function updateHUD(){
-$('score').textContent=score;$('ko-count').textContent=koCount;var _kt=$('ko-target');if(_kt)_kt.textContent=koTarget;$('combo-num').textContent=combo;$('combo-state').textContent=fever?'🔥 FEVER '+feverTimer.toFixed(0)+'s':(combo>0?'あと '+(10-combo)+' でフィーバー':'—');
-$('fever-fill').style.width=(fever?100:Math.min(100,combo*10))+'%';
+$('score').textContent=score;$('ko-count').textContent=koCount;var _kt=$('ko-target');if(_kt)_kt.textContent=koTarget;$('combo-num').textContent=combo;$('combo-state').textContent=fever?'🔥 FEVER '+(feverType===1?'無敵':'刃＋8方向')+' '+feverTimer.toFixed(0)+'s':(combo>0?'あと '+Math.max(0,FEVER_HITS-combo)+' でフィーバー':'—');
+$('fever-fill').style.width=(fever?100:Math.min(100,combo*(100/FEVER_HITS)))+'%';
 var m=Math.max(0,Math.floor(elapsedStage/60)),s=Math.max(0,Math.floor(elapsedStage%60));$('timer').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
-var _df=$('dash-fill');if(_df)_df.style.width=Math.max(0,Math.min(100,dashStamina))+'%';var _ds=$('dash-state');if(_ds)_ds.textContent=dashingNow?'💨 ダッシュ中！':(dashStamina<=5?'スタミナ切れ…':'—');
-var _labels=[];if(shield)_labels.push('🛡️ シールド');if(starTimer>0)_labels.push('🌟 無敵 '+Math.ceil(starTimer)+'秒');if(speedTimer>0)_labels.push('👟 スピードアップ '+Math.ceil(speedTimer)+'秒');if(bigBeamTimer>0)_labels.push('💫 デカいビーム '+Math.ceil(bigBeamTimer)+'秒');if(rapidTimer>0)_labels.push('⚡ 連射 '+Math.ceil(rapidTimer)+'秒');if(pierceTimer>0)_labels.push('🎯 貫通 '+Math.ceil(pierceTimer)+'秒');if(triTimer>0)_labels.push('🔱 8方向ビーム '+Math.ceil(triTimer)+'秒');if(bladeTimer>0)_labels.push('⚔️ 刃 '+Math.ceil(bladeTimer)+'秒');if(scoreTimer>0)_labels.push('⭐ スコア2倍 '+Math.ceil(scoreTimer)+'秒');if(slowTimer>0)_labels.push('🐌 スロー '+Math.ceil(slowTimer)+'秒');if(growthTimer>0)_labels.push('💪 成長アップ '+Math.ceil(growthTimer)+'秒');$('item-label').textContent=_labels.length?_labels.join('・'):'なし';
+var _df=$('dash-fill');if(_df)_df.style.width=Math.max(0,Math.min(100,dashStamina))+'%';var _ds=$('dash-state');if(_ds)_ds.textContent=speedTimer>0?(dashingNow?'💨 ダッシュ中！スタミナ消費なし':'👟 スタミナ消費なし'):(dashingNow?'💨 ダッシュ中！':(dashStamina<=5?'スタミナ切れ…':'—'));
+var _labels=[];if(shield)_labels.push('🛡️ シールド');if(starTimer>0)_labels.push('🌟 無敵 '+Math.ceil(starTimer)+'秒');if(speedTimer>0)_labels.push('👟 スピードアップ＋スタミナ消費なし '+Math.ceil(speedTimer)+'秒');if(bigBeamTimer>0)_labels.push('💫 デカいビーム '+Math.ceil(bigBeamTimer)+'秒');if(rapidTimer>0)_labels.push('⚡ 連射 '+Math.ceil(rapidTimer)+'秒');if(pierceTimer>0)_labels.push('🎯 貫通 '+Math.ceil(pierceTimer)+'秒');if(triTimer>0)_labels.push('🔱 8方向ビーム '+Math.ceil(triTimer)+'秒');if(bladeTimer>0)_labels.push('⚔️ 刃 '+Math.ceil(bladeTimer)+'秒');if(scoreTimer>0)_labels.push('⭐ スコア2倍 '+Math.ceil(scoreTimer)+'秒');if(slowTimer>0)_labels.push('🐌 スロー '+Math.ceil(slowTimer)+'秒');if(growthTimer>0)_labels.push('💪 成長アップ '+Math.ceil(growthTimer)+'秒');$('item-label').textContent=_labels.length?_labels.join('・'):'なし';
 }
 function shareTextFor(kind){
 var st=getStageConfig(currentStage);
@@ -970,7 +976,7 @@ $('result-panel').classList.remove('hidden');$('hud').classList.add('hidden');$(
 }
 function startStage(idx){
 endShown=false;clearTransient();
-currentStage=idx;koTarget=getStageConfig(idx).npc;playerScale=1;combo=0;maxCombo=Math.max(0,maxCombo);comboTimer=0;fever=false;score=0;koCount=0;elapsedStage=0;beamCooldown=0;rapidTimer=0;speedTimer=0;starTimer=0;pierceTimer=0;triTimer=0;bladeTimer=0;bigBeamTimer=0;scoreTimer=0;slowTimer=0;growthTimer=0;shield=false;activeItem=null;activeItemTimer=0;dashStamina=100;clickTarget=null;mouseDashing=false;isCharging=false;mouseCharging=false;dashBurst=0;knockTimer=0;invTimer=0;squashT=0;chargeTime=0;mouseSeen=false;mouseGround=null;joyVec.x=0;joyVec.y=0;dashingBtn=false;keys={};if(targetMarker)targetMarker.visible=false;var _knob=$('joy-knob');if(_knob){_knob.style.left='50%';_knob.style.top='50%'}
+currentStage=idx;koTarget=getStageConfig(idx).npc;playerScale=1;combo=0;maxCombo=Math.max(0,maxCombo);comboTimer=0;fever=false;feverTimer=0;feverType=0;score=0;koCount=0;elapsedStage=0;beamCooldown=0;rapidTimer=0;speedTimer=0;starTimer=0;pierceTimer=0;triTimer=0;bladeTimer=0;bigBeamTimer=0;scoreTimer=0;slowTimer=0;growthTimer=0;shield=false;activeItem=null;activeItemTimer=0;dashStamina=100;clickTarget=null;mouseDashing=false;isCharging=false;mouseCharging=false;dashBurst=0;knockTimer=0;invTimer=0;squashT=0;chargeTime=0;mouseSeen=false;mouseGround=null;joyVec.x=0;joyVec.y=0;dashingBtn=false;keys={};if(targetMarker)targetMarker.visible=false;var _knob=$('joy-knob');if(_knob){_knob.style.left='50%';_knob.style.top='50%'}
 if(idx===0){totalScore=0;totalKO=0;maxCombo=0}
 if(chargeOrb)chargeOrb.visible=false;camShake=0;chargeDinged=false;prevDashing=false;
 if(idx===0)randomizeHeroColor();
@@ -1005,7 +1011,7 @@ if(isActive&&!isPaused){
 elapsedStage+=dt;
 if(beamCooldown>0)beamCooldown-=dt;if(knockTimer>0)knockTimer-=dt;if(invTimer>0)invTimer-=dt;
 if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0&&!fever)combo=0}
-if(fever){feverTimer-=dt;if(feverTimer<=0){fever=false;combo=0}}
+if(fever){feverTimer-=dt;if(feverTimer<=0){fever=false;feverType=0;combo=0}}
 if(rapidTimer>0)rapidTimer-=dt;if(speedTimer>0)speedTimer-=dt;if(starTimer>0)starTimer-=dt;if(pierceTimer>0)pierceTimer-=dt;if(triTimer>0)triTimer-=dt;if(bladeTimer>0)bladeTimer-=dt;if(bigBeamTimer>0)bigBeamTimer-=dt;if(scoreTimer>0)scoreTimer-=dt;if(slowTimer>0)slowTimer-=dt;if(growthTimer>0)growthTimer-=dt;if(activeItemTimer>0&&activeItemTimer<900){activeItemTimer-=dt;if(activeItemTimer<=0)activeItem=null}
 dashStamina=Math.min(100,dashStamina+dt*22);
 // movement
@@ -1027,9 +1033,9 @@ if(distT<0.7){clickTarget=null;if(targetMarker)targetMarker.visible=false}
 else{move.copy(toT.normalize());speedFactor=distT<1.6?0.55:1}
 }
 if(dashBurst>0)dashBurst-=dt;
-var wantDash=(keys['ShiftLeft']||keys['ShiftRight']||dashingBtn||mouseDashing||dashBurst>0)&&dashStamina>5;
+var wantDash=(keys['ShiftLeft']||keys['ShiftRight']||dashingBtn||mouseDashing||dashBurst>0)&&(dashStamina>5||speedTimer>0); // スピードアップ中はスタミナ切れでもダッシュ可
 dashingNow=wantDash&&move.lengthSq()>0;if(dashingNow&&!prevDashing)sDash();prevDashing=dashingNow;
-var speed=(speedTimer>0?13.5:(fever?13:9))*(wantDash?1.55:1)*speedFactor;if(dashingNow)dashStamina=Math.max(0,dashStamina-dt*38);
+var speed=(speedTimer>0?13.5:9)*(wantDash?1.55:1)*speedFactor;if(dashingNow&&speedTimer<=0)dashStamina=Math.max(0,dashStamina-dt*38); // スピードアップ中はスタミナが減らない
 var moving=false;
 if(knockTimer<=0&&move.lengthSq()>0){move.normalize();player.position.addScaledVector(move,speed*dt);player.rotation.y=Math.atan2(move.x,move.z);moving=true;
 if(controlMode!=='wasd'&&!kbActive&&!(joyVec.x||joyVec.y)){var desiredYaw=Math.atan2(-move.x,-move.z);camYaw=lerpAngle(camYaw,desiredYaw,dt*2.2)}
@@ -1100,7 +1106,7 @@ p.mesh.position.addScaledVector(p.vel,dt);p.mesh.position.y=1.1*p.scaleF;
 if(p.vel.lengthSq()>0.02)p.mesh.rotation.y=Math.atan2(p.vel.x,p.vel.z);
 if(p.stun<=0){p.anims.anim.position.y=Math.abs(Math.sin(t*1.25+p.mesh.position.x))*0.18;p.anims.armL.position.z=0.2+Math.sin(t*1.25)*0.55;p.anims.armR.position.z=0.2-Math.sin(t*1.25)*0.55}
 if(p.squash>0){p.squash-=dt;var sq=Math.max(0,p.squash/0.22);p.anims.anim.scale.set(1+0.3*sq,1-0.28*sq,1+0.3*sq)}else p.anims.anim.scale.set(1,1,1);
-if(p.anims.ringMat){var _win=fever||starTimer>0||curR>=p.radius;
+if(p.anims.ringMat){var _win=starTimer>0||curR>=p.radius; // 無敵は①（starTimer）のときだけ。②のフィーバー自体は無敵ではない
 p.anims.ringMat.color.setHex(_win?0x2ed573:(p.radius<curR*1.18?0xffd166:0xff4757));
 p.anims.ringMat.opacity=_win?0.95:0.8}
 if(p.anims.dizzy){p.anims.dizzy.visible=p.stun>0;if(p.stun>0)p.anims.dizzy.material.rotation+=dt*6}
@@ -1113,7 +1119,7 @@ if(knockTimer<=0&&invTimer<=0){
 var dist=distXZ(player.position,p.mesh.position);var minD=curR+p.radius;
 if(dist<minD){
 var dir=new THREE.Vector3().subVectors(p.mesh.position,player.position);dir.y=0;dir.normalize();
-if(fever||starTimer>0||curR>=p.radius){
+if(starTimer>0||curR>=p.radius){
 // win bump
 var gain=(p.type==='runner'?0.13:0.10)*(growthTimer>0?2:1);playerScale=Math.min(MAX_PLAYER_SCALE,playerScale+gain);var pts=p.type==='runner'?300:p.type==='item'?250:150;var gainedPts=Math.round(pts*(1+combo*0.1)*((fever||scoreTimer>0)?2:1));score+=gainedPts;koCount++;addCombo();sHit(combo);
 var droppedType=null;if(p.type==='item')droppedType=pickItemKey();
@@ -1127,7 +1133,6 @@ updatePlayerScale();
 if(koCount>=koTarget){showClear();return}
 }else{
 if(shield){shield=false;if(activeItem==='🛡️ シールド'){activeItem=null;activeItemTimer=0}toast('🛡️ シールドで防いだ！');p.vel.copy(dir).multiplyScalar(4);invTimer=1;knockTimer=0.3;sShield()}
-else if(fever){/* fever already handled as win */}
 else{
 playerScale=Math.max(0.20,playerScale-0.13);combo=0;spawnFxRing(player.position,0xff4757,3.2,0.5);spawnPopText(player.position,'-0.13','#ff8fa3');camShake=Math.max(camShake,0.3);var kb=dir.clone().negate();playerVel.set(kb.x*20,8,kb.z*20);knockTimer=0.55;invTimer=1.2;squashT=0.22;spawnParticles(player.position,0x88bbff,14);sHurt();toast(playerScale<=0.20?'💥 小さくなりすぎて消えちゃった…':'💥 大きい人に当たった！小さくなった',1300);updatePlayerScale();
 if(playerScale<=0.20){showResult();return}

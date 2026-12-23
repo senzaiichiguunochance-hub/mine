@@ -1266,9 +1266,28 @@ function playSeMp3(key, fallback){
     }
   }catch(e){ fail(); }
 }
+/* ホームラン動画（common/homerun.mp4）が再生される場合は動画の音声と
+   ヒット音が二重になるので、動画の成否が分かるまでヒット音を保留する。
+   動画が音声付きで再生されたら破棄し、無い／読めない／再生失敗で
+   チームhitカットインにフォールバックしたらその時点で鳴らす。
+   起動時の存在確認で「無い」と分かっている場合は最初から鳴らす */
+var pendingHrHitSound = null;
+function playPendingHrHitSound(){
+  if(!pendingHrHitSound) return;
+  var play = pendingHrHitSound;
+  pendingHrHitSound = null;
+  play();
+}
+function cancelPendingHrHitSound(){ pendingHrHitSound = null; }
 function playResultSound(kind, playerIsBatter){
   if(!soundOn) return;
   var fallback = function(){ playSynthResultSound(kind, playerIsBatter); };
+  if(kind === "hr" && homerunVideoState !== "err"){
+    pendingHrHitSound = function(){
+      if(soundOn) playSeMp3("hit", fallback);
+    };
+    return;
+  }
   if(["hit","double","triple","hr"].indexOf(kind) >= 0) playSeMp3("hit", fallback);
   else if(kind === "strikeout") playSeMp3("strikeout", fallback);
   else fallback();
@@ -1751,6 +1770,7 @@ var resultCutInShownAny = false; /* 実際に表示された画像があるか *
 var resultCutInStepActive = false;
 
 function cancelResultCutIns(){
+  cancelPendingHrHitSound(); /* 結果表示が終わったら保留中のヒット音は鳴らさない */
   stopCutInVideo(); /* タップスキップ・終了時は動画も止める */
   resultCutInQueue = [];
   clearTimeout(resultCutInTimer);
@@ -2020,6 +2040,7 @@ function advanceResultCutIn(){
   function fallbackToTeam(){
     if(!useVideo || videoFailed || token !== cutInToken || phase !== "anim") return;
     videoFailed = true;
+    playPendingHrHitSound(); /* 動画が使えないのでヒット音を鳴らす */
     setCutInVideoState(step.videoSrc, "err");
     stopCutInVideo();
     clearTimeout(wordHideTimer); wordHideTimer = null;
@@ -2061,6 +2082,10 @@ function advanceResultCutIn(){
       if(token !== cutInToken || phase !== "anim") return;
       videoPlaying = true;
       videoReady = true;
+      /* 動画が音声付きで再生されたらヒット音は出さない（二重防止）。
+         ミュート再生に落ちた場合は動画の音が無いのでヒット音を鳴らす */
+      if(v.muted) playPendingHrHitSound();
+      else cancelPendingHrHitSound();
       setCutInVideoState(step.videoSrc, "ok");
       resultCutInShownAny = true;
       clearTimeout(resultCutInCapTimer);
@@ -2201,7 +2226,6 @@ function throwPitch(){
   banner.classList.add("show");
   var lc = cellEl(landing);
   lc.classList.remove("pop"); void lc.offsetWidth; lc.classList.add("pop");
-  playResultSound(info.kind, info.batting === "you");
 
   /* 振動: ホームランだけ短くブッ（音ON/OFFとは独立） */
   if(info.kind === "hr")
@@ -2245,6 +2269,10 @@ function throwPitch(){
     setResultBannerTextVisible(false);
   clearTimeout(animTimer);
   startResultCutIns(steps);
+  /* 結果音はカットイン開始後に判定する。ホームラン動画が同期的に
+     失敗した場合はこの時点で「無い」と分かりヒット音が鳴り、再生が
+     始まる場合は保留されて動画の音声と二重にならない */
+  playResultSound(info.kind, info.batting === "you");
 }
 function endAnim(){
   if(phase !== "anim") return;
