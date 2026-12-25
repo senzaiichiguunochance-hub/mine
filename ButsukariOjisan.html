@@ -1017,7 +1017,7 @@ colliders.forEach(function(c){var dx=pos.x-c.x,dz=pos.z-c.z;var px=c.hw+r-Math.a
 pos.x=Math.max(-WORLD+r,Math.min(WORLD-r,pos.x));pos.z=Math.max(-WORLD+r,Math.min(WORLD-r,pos.z));
 }
 function animate(ts){
-requestAnimationFrame(animate);if(ts&&lastFrameTs&&ts-lastFrameTs<15)return;lastFrameTs=ts||lastFrameTs;var dt=Math.min(clock.getDelta(),0.05); // 120Hzスマホでも60fps上限var t=Date.now()*0.012;
+requestAnimationFrame(animate);if(ts&&lastFrameTs&&ts-lastFrameTs<15)return;lastFrameTs=ts||lastFrameTs;var dt=Math.min(clock.getDelta(),0.05);var t=Date.now()*0.012; // 120Hzスマホでも60fps上限
 if(isActive&&!isPaused){
 elapsedStage+=dt;
 if(beamCooldown>0)beamCooldown-=dt;if(knockTimer>0)knockTimer-=dt;if(invTimer>0)invTimer-=dt;
