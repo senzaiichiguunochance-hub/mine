@@ -1,0 +1,3127 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>ファーストゾンビ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10142a; }
+  body {
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+    color: #eef2ff; user-select: none; -webkit-user-select: none; touch-action: none;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  #wrap { position: fixed; inset: 0; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: absolute; inset: 0; pointer-events: none; display: none; }
+  #hud.on { display: block; }
+  .panel {
+    background: rgba(16,20,42,.78); border: 2px solid rgba(126,224,129,.35);
+    border-radius: 14px; padding: 8px 12px; backdrop-filter: blur(4px);
+    box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  }
+  #stats { position: absolute; top: 10px; left: 10px; min-width: 212px; }
+  .stat-row.ratio { align-items: center; }
+  .stat-row.ratio .stat-label { color: #a9f0ab; font-size: 13px; }
+  #ratioNum { font-size: 34px; font-weight: 800; line-height: 1.05; color: #a4f27d;
+    text-shadow: 0 2px 0 rgba(30,122,52,.8), 0 3px 12px rgba(0,0,0,.55); }
+  #ratioNum.mid { color: #ffd166; text-shadow: 0 2px 0 rgba(150,100,10,.85), 0 3px 12px rgba(0,0,0,.55); }
+  #ratioNum.high { color: #ff9f43; text-shadow: 0 2px 0 rgba(150,60,10,.85), 0 3px 12px rgba(0,0,0,.55); }
+  #ratioNum.final { color: #ff5d8f; text-shadow: 0 2px 0 rgba(150,20,70,.9), 0 3px 14px rgba(255,93,143,.6);
+    animation: hpBlink .45s infinite alternate; }
+  #ratioBar { background: linear-gradient(90deg,#4cc95e,#a4f27d,#ffd166,#ff5d8f); width: 0%; }
+  .stat-row { display: flex; align-items: baseline; gap: 8px; line-height: 1.25; }
+  .stat-label { font-size: 12px; font-weight: 700; color: #a9f0ab; letter-spacing: .04em; }
+  .stat-num { font-size: 24px; font-weight: 800; color: #fff; }
+  .stat-num small { font-size: 13px; color: #9aa6d8; font-weight: 700; }
+  .stat-row.hp .stat-label { color: #ffb3c8; }
+  .stat-row.hp .stat-num { font-size: 18px; }
+  .stat-row.bite .stat-label { color: #ffd166; }
+  .stat-row.bite .stat-num { font-size: 15px; }
+  #hpHearts { font-size: 12px; letter-spacing: 1px; color: #ff5d8f; line-height: 1.1; }
+  #hpHearts .off { color: rgba(255,255,255,.22); }
+  #hpRow.low .stat-num { color: #ff8fb3; animation: hpBlink .45s infinite alternate; }
+  @keyframes hpBlink { from { opacity: .55; } to { opacity: 1; } }
+  .bar { height: 9px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; margin: 3px 0 6px; }
+  .bar > div { height: 100%; border-radius: 99px; transition: width .25s; }
+  #hpBar { background: linear-gradient(90deg,#ff5d8f,#ffb35d); width: 100%; }
+  #biteBar { background: linear-gradient(90deg,#ffd166,#fff3b0); width: 0%; }
+  #absorbRow { font-size: 12px; font-weight: 700; color: #c9b8ff; display: none; }
+  #absorbRow.on { display: block; }
+  #specialRow { font-size: 12px; font-weight: 800; color: #ffd166; margin-top: 2px; }
+
+  #specialPill {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    text-align: center; min-width: 168px; padding: 6px 16px 8px;
+    border-color: rgba(255,209,102,.45);
+  }
+  #specialPill .cap { font-size: 11px; font-weight: 800; color: #ffd166; letter-spacing: .12em; }
+  #specialTimer { font-size: 26px; font-weight: 800; line-height: 1.1; }
+  #specialState { font-size: 12px; font-weight: 700; color: #ffd166; min-height: 15px; }
+  #specialPill.warn { animation: pillPulse .5s infinite alternate; border-color: #ff5d8f; }
+  @keyframes pillPulse { from { box-shadow: 0 0 0 rgba(255,93,143,0);} to { box-shadow: 0 0 22px rgba(255,93,143,.75);} }
+
+  #rightBox { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  #minimap { border-radius: 12px; border: 2px solid rgba(154,166,216,.4); background: rgba(13,17,38,.85); display: block; }
+  #btnRow { display: flex; gap: 8px; pointer-events: auto; }
+  .icon-btn {
+    min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 12px; cursor: pointer;
+    background: rgba(16,20,42,.82); color: #eef2ff; border: 2px solid rgba(154,166,216,.45);
+    font-family: inherit; font-size: 13px; font-weight: 800;
+  }
+  .icon-btn:active { transform: scale(.95); }
+  #elapsed { font-size: 13px; font-weight: 800; color: #cdd6ff; background: rgba(16,20,42,.7); padding: 3px 10px; border-radius: 99px; }
+
+  #boostBox {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    width: min(340px, 46vw); text-align: center;
+  }
+  #boostBox .cap { font-size: 11px; font-weight: 800; letter-spacing: .18em; color: #ffe08a; text-shadow: 0 1px 4px #000; }
+  #boostBarWrap { height: 14px; border-radius: 99px; background: rgba(10,12,28,.72); border: 2px solid rgba(255,209,102,.55); overflow: hidden; }
+  #boostBar { height: 100%; width: 100%; background: linear-gradient(90deg,#ff9f43,#ffd166,#fff3b0); border-radius: 99px; }
+  #boostBox.boosting #boostBar { background: linear-gradient(90deg,#ff5d8f,#ffd166,#fff); }
+
+  #banner {
+    position: absolute; z-index: 6; top: 24%; left: 50%; transform: translate(-50%,-50%) scale(.9);
+    font-size: clamp(22px, 4.6vw, 40px); font-weight: 800; color: #fff; text-align: center;
+    text-shadow: 0 3px 0 #b81d55, 0 6px 22px rgba(0,0,0,.6); opacity: 0; pointer-events: none;
+    transition: opacity .18s, transform .18s; white-space: normal;
+    width: min(94vw, 920px); line-height: 1.3;
+  }
+  #banner.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  #banner.green { text-shadow: 0 3px 0 #1e7a34, 0 6px 22px rgba(0,0,0,.6); }
+
+  /* ---------- hero / bite（ゾンビ1人目・FIRST BITE共通） / doctor cut-in ---------- */
+  #heroCutInLayer, #biteCutInLayer, #doctorCutInLayer {
+    position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #heroCutInImg, #biteCutInImg, #doctorCutInImg {
+    width: min(94vw, 960px); height: 82dvh; object-fit: contain; object-position: center;
+    display: none; filter: drop-shadow(0 10px 18px rgba(0,0,0,.6));
+  }
+  #heroCutInImg.show, #biteCutInImg.show, #doctorCutInImg.show { display: block; }
+  #biteCutInLayer { z-index: 7; flex-direction: column; }
+  #biteCutInLabel {
+    display: none; margin-top: -6dvh; padding: 8px 26px; border-radius: 99px;
+    background: rgba(10,14,32,.85); border: 3px solid #ffd166; color: #fff;
+    font-size: clamp(20px, 4.6vw, 38px); font-weight: 800; text-align: center;
+    text-shadow: 0 3px 0 #b81d55; box-shadow: 0 8px 30px rgba(0,0,0,.55);
+  }
+  #biteCutInLabel.show { display: block; }
+  #heroCutInImg.slide-from-right, #biteCutInImg.slide-from-right, #doctorCutInImg.slide-from-right { animation: heroCutInSlideRight .3s cubic-bezier(.25,1,.5,1) forwards; }
+  #heroCutInImg.slide-from-left, #biteCutInImg.slide-from-left, #doctorCutInImg.slide-from-left { animation: heroCutInSlideLeft .3s cubic-bezier(.25,1,.5,1) forwards; }
+  #heroCutInImg.slide-from-top, #biteCutInImg.slide-from-top, #doctorCutInImg.slide-from-top { animation: heroCutInSlideTop .35s cubic-bezier(.25,1,.5,1) forwards; }
+  #heroCutInImg.slide-from-bottom, #biteCutInImg.slide-from-bottom, #doctorCutInImg.slide-from-bottom { animation: heroCutInSlideBottom .35s cubic-bezier(.25,1,.5,1) forwards; }
+  #heroCutInImg.zoom-in, #biteCutInImg.zoom-in, #doctorCutInImg.zoom-in { transform-origin: center; animation: heroCutInZoomIn .45s cubic-bezier(.34,1.56,.64,1) forwards; }
+  #heroCutInImg.zoom-out, #biteCutInImg.zoom-out, #doctorCutInImg.zoom-out { transform-origin: center; animation: heroCutInZoomOut .4s cubic-bezier(.25,1,.5,1) forwards; }
+  #heroCutInImg.rotate-in, #biteCutInImg.rotate-in, #doctorCutInImg.rotate-in { transform-origin: center; animation: heroCutInRotateIn .5s cubic-bezier(.25,1,.5,1) forwards; }
+  #heroCutInImg.flip-in, #biteCutInImg.flip-in, #doctorCutInImg.flip-in { animation: heroCutInFlipIn .5s cubic-bezier(.25,1,.5,1) forwards; }
+  #heroCutInImg.leaving, #biteCutInImg.leaving, #doctorCutInImg.leaving { animation: heroCutInFade .18s ease forwards; }
+  @keyframes heroCutInSlideRight { 0% { transform: translateX(200%); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
+  @keyframes heroCutInSlideLeft { 0% { transform: translateX(-200%); opacity: 0; } 100% { transform: translateX(0); opacity: 1; } }
+  @keyframes heroCutInSlideTop { 0% { transform: translateY(-200%); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+  @keyframes heroCutInSlideBottom { 0% { transform: translateY(200%); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+  @keyframes heroCutInZoomIn { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes heroCutInZoomOut { 0% { transform: scale(3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes heroCutInRotateIn { 0% { transform: rotate(-360deg) scale(0); opacity: 0; } 100% { transform: rotate(0) scale(1); opacity: 1; } }
+  @keyframes heroCutInFlipIn { 0% { transform: perspective(800px) rotateY(90deg); opacity: 0; } 100% { transform: perspective(800px) rotateY(0); opacity: 1; } }
+  @keyframes heroCutInFade { from { opacity: 1; } to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    #heroCutInImg, #biteCutInImg, #doctorCutInImg { animation: none !important; }
+  }
+
+  /* ---------- touch controls ---------- */
+  #touchUI { display: none; }
+  body.touch #touchUI { display: block; }
+  #stickBase {
+    position: absolute; left: 22px; width: 124px; height: 124px; border-radius: 50%;
+    bottom: calc(30px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.28); pointer-events: auto;
+  }
+  #stickKnob {
+    position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%;
+    transform: translate(-50%,-50%); background: rgba(126,224,129,.85);
+    border: 3px solid rgba(255,255,255,.8); box-shadow: 0 4px 14px rgba(0,0,0,.4);
+  }
+  #boostBtn {
+    position: absolute; right: 22px; width: 96px; height: 96px; border-radius: 50%;
+    bottom: calc(38px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: radial-gradient(circle at 35% 30%, #ffe08a, #ff9f43 70%);
+    border: 3px solid rgba(255,255,255,.85); color: #6b3200; pointer-events: auto;
+    font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,.45);
+  }
+  #boostBtn:active, #boostBtn.held { transform: scale(.93); filter: brightness(1.15); }
+  body.touch #boostBox { bottom: calc(168px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: min(300px, 52vw); }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position: absolute; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+    padding: 16px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: radial-gradient(ellipse at 50% 38%, rgba(24,32,68,.55), rgba(8,10,24,.86) 78%);
+    overflow-y: auto;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    width: min(560px, 100%); text-align: center; padding: 26px 26px 22px;
+    background: rgba(18,23,48,.92); border: 2px solid rgba(126,224,129,.4); border-radius: 22px;
+    box-shadow: 0 18px 60px rgba(0,0,0,.55); margin: auto;
+  }
+  .game-title {
+    margin: 0; font-size: clamp(38px, 9vw, 60px); font-weight: 800; line-height: 1.12; letter-spacing: .02em;
+    color: #a4f27d; text-shadow: 0 4px 0 #1e7a34, 0 8px 28px rgba(76,201,94,.45);
+  }
+  .game-title .pink { color: #ff8fb3; text-shadow: 0 4px 0 #b81d55, 0 8px 28px rgba(255,93,143,.45); }
+  .tagline { margin: 8px 0 4px; font-size: clamp(14px,3.4vw,17px); font-weight: 700; color: #dbe4ff; }
+  .rules { text-align: left; margin: 16px auto 6px; max-width: 440px; font-size: 14px; line-height: 1.75; color: #c4cff5; }
+  .rules b { color: #fff; }
+  .rules .g { color: #a4f27d; font-weight: 800; }
+  .rules .p { color: #ff8fb3; font-weight: 800; }
+  .rules .y { color: #ffd166; font-weight: 800; }
+  .big-btn {
+    display: inline-block; margin-top: 18px; padding: 14px 46px; min-height: 54px;
+    font-family: inherit; font-size: 21px; font-weight: 800; color: #0c2b12; cursor: pointer;
+    background: linear-gradient(180deg,#b8f78d,#5ed46a); border: none; border-radius: 99px;
+    box-shadow: 0 6px 0 #1e7a34, 0 12px 28px rgba(0,0,0,.45);
+  }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #1e7a34; }
+  .sub-btn {
+    display: inline-block; margin: 14px 6px 0; padding: 10px 26px; min-height: 46px;
+    font-family: inherit; font-size: 15px; font-weight: 800; color: #dbe4ff; cursor: pointer;
+    background: rgba(255,255,255,.08); border: 2px solid rgba(154,166,216,.5); border-radius: 99px;
+  }
+  .sub-btn:active { transform: scale(.96); }
+  .controls-note { margin-top: 14px; font-size: 12.5px; color: #8f9bd0; line-height: 1.7; }
+  .music-box { margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgba(154,166,216,.35); }
+  .music-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .music-btn {
+    padding: 9px 18px; min-height: 42px; font-family: inherit; font-size: 14px; font-weight: 800;
+    color: #dbe4ff; cursor: pointer; background: rgba(255,255,255,.08);
+    border: 2px solid rgba(154,166,216,.5); border-radius: 99px;
+  }
+  .music-btn:active { transform: scale(.96); }
+  #musicName { margin-top: 9px; font-size: 13px; font-weight: 700; color: #a9f0ab; word-break: break-all; }
+  .overlay h2 { margin: 0 0 6px; font-size: clamp(26px,6vw,36px); font-weight: 800; }
+  .overlay .lead { margin: 0; color: #c4cff5; font-weight: 700; font-size: 15px; }
+
+  .result-stats { margin: 18px auto 4px; max-width: 400px; text-align: left; font-size: 15px; }
+  .result-stats .row { display: flex; justify-content: space-between; padding: 7px 4px; border-bottom: 1px dashed rgba(154,166,216,.3); }
+  .result-stats .k { color: #9aa6d8; font-weight: 700; }
+  .result-stats .v { font-weight: 800; color: #fff; }
+  #resultTitle.win { color: #a4f27d; text-shadow: 0 3px 0 #1e7a34; }
+  #resultTitle.lose { color: #ff8fb3; text-shadow: 0 3px 0 #b81d55; }
+
+  @media (max-width: 640px) {
+    #stats { width: 142px; min-width: 142px; padding: 6px 9px; }
+    #ratioNum { font-size: 22px; }
+    .stat-row.ratio { gap: 5px; }
+    .stat-row.ratio .stat-label { font-size: 10px; }
+    #specialRow { font-size: 10.5px; }
+    .stat-label { font-size: 11px; }
+    .stat-num { font-size: 17px; }
+    .stat-num small { font-size: 11px; }
+    .stat-row.hp .stat-num { font-size: 14px; }
+    #specialPill { left: 158px; transform: none; width: 124px; min-width: 0; padding: 4px 4px 5px; }
+    #specialPill .cap { font-size: 8.5px; letter-spacing: 0; }
+    .stat-row.bite .stat-label { font-size: 9.5px; }
+    .stat-row.bite .stat-num { font-size: 13px; }
+    #specialTimer { font-size: 19px; }
+    #specialState { font-size: 10.5px; }
+    #minimap { width: 88px; height: 59px; }
+    .icon-btn { min-width: 42px; padding: 0 8px; font-size: 12px; }
+    #elapsed { font-size: 12px; padding: 2px 8px; }
+    #banner { font-size: 20px; top: 36%; }
+    .card { padding: 12px 14px 10px; }
+    .game-title { font-size: 32px; }
+    .tagline { font-size: 13px; margin: 5px 0 2px; }
+    .rules { font-size: 11.5px; line-height: 1.42; margin-top: 8px; }
+    .big-btn { margin-top: 9px; padding: 10px 38px; min-height: 48px; font-size: 19px; }
+    .music-box { margin-top: 9px; padding-top: 8px; }
+    .music-btn { padding: 7px 14px; min-height: 38px; font-size: 13px; }
+    #musicName { margin-top: 6px; font-size: 12px; }
+    .controls-note { margin-top: 7px; font-size: 11.5px; line-height: 1.5; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="stats" class="panel">
+      <div class="stat-row ratio"><span class="stat-label">ゾンビ割合</span><span id="ratioNum">0.0%</span></div>
+      <div class="bar"><div id="ratioBar"></div></div>
+      <div class="stat-row"><span class="stat-label">群れ</span><span class="stat-num"><span id="swarmNum">0</span><small> 体</small></span></div>
+      <div class="stat-row hp" id="hpRow"><span class="stat-label">主人公HP</span><span class="stat-num"><span id="hpNum">10</span><small> / 10pt</small></span></div>
+      <div id="hpHearts"></div>
+      <div class="bar"><div id="hpBar"></div></div>
+      <div class="stat-row bite"><span class="stat-label">FIRST BITEまで</span><span class="stat-num"><span id="biteNum">100</span><small> 人</small></span></div>
+      <div class="bar"><div id="biteBar"></div></div>
+      <div id="absorbRow">吸収中 <span id="absorbNum">0</span> 体</div>
+      <div id="specialRow"></div>
+    </div>
+
+    <div id="specialPill" class="panel">
+      <div class="cap">ヒーロー／ドクター出現まで</div>
+      <div id="specialTimer">30</div>
+      <div id="specialState"></div>
+    </div>
+
+    <div id="rightBox">
+      <canvas id="minimap" width="168" height="112"></canvas>
+      <div id="elapsed">0:00</div>
+      <div id="btnRow">
+        <button class="icon-btn" id="soundBtn" aria-label="音のオン・オフ">音 ON</button>
+        <button class="icon-btn" id="pauseBtn" aria-label="ポーズ">❚❚</button>
+      </div>
+    </div>
+
+    <div id="boostBox">
+      <div class="cap">BOOST</div>
+      <div id="boostBarWrap"><div id="boostBar"></div></div>
+    </div>
+
+    <div id="banner"></div>
+
+    <div id="touchUI">
+      <div id="stickBase"><div id="stickKnob"></div></div>
+      <button id="boostBtn" aria-label="ブースト">ブースト</button>
+    </div>
+  </div>
+
+  <!-- Cut-ins (pointer-events: none; game keeps running). bite layer is shared by the first zombie and FIRST BITE -->
+  <div id="heroCutInLayer" aria-hidden="true"><img id="heroCutInImg" alt="" /></div>
+  <div id="biteCutInLayer" aria-hidden="true"><img id="biteCutInImg" alt="" /><div id="biteCutInLabel"></div></div>
+  <div id="doctorCutInLayer" aria-hidden="true"><img id="doctorCutInImg" alt="" /></div>
+
+  <!-- Title -->
+  <div class="overlay show" id="titleOverlay">
+    <div class="card">
+      <h1 class="game-title">ファースト<span class="pink">ゾンビ</span></h1>
+      <p class="tagline">きみは1番目のゾンビ。人間を0人にして、ゾンビ割合100%を目指せ！</p>
+      <div class="rules">
+        ・市民に触れると<span class="g">即ゾンビ化</span>。仲間も自動で追いかけて増やしてくれる。群れは<span class="g">100体を超えて</span>増やせて、人間0人の<span class="y">ゾンビ割合100%で勝利</span>！90%以上は市民の自動補充が止まる<br>
+        ・<span class="g">仲間ゾンビ1人目</span>の誕生時と、累計感染<span class="y">100人ごと</span>の<span class="y">FIRST BITE！</span>でカットインが入る<br>
+        ・主人公HPは<span class="p">10pt</span>。ビームを受けると1ptダメージ＋0.1秒停止。<span class="y">動きを止めると1秒に1pt回復</span>し、0ptでゲームオーバー<br>
+        ・<span class="y">ヒーローかスーパードクター</span>は初回30秒後、その後はゾンビ割合で間隔が変わる（30%以下30秒／50%以下20秒／70%以下15秒／70%超10秒）。同時に市民10名と警官2名も出現！<br>
+        ・ヒーローは連射ビームで仲間を倒す（仲間は<span class="y">1回当たると死亡</span>）が、<span class="g">仲間ゾンビが群がって倒せる</span>。主人公の接触も有効で、倒すと強い仲間になる<br>
+        ・<span class="p">スーパードクター</span>は攻撃せず、仲間のそばで<span class="y">0.1秒止まって治療</span>し、市民に戻してしまう。主人公の攻撃で中断できる。仲間はドクターを無視するので、倒せるのは<span class="y">主人公だけ</span>（接触でダメージ、ブーストは2倍）<br>
+        ・警官は0.5秒ごとにビーム（仲間は1回で死亡、吸収中の仲間は無事）。ビームは<span class="y">建物を貫通しない</span>ので、建物の陰は安全！<br>
+        ・ブースト中は仲間を<span class="y">吸収して加速</span>（吸収中の仲間はビームも治療も受けない）
+      </div>
+      <button class="big-btn" id="startBtn">スタート</button>
+      <div class="music-box">
+        <div class="music-btns">
+          <button class="music-btn" id="startSoundBtn" aria-pressed="true">音 ON</button>
+          <button class="music-btn" id="musicSelectBtn">音楽ファイルを選択</button>
+          <button class="music-btn" id="musicDeleteBtn" style="display:none">音楽を削除</button>
+        </div>
+        <input type="file" id="musicFileInput" accept="audio/*" style="display:none">
+        <div id="musicName">BGM：未選択</div>
+      </div>
+      <div class="controls-note">PC：WASD／矢印キーで移動、Shift／Spaceでブースト<br>スマホ：左スティックで移動、右ボタンでブースト</div>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div class="overlay" id="pauseOverlay">
+    <div class="card">
+      <h2>ポーズ中</h2>
+      <p class="lead">群れは待機中…</p>
+      <button class="big-btn" id="resumeBtn">つづける</button><br>
+      <button class="sub-btn" id="restartBtn">最初から</button>
+      <button class="sub-btn" id="quitBtn">タイトルへ</button>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="overlay" id="resultOverlay">
+    <div class="card">
+      <h2 id="resultTitle">勝利！</h2>
+      <p class="lead" id="resultLead"></p>
+      <div class="result-stats" id="resultStats"></div>
+        <button class="big-btn" id="replayBtn">もう一度</button><br>
+      <button class="sub-btn" id="resultTitleBtn">タイトルへ</button>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ============================================================
+   ファーストゾンビ — ゾンビ割合100%（人間0人）で勝利
+   2D Canvas / 空間グリッド / 活動・予備・吸収中の分離カウント
+   群れは100体を超えて増える（描画上限超過は予備カウント）。
+   主人公HP10pt、0ptでゲームオーバー。累計感染100人ごとに
+   FIRST BITEカットイン。ヒーロー／ドクターの出現間隔は
+   ゾンビ割合で決まり、割合90%以上は市民の自動補充が止まる。
+   ============================================================ */
+var WORLD_W = 2400, WORLD_H = 1600;
+var BITE_INTERVAL = 100;
+var PLAYER_MAX_HP = 10;
+var IS_TOUCH = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || "ontouchstart" in window;
+var REDUCED_MOTION = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+var ACTIVE_CAP = IS_TOUCH ? 250 : 350;
+/* 射撃仕様：警官0.5秒・ヒーロー約0.3秒、ビームが当たれば
+   普通の仲間も強い仲間も1回で死亡。主人公だけは1ptダメージ＋0.1秒停止 */
+var GUARD_RANGE = 178, GUARD_INTERVAL = 0.5;
+var HERO_RANGE = 288, HERO_INTERVAL = 0.3;
+/* 特殊出現：初回は開始30秒後を基本とし、その後の間隔は現在の
+   ゾンビ割合で決まる（30%以下30秒／30%超〜50%は20秒／
+   50%超〜70%は15秒／70%超〜100%未満は10秒）。割合が上がって
+   間隔が短くなったら、次回までの残り時間を新しい間隔以下に
+   切り詰める。ヒーローかスーパードクターのどちらか一方（50%ずつ）
+   で、合計上限3名。上限時はその回の特殊出現も同時出現も行わない。
+   出現のたび市民10名＋警官2名（割合90%以上でもこの増援は来る）。
+   警官上限は、初期2名＋同時出現分を成立させるため8名 */
+var SPECIAL_SPAWN_FIRST = 30, SPECIAL_SPAWN_INTERVAL = 30; /* 後者は30%以下帯の間隔 */
+var CITIZEN_SUPPLY_STOP_RATIO = 0.9; /* 割合90%以上は通常の市民自動補充を止める */
+var SPECIAL_CAP = 3;
+var REINFORCE_CITIZENS = 10, REINFORCE_GUARDS = 2;
+var GUARD_CAP = 8;
+var HUMAN_CAP = IS_TOUCH ? 118 : 150;
+if (IS_TOUCH) document.body.classList.add("touch");
+
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function dist2(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
+function rand(a, b) { return a + Math.random() * (b - a); }
+function randi(a, b) { return Math.floor(rand(a, b + 1)); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function angleLerp(a, b, t) {
+  var d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+function fmtTime(s) {
+  s = Math.floor(s);
+  return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+}
+
+/* ---------- マップ定義 ---------- */
+var BUILDINGS = [];
+(function () {
+  var cols = [240, 660, 1080, 1500, 1920], rows = [150, 560, 970, 1330];
+  var skip = { "1080,560": 1, "1080,970": 1, "240,1330": 1, "1920,150": 1 };
+  var roofs = ["#2b3358", "#33305c", "#28365a", "#3a2f57", "#2c3a54"];
+  var signs = ["#ff5d8f", "#4dd8ff", "#ffd166", "#7ee081", "#c39bff"];
+  for (var r = 0; r < rows.length; r++) for (var c = 0; c < cols.length; c++) {
+    var x = cols[c], y = rows[r];
+    if (skip[x + "," + y]) continue;
+    BUILDINGS.push({ x: x, y: y, w: 230, h: 170, roof: roofs[(r * 3 + c) % roofs.length], sign: signs[(r + c * 2) % signs.length], seed: r * 17 + c * 31 });
+  }
+})();
+function insideBuilding(x, y, m) {
+  for (var i = 0; i < BUILDINGS.length; i++) {
+    var b = BUILDINGS[i];
+    if (x > b.x - m && x < b.x + b.w + m && y > b.y - m && y < b.y + b.h + m) return b;
+  }
+  return null;
+}
+function pushOutOfBuildings(e) {
+  for (var i = 0; i < BUILDINGS.length; i++) {
+    var b = BUILDINGS[i];
+    var cx = clamp(e.x, b.x, b.x + b.w), cy = clamp(e.y, b.y, b.y + b.h);
+    var dx = e.x - cx, dy = e.y - cy, d2 = dx * dx + dy * dy;
+    if (d2 < e.r * e.r) {
+      if (d2 < 0.001) { e.y = b.y - e.r; continue; }
+      var d = Math.sqrt(d2);
+      e.x = cx + dx / d * e.r; e.y = cy + dy / d * e.r;
+    }
+  }
+  e.x = clamp(e.x, e.r + 6, WORLD_W - e.r - 6);
+  e.y = clamp(e.y, e.r + 6, WORLD_H - e.r - 6);
+}
+
+/* ---------- スプライト（事前描画） ---------- */
+function makeSprite(draw) {
+  var c = document.createElement("canvas");
+  c.width = c.height = 112;
+  draw(c.getContext("2d"));
+  return c;
+}
+function blobBody(g, body, belly) {
+  g.fillStyle = "rgba(0,0,0,.28)";
+  g.beginPath(); g.ellipse(56, 92, 30, 9, 0, 0, Math.PI * 2); g.fill();
+  /* 足 */
+  g.fillStyle = body;
+  g.beginPath(); g.ellipse(44, 88, 11, 8, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(68, 88, 11, 8, 0, 0, Math.PI * 2); g.fill();
+  /* 腕（前方へ） */
+  g.beginPath(); g.ellipse(86, 66, 13, 9, -0.5, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(86, 44, 13, 9, 0.5, 0, Math.PI * 2); g.fill();
+  /* 体 */
+  var grad = g.createRadialGradient(46, 42, 8, 56, 56, 42);
+  grad.addColorStop(0, belly); grad.addColorStop(1, body);
+  g.fillStyle = grad;
+  g.beginPath(); g.arc(56, 56, 36, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "rgba(255,255,255,.35)";
+  g.beginPath(); g.ellipse(66, 70, 15, 11, 0.4, 0, Math.PI * 2); g.fill();
+}
+function face(g, opts) {
+  opts = opts || {};
+  /* 目 */
+  g.fillStyle = "#fff";
+  g.beginPath(); g.arc(72, 46, 8.5, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(72, 66, 8.5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#20263f";
+  var px = opts.pupilX || 3;
+  g.beginPath(); g.arc(72 + px, 46, 4, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(72 + px, 66, 4, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#fff";
+  g.beginPath(); g.arc(74 + px, 44.5, 1.5, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(74 + px, 64.5, 1.5, 0, Math.PI * 2); g.fill();
+  /* ほっぺ */
+  g.fillStyle = "rgba(255,120,150,.5)";
+  g.beginPath(); g.ellipse(64, 38, 6, 4, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(64, 74, 6, 4, 0, 0, Math.PI * 2); g.fill();
+  /* 口 */
+  g.strokeStyle = "#20263f"; g.lineWidth = 3; g.lineCap = "round";
+  g.beginPath();
+  if (opts.open) { g.fillStyle = "#7a2436"; g.ellipse(84, 56, 6, 7.5, 0, 0, Math.PI * 2); g.fill(); }
+  else if (opts.wavy) { g.moveTo(80, 52); g.quadraticCurveTo(84, 56, 80, 60); g.stroke(); }
+  else { g.arc(80, 56, 5, -1.1, 1.1); g.stroke(); }
+}
+var zombieSprites = ["#5ed46a", "#4cc95e", "#79d95f", "#3fb96b"].map(function (col, i) {
+  return makeSprite(function (g) {
+    blobBody(g, col, "#c9f7b8");
+    /* ぼさぼさ髪 */
+    g.fillStyle = "#2e6b3a";
+    for (var k = 0; k < 5; k++) {
+      var a = -2.4 + k * 0.55 + i * 0.13;
+      g.beginPath();
+      g.moveTo(56 + Math.cos(a) * 30, 56 + Math.sin(a) * 30);
+      g.lineTo(56 + Math.cos(a + 0.22) * 46, 56 + Math.sin(a + 0.22) * 46);
+      g.lineTo(56 + Math.cos(a + 0.45) * 30, 56 + Math.sin(a + 0.45) * 30);
+      g.fill();
+    }
+    face(g, { open: i % 2 === 0, pupilX: 3.5 });
+    /* 縫い目 */
+    g.strokeStyle = "rgba(20,70,35,.55)"; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(38, 34); g.lineTo(48, 44); g.stroke();
+    g.beginPath(); g.moveTo(40, 42); g.lineTo(46, 36); g.stroke();
+  });
+});
+var citizenSprites = [
+  ["#ffb35d", "#ffe3b8", "#6b4423"], ["#6ec6ff", "#d6f0ff", "#2b2b3a"],
+  ["#ff8fb3", "#ffe0ec", "#8a4b2a"], ["#c39bff", "#ecdefe", "#3a2b5c"],
+  ["#ffe066", "#fff6c9", "#20263f"], ["#7fe3d0", "#dcfff6", "#5c3a21"]
+].map(function (c) {
+  return makeSprite(function (g) {
+    blobBody(g, c[0], c[1]);
+    /* 髪 */
+    g.fillStyle = c[2];
+    g.beginPath(); g.arc(50, 56, 35, Math.PI * 0.62, Math.PI * 1.38); g.fill();
+    g.beginPath(); g.ellipse(34, 40, 13, 10, 0.7, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(34, 72, 13, 10, -0.7, 0, Math.PI * 2); g.fill();
+    face(g, { wavy: true, pupilX: 2 });
+  });
+});
+var guardSprite = makeSprite(function (g) {
+  blobBody(g, "#3d5a99", "#9db9e8");
+  /* ヘルメット */
+  g.fillStyle = "#22355e";
+  g.beginPath(); g.arc(52, 56, 37, Math.PI * 0.55, Math.PI * 1.45); g.fill();
+  g.fillStyle = "#ffd166";
+  g.beginPath(); g.ellipse(30, 56, 7, 16, 0, 0, Math.PI * 2); g.fill();
+  /* バイザー */
+  g.fillStyle = "rgba(120,220,255,.85)";
+  g.beginPath(); g.ellipse(74, 56, 10, 19, 0, -1.2, 1.2); g.fill();
+  face(g, { pupilX: 2.5 });
+  /* 盾 */
+  g.fillStyle = "#d7e3f7"; g.strokeStyle = "#22355e"; g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(92, 36); g.lineTo(104, 42); g.lineTo(104, 62);
+  g.quadraticCurveTo(104, 76, 92, 80); g.quadraticCurveTo(82, 74, 82, 60);
+  g.lineTo(82, 42); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = "#ff5d8f";
+  g.beginPath(); g.arc(93, 56, 6, 0, Math.PI * 2); g.fill();
+});
+
+var heroSprite = makeSprite(function (g) {
+  /* 赤いマント */
+  g.fillStyle = "#d7263d";
+  g.beginPath(); g.moveTo(38, 24); g.quadraticCurveTo(2, 56, 38, 90);
+  g.quadraticCurveTo(24, 56, 38, 24); g.fill();
+  g.fillStyle = "#a31630";
+  g.beginPath(); g.moveTo(38, 34); g.quadraticCurveTo(16, 56, 38, 80);
+  g.quadraticCurveTo(28, 56, 38, 34); g.fill();
+  blobBody(g, "#2f6df6", "#bcd6ff");
+  /* ベルト */
+  g.fillStyle = "#ffd166";
+  g.fillRect(28, 50, 10, 12);
+  /* 胸の星マーク */
+  g.fillStyle = "#ffd166"; g.strokeStyle = "#c98f1b"; g.lineWidth = 2;
+  g.beginPath();
+  for (var i = 0; i < 10; i++) {
+    var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 6 : 14;
+    var px = 58 + Math.cos(a) * rr, py = 56 + Math.sin(a) * rr;
+    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+  }
+  g.closePath(); g.fill(); g.stroke();
+  /* 髪 */
+  g.fillStyle = "#20263f";
+  g.beginPath(); g.arc(48, 56, 35, Math.PI * 0.6, Math.PI * 1.4); g.fill();
+  g.beginPath(); g.ellipse(66, 30, 14, 9, 0.5, 0, Math.PI * 2); g.fill();
+  /* アイマスク */
+  g.fillStyle = "#d7263d";
+  g.beginPath(); g.ellipse(74, 56, 11, 22, 0, 0, Math.PI * 2); g.fill();
+  face(g, { pupilX: 3.5 });
+  /* ビームガン */
+  g.fillStyle = "#39415f";
+  roundRectPath(g, 84, 62, 24, 10, 4); g.fill();
+  g.fillStyle = "#6ec6ff";
+  g.beginPath(); g.arc(108, 67, 5, 0, Math.PI * 2); g.fill();
+});
+function roundRectPath(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+var doctorSprite = makeSprite(function (g) {
+  blobBody(g, "#f4f7ff", "#ffffff");
+  /* 白衣の前開きと襟 */
+  g.fillStyle = "#dbe7f7";
+  g.beginPath(); g.moveTo(62, 34); g.lineTo(88, 56); g.lineTo(62, 78);
+  g.quadraticCurveTo(70, 56, 62, 34); g.fill();
+  g.strokeStyle = "#9db9d9"; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(62, 34); g.lineTo(88, 56); g.lineTo(62, 78); g.stroke();
+  /* 赤十字（胸） */
+  g.fillStyle = "#e63950";
+  g.fillRect(48, 42, 8, 24);
+  g.fillRect(40, 50, 24, 8);
+  /* 髪と額のミラー */
+  g.fillStyle = "#5c4a3a";
+  g.beginPath(); g.arc(48, 56, 35, Math.PI * 0.6, Math.PI * 1.4); g.fill();
+  g.fillStyle = "#cfe6ff"; g.strokeStyle = "#7fa8c9"; g.lineWidth = 2.5;
+  g.beginPath(); g.arc(58, 30, 10, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = "#fff";
+  g.beginPath(); g.arc(55, 27, 3.5, 0, Math.PI * 2); g.fill();
+  /* 眼鏡 */
+  face(g, { pupilX: 2.5 });
+  g.strokeStyle = "#39415f"; g.lineWidth = 2.6;
+  g.beginPath(); g.arc(72, 46, 11, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(72, 66, 11, 0, Math.PI * 2); g.stroke();
+  /* 注射器 */
+  g.save();
+  g.translate(92, 74); g.rotate(0.7);
+  g.fillStyle = "#e8f6ff"; g.strokeStyle = "#7fa8c9"; g.lineWidth = 2;
+  roundRectPath(g, -5, -16, 10, 24, 3); g.fill(); g.stroke();
+  g.fillStyle = "#7ee081";
+  g.fillRect(-3.5, -8, 7, 13);
+  g.strokeStyle = "#39415f"; g.lineWidth = 2.4;
+  g.beginPath(); g.moveTo(0, 8); g.lineTo(0, 20); g.stroke();
+  g.beginPath(); g.moveTo(-7, -16); g.lineTo(7, -16); g.stroke();
+  g.restore();
+});
+var playerSprite = makeSprite(function (g) {
+  /* マント */
+  g.fillStyle = "#b81d55";
+  g.beginPath(); g.moveTo(34, 30); g.quadraticCurveTo(4, 56, 34, 84);
+  g.quadraticCurveTo(22, 56, 34, 30); g.fill();
+  blobBody(g, "#69e06e", "#e2ffc9");
+  /* 王冠 */
+  g.fillStyle = "#ffd166"; g.strokeStyle = "#c98f1b"; g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(30, 34); g.lineTo(26, 14); g.lineTo(40, 26); g.lineTo(50, 10);
+  g.lineTo(58, 26); g.lineTo(70, 16); g.lineTo(68, 36);
+  g.quadraticCurveTo(50, 28, 30, 34); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = "#ff5d8f";
+  g.beginPath(); g.arc(49, 27, 4.5, 0, Math.PI * 2); g.fill();
+  face(g, { open: true, pupilX: 4 });
+});
+
+/* ---------- サウンド（WebAudio 合成） ---------- */
+var SOUND_KEY = "firstzombie_sound";
+var Sound = {
+  ctx: null, on: true, lastPop: 0, lastShot: 0, lastBeam: 0,
+  ensure: function () {
+    if (!this.ctx) {
+      try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; /* 効果音だけ無効化し、音ON/OFF設定とBGMは維持 */ }
+    }
+    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+  },
+  tone: function (f0, f1, dur, type, vol, delay) {
+    if (!this.on || !this.ctx) return;
+    var t = this.ctx.currentTime + (delay || 0);
+    var o = this.ctx.createOscillator(), gn = this.ctx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    gn.gain.setValueAtTime(vol || 0.12, t);
+    gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(gn); gn.connect(this.ctx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  },
+  pop: function () {
+    var now = performance.now();
+    if (now - this.lastPop < 70) return;
+    this.lastPop = now;
+    this.tone(rand(480, 620), rand(880, 1080), 0.09, "square", 0.05);
+  },
+  clank: function () { this.tone(240, 140, 0.12, "triangle", 0.14); this.tone(1500, 900, 0.05, "square", 0.03); },
+  cure: function () { this.tone(880, 1320, 0.16, "sine", 0.09); this.tone(1320, 1760, 0.18, "sine", 0.07, 0.1); },
+  bite: function () { var n = [392, 523, 659, 784, 1046]; for (var i = 0; i < n.length; i++) this.tone(n[i], n[i], 0.2, "square", 0.06, i * 0.08); },
+  heal: function () { this.tone(660, 990, 0.14, "sine", 0.07); },
+  shot: function () {
+    var now = performance.now();
+    if (now - this.lastShot < 70) return;
+    this.lastShot = now;
+    this.tone(900, 220, 0.07, "sawtooth", 0.035);
+  },
+  warn: function () { this.tone(880, 880, 0.14, "square", 0.07); this.tone(880, 880, 0.14, "square", 0.07, 0.2); },
+  beam: function () {
+    var now = performance.now();
+    if (now - this.lastBeam < 80) return;
+    this.lastBeam = now;
+    this.tone(1500, 180, 0.18, "sawtooth", 0.09); this.tone(2200, 320, 0.14, "square", 0.045);
+  },
+  charge: function () { this.tone(500, 1400, 0.4, "sine", 0.035); },
+  alarm: function () { this.tone(660, 660, 0.16, "square", 0.08); this.tone(990, 990, 0.2, "square", 0.08, 0.18); },
+  heroHit: function () { this.tone(320, 120, 0.14, "triangle", 0.16); },
+  fanfare: function () { var n = [523, 659, 784, 1046]; for (var i = 0; i < n.length; i++) this.tone(n[i], n[i], 0.16, "triangle", 0.11, i * 0.09); },
+  win: function () { var n = [523, 659, 784, 1046, 1318]; for (var i = 0; i < n.length; i++) this.tone(n[i], n[i], 0.3, "triangle", 0.13, i * 0.13); },
+  lose: function () { var n = [392, 349, 311, 262]; for (var i = 0; i < n.length; i++) this.tone(n[i], n[i] * 0.94, 0.34, "triangle", 0.12, i * 0.18); }
+};
+
+
+/* ---------- BGM（サンプルHTMLと同じ仕様） ----------
+   開始画面で音楽ファイルを選択でき、選んだ音楽はIndexedDBに保存して
+   次回起動時に復元する。音ONなら最初のユーザー操作／ゲーム開始以降に
+   ループ再生（音量0.45）。音ON/OFFは開始画面とゲーム中の両方で切り替え
+   でき、localStorageに保存して次回も復元する。音楽削除で再生停止・
+   ObjectURL解放・IndexedDB削除・表示を「BGM：未選択」に戻す。
+   未選択・保存失敗・再生不可形式では効果音のみで通常進行する。 */
+var bgmAudio = null;
+var bgmObjectUrl = null;
+var bgmFileName = "";
+var bgmPlayFailed = false;
+var musicTouched = false; /* 復元完了前にユーザーが選択/削除したら復元で上書きしない */
+var userInteracted = false; /* 自動再生制限：最初の操作まではBGMを鳴らさない */
+var MUSIC_DB_NAME = "firstzombie_music";
+var MUSIC_STORE = "music";
+var MUSIC_KEY = "bgm";
+try { Sound.on = localStorage.getItem(SOUND_KEY) !== "off"; } catch (e) {}
+function syncSoundButtons() {
+  var label = Sound.on ? "音 ON" : "音 OFF";
+  ["soundBtn", "startSoundBtn"].forEach(function (id) {
+    var btn = document.getElementById(id);
+    if (btn) {
+      btn.textContent = label;
+      btn.setAttribute("aria-pressed", Sound.on ? "true" : "false");
+    }
+  });
+}
+function setMusicMessage(msg) {
+  var el = document.getElementById("musicName");
+  if (el) el.textContent = msg;
+}
+function syncMusicUi() {
+  var del = document.getElementById("musicDeleteBtn");
+  if (del) del.style.display = bgmFileName ? "" : "none";
+  setMusicMessage(bgmFileName ? "BGM：" + bgmFileName : "BGM：未選択");
+}
+function musicDbOpen(cb) {
+  try {
+    if (!window.indexedDB) { cb(null); return; }
+    var req = window.indexedDB.open(MUSIC_DB_NAME, 1);
+    req.onupgradeneeded = function () {
+      try { req.result.createObjectStore(MUSIC_STORE); } catch (e) {}
+    };
+    req.onsuccess = function () { cb(req.result); };
+    req.onerror = function () { cb(null); };
+    req.onblocked = function () { cb(null); };
+  } catch (e) { cb(null); }
+}
+function musicDbSave(record, cb) {
+  musicDbOpen(function (db) {
+    if (!db) { cb(false); return; }
+    try {
+      var tx = db.transaction(MUSIC_STORE, "readwrite");
+      tx.objectStore(MUSIC_STORE).put(record, MUSIC_KEY);
+      tx.oncomplete = function () { try { db.close(); } catch (e) {} cb(true); };
+      tx.onerror = tx.onabort = function () { try { db.close(); } catch (e) {} cb(false); };
+    } catch (e) { try { db.close(); } catch (e2) {} cb(false); }
+  });
+}
+function musicDbLoad(cb) { /* cb(record|null, failed) */
+  musicDbOpen(function (db) {
+    if (!db) { cb(null, true); return; }
+    try {
+      var req = db.transaction(MUSIC_STORE, "readonly").objectStore(MUSIC_STORE).get(MUSIC_KEY);
+      req.onsuccess = function () { try { db.close(); } catch (e) {} cb(req.result || null, false); };
+      req.onerror = function () { try { db.close(); } catch (e) {} cb(null, true); };
+    } catch (e) { try { db.close(); } catch (e2) {} cb(null, true); }
+  });
+}
+function musicDbDelete(cb) {
+  musicDbOpen(function (db) {
+    if (!db) { cb(false); return; }
+    try {
+      var tx = db.transaction(MUSIC_STORE, "readwrite");
+      tx.objectStore(MUSIC_STORE).delete(MUSIC_KEY);
+      tx.oncomplete = function () { try { db.close(); } catch (e) {} cb(true); };
+      tx.onerror = tx.onabort = function () { try { db.close(); } catch (e) {} cb(false); };
+    } catch (e) { try { db.close(); } catch (e2) {} cb(false); }
+  });
+}
+function clearBgmSource() {
+  if (bgmAudio) { try { bgmAudio.pause(); } catch (e) {} bgmAudio = null; }
+  if (bgmObjectUrl) {
+    try { URL.revokeObjectURL(bgmObjectUrl); } catch (e) {}
+    bgmObjectUrl = null;
+  }
+  bgmFileName = "";
+  bgmPlayFailed = false;
+}
+function setBgmSource(blob, name) {
+  clearBgmSource();
+  bgmFileName = name || "";
+  if (blob) {
+    try {
+      bgmObjectUrl = URL.createObjectURL(blob);
+      bgmAudio = new Audio(bgmObjectUrl);
+      bgmAudio.loop = true;
+      bgmAudio.volume = 0.45;
+      bgmAudio.preload = "auto";
+      bgmAudio.addEventListener("error", function () {
+        bgmPlayFailed = true;
+        setMusicMessage("⚠ この音楽は再生できませんでした：" + bgmFileName);
+      });
+    } catch (e) {
+      bgmAudio = null;
+      bgmPlayFailed = true;
+      syncMusicUi();
+      setMusicMessage("⚠ この音楽は再生できませんでした：" + bgmFileName);
+      return;
+    }
+  }
+  syncMusicUi();
+  updateBgm();
+}
+function updateBgm() {
+  try {
+    if (Sound.on && userInteracted && bgmAudio && !bgmPlayFailed && !document.hidden) {
+      var promise = bgmAudio.play();
+      if (promise && promise.catch) {
+        promise.catch(function () {
+          if (bgmAudio && bgmAudio.error) {
+            bgmPlayFailed = true;
+            setMusicMessage("⚠ この音楽は再生できませんでした：" + bgmFileName);
+          }
+        });
+      }
+    } else if (bgmAudio) {
+      bgmAudio.pause();
+    }
+  } catch (e) { bgmPlayFailed = true; }
+}
+function onMusicFileSelected(file) {
+  if (!file) return;
+  musicTouched = true;
+  userInteracted = true; /* ファイル選択自体がユーザー操作 */
+  setBgmSource(file, file.name || "選択した音楽");
+  musicDbSave({ blob: file, name: file.name || "", type: file.type || "" }, function (ok) {
+    if (!ok && bgmFileName) {
+      setMusicMessage("BGM：" + bgmFileName + "（保存できなかったため次回は復元されません）");
+    }
+  });
+}
+function deleteMusic() {
+  musicTouched = true;
+  userInteracted = true;
+  clearBgmSource();
+  syncMusicUi();
+  musicDbDelete(function (ok) {
+    if (!ok && !bgmFileName) {
+      setMusicMessage("BGM：未選択（保存データの削除に失敗しました）");
+    }
+  });
+}
+function restoreMusic() {
+  musicDbLoad(function (record, failed) {
+    if (musicTouched) return;
+    if (record && record.blob) {
+      setBgmSource(record.blob, record.name || "保存した音楽");
+    } else if (failed) {
+      setMusicMessage("BGM：未選択（このブラウザでは音楽を保存できません）");
+    } else {
+      syncMusicUi();
+    }
+  });
+}
+function toggleSound() {
+  userInteracted = true;
+  Sound.on = !Sound.on;
+  try { localStorage.setItem(SOUND_KEY, Sound.on ? "on" : "off"); } catch (e) {}
+  syncSoundButtons();
+  updateBgm(); /* OFFでBGM停止、ONで再開。効果音もSound.onに従う */
+  if (Sound.on) { Sound.ensure(); Sound.pop(); }
+}
+/* 最初の操作でBGM再生を開始する（音ONの場合） */
+["pointerdown", "click", "keydown"].forEach(function (type) {
+  document.addEventListener(type, function () {
+    if (!userInteracted) {
+      userInteracted = true;
+      updateBgm();
+    }
+  });
+});
+/* タブが裏に回ったらBGMを止め、戻って音ONなら再開する */
+document.addEventListener("visibilitychange", updateBgm);
+
+/* ---------- ゲーム状態 ---------- */
+var G = {
+  state: "title", /* title | playing | paused | result */
+  time: 0, elapsed: 0,
+  player: null, zombies: [], humans: [], heroes: [], doctors: [], beams: [], particles: [], floaters: [], tracers: [],
+  absorbed: [], reserve: 0, reserveQueue: 0,
+  totalInfected: 0, guardsInfected: 0, maxTotal: 0,
+  boost: 100, boosting: false, boostHeld: false, boostCooldown: 0,
+  spawnTimer: 0, shake: 0, nextId: 1,
+  nextSpecialAt: SPECIAL_SPAWN_FIRST, specialInterval: SPECIAL_SPAWN_INTERVAL,
+  heroesDefeated: 0, doctorsDefeated: 0, maxRatio: 0, resultWin: false,
+  firstBites: 0, curedCount: 0, firstDamageShown: false, firstDamageTextT: 0,
+  up: null
+};
+function defaultStats() {
+  return {
+    zombieSpeed: 1, zombieHp: 0, infectRadius: 46, boostDrain: 24,
+    absorbCap: 32, armorBreak: 1, allyHitCd: 0.45
+  };
+}
+function totalSwarm() { return G.zombies.length + G.reserve + G.absorbed.length; }
+/* ゾンビ割合＝ゾンビ数（主人公＋活動仲間＋吸収中＋予備）÷
+   全体（ゾンビ＋市民＋警官＋ヒーロー＋スーパードクター）。
+   死亡フラグが立って除去待ちの人間・特殊キャラは数えない。
+   感染途中の市民は、ゾンビ化するまで人間として数える */
+function zombieCounts() {
+  var zombies = (G.player ? 1 : 0) + totalSwarm();
+  var humans = 0, i;
+  for (i = 0; i < G.humans.length; i++) if (!G.humans[i].dead) humans++;
+  for (i = 0; i < G.heroes.length; i++) if (!G.heroes[i].dead) humans++;
+  for (i = 0; i < G.doctors.length; i++) if (!G.doctors[i].dead) humans++;
+  var total = zombies + humans;
+  return { zombies: zombies, humans: humans, total: total,
+           ratio: total > 0 ? zombies / total : 0 };
+}
+function zombieRatio() { return zombieCounts().ratio; }
+function humanCount() { return zombieCounts().humans; }
+/* 割合帯ごとの特殊出現間隔（秒） */
+function specialIntervalForRatio(ratio) {
+  if (ratio <= 0.30) return 30;
+  if (ratio <= 0.50) return 20;
+  if (ratio <= 0.70) return 15;
+  return 10; /* 70%超〜100%未満。100%は勝利で出現しない */
+}
+function currentSpecialInterval() { return specialIntervalForRatio(zombieRatio()); }
+/* 現在の割合から適用間隔を求め、割合上昇で間隔が短くなった場合は
+   次回出現までの残り時間を新しい間隔以下に切り詰める。
+   割合が下がって間隔が長くなっても残り時間は延ばさない */
+function refreshSpecialSchedule() {
+  var ratio = zombieRatio();
+  if (ratio > G.maxRatio) G.maxRatio = ratio;
+  var interval = specialIntervalForRatio(ratio);
+  G.specialInterval = interval;
+  if (G.state === "playing" && G.nextSpecialAt - G.elapsed > interval) {
+    G.nextSpecialAt = G.elapsed + interval;
+  }
+  return interval;
+}
+
+function makePlayer() {
+  return { x: 1200, y: 800, vx: 0, vy: 0, r: 27, angle: 0, phase: 0, moving: false,
+           hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, regenTimer: 0,
+           stun: 0, grace: 0, stunFlash: 0 }; /* 被弾で1ptダメージ＋0.1秒強制停止、終了後0.3秒は再被弾なし */
+}
+function makeZombie(x, y, hp) {
+  return {
+    id: G.nextId++, x: x, y: y, vx: 0, vy: 0, ix: 0, iy: 0,
+    r: rand(16, 19.5), angle: rand(0, Math.PI * 2), phase: rand(0, 6.28),
+    hp: hp, maxHp: hp, sprite: pick(zombieSprites),
+    target: null, heroTarget: null, heroHitCd: 0,
+    retarget: rand(0, 0.3), flash: 0, born: G.time,
+    dead: false, claimedBy: 0, claimUntil: 0
+  };
+}
+function makeHuman(x, y, isGuard) {
+  return {
+    id: G.nextId++, x: x, y: y, vx: 0, vy: 0, guard: !!isGuard,
+    r: isGuard ? 20 : rand(15.5, 18.5),
+    angle: rand(0, Math.PI * 2), phase: rand(0, 6.28),
+    speed: isGuard ? 124 : rand(88, 100),
+    sprite: isGuard ? guardSprite : pick(citizenSprites),
+    armor: isGuard ? 2 : 0, hitCd: 0, shootCd: isGuard ? rand(0.05, GUARD_INTERVAL) : rand(0.3, 0.9),
+    infected: 0, chasers: 0, dead: false, panic: 0, wobble: rand(0, 6.28),
+    delay: 0, speedMul: 1, wx: x, wy: y, wanderT: rand(0, 3)
+  };
+}
+/* 主人公・仲間ゾンビの近くを避けた町内の安全な位置。
+   条件を満たす候補が無ければ、少しずつ条件を緩める */
+function randomOpenPos(minPlayerDist, minZombieDist) {
+  minPlayerDist = minPlayerDist == null ? 380 : minPlayerDist;
+  minZombieDist = minZombieDist == null ? 240 : minZombieDist;
+  var best = null, bestScore = -1;
+  for (var t = 0; t < 70; t++) {
+    var x = rand(90, WORLD_W - 90), y = rand(90, WORLD_H - 90);
+    if (insideBuilding(x, y, 40)) continue;
+    var pd = G.player ? Math.sqrt(dist2(x, y, G.player.x, G.player.y)) : 9999;
+    if (pd < minPlayerDist) continue;
+    var zd = 9999;
+    for (var i = 0; i < G.zombies.length; i++) {
+      var d = Math.sqrt(dist2(x, y, G.zombies[i].x, G.zombies[i].y));
+      if (d < zd) zd = d;
+      if (zd < 60) break;
+    }
+    if (zd >= minZombieDist) return { x: x, y: y };
+    var score = Math.min(pd, zd * 1.6);
+    if (score > bestScore) { bestScore = score; best = { x: x, y: y }; }
+  }
+  if (best) return best;
+  for (var t2 = 0; t2 < 60; t2++) {
+    var x2 = rand(90, WORLD_W - 90), y2 = rand(90, WORLD_H - 90);
+    if (!insideBuilding(x2, y2, 40)) return { x: x2, y: y2 };
+  }
+  return { x: 300, y: 300 };
+}
+/* 市民を町内に分散出現させる（入り口は無い） */
+function spawnCitizensDispersed(n, opts) {
+  opts = opts || {};
+  var spawned = 0;
+  for (var i = 0; i < n; i++) {
+    if (G.humans.length >= HUMAN_CAP) break;
+    var pos = randomOpenPos(opts.minPlayerDist, opts.minZombieDist);
+    var h = makeHuman(pos.x + rand(-24, 24), pos.y + rand(-24, 24), false);
+    h.delay = opts.delay != null ? opts.delay : rand(0, 4);
+    h.wx = pos.x; h.wy = pos.y;
+    pushOutOfBuildings(h);
+    G.humans.push(h);
+    spawned++;
+    if (opts.effects) burst(h.x, h.y, ["#ffe3b8", "#6ec6ff", "#ff8fb3"], 7, 140, 0.45, 5);
+  }
+  return spawned;
+}
+function spawnGuardAt(x, y) {
+  var h = makeHuman(clamp(x, 60, WORLD_W - 60), clamp(y, 60, WORLD_H - 60), true);
+  pushOutOfBuildings(h);
+  G.humans.push(h);
+  return h;
+}
+function spawnGuard() {
+  var pos = randomOpenPos(650, 200);
+  return spawnGuardAt(pos.x, pos.y);
+}
+function guardCount() {
+  var n = 0;
+  for (var i = 0; i < G.humans.length; i++) if (G.humans[i].guard && !G.humans[i].dead) n++;
+  return n;
+}
+function citizenTargetCount() {
+  /* 終盤ほど人間がわらわら出てくる（上限で頭打ち。割合90%以上は補充自体が止まる） */
+  var timeBonus = Math.floor(Math.max(0, G.elapsed - 40) / 12) * 4;
+  return Math.min(104, 36 + Math.floor(totalSwarm() * 0.45) + timeBonus);
+}
+
+
+/* ---------- カットイン（ヒーロー登場／ゾンビ1人目・FIRST BITE／ドクター） ----------
+   HTMLと同じ階層の hero001.png〜hero009.png、
+   bite001.png〜bite009.png（ゾンビ1人目と累計感染100人ごとで共通）、
+   doctor001.png〜doctor009.png の3系統を候補にする（系統ごとに候補・
+   前回画像を分けて管理。1人目と100人ごとは同じbite系統なので、
+   前回表示画像との連続回避も共通になる）。起動時に各9枚を
+   プリロードして存在を確認し、読み込めた画像だけを候補にする。
+   存在しない番号は対象外で、001へのフォールバックはしない。
+   前回と同じ画像は他に候補があれば避ける。bite系は画像が1枚も
+   無ければラベルのみ約1.4秒表示して通常進行する。
+   表示は約1.4秒でゲームは止まらない。
+   将来ファイルを追加すれば、コード変更なしで候補に入る。 */
+var CUTIN_ANIMS = ["slide-from-left", "slide-from-right", "slide-from-top", "slide-from-bottom",
+                   "zoom-in", "zoom-out", "rotate-in", "flip-in"];
+var CUTIN_DURATION = 1400; /* 表示時間(ms)。ゲームは止めない */
+var CUTIN_LOAD_CAP = 2500; /* 読み込み中候補を待つ上限(ms) */
+function makeCutInSystem(prefix, imgId, labelId) {
+  return { prefix: prefix, imgId: imgId, labelId: labelId,
+           cache: {}, last: null, token: 0, timer: null, fadeTimer: null, labelTimer: null };
+}
+var heroCutIn = makeCutInSystem("hero", "heroCutInImg", null);
+var biteCutIn = makeCutInSystem("bite", "biteCutInImg", "biteCutInLabel");
+var doctorCutIn = makeCutInSystem("doctor", "doctorCutInImg", null);
+
+function cutInSrc(sys, num) {
+  return sys.prefix + ("00" + num).slice(-3) + ".png";
+}
+function cutInSrcs(sys) {
+  var srcs = [];
+  for (var n = 1; n <= 9; n++) srcs.push(cutInSrc(sys, n));
+  return srcs;
+}
+function cutInImageEntry(sys, src) {
+  var entry = sys.cache[src];
+  if (entry) return entry;
+  entry = { state: "loading" };
+  sys.cache[src] = entry;
+  var img = new Image();
+  img.onload = function () { entry.state = "ok"; };
+  img.onerror = function () { entry.state = "err"; };
+  img.src = src;
+  return entry;
+}
+function preloadCutIns(sys) {
+  cutInSrcs(sys).forEach(function (src) { cutInImageEntry(sys, src); });
+}
+/* 試す順に候補を返す。読み込み済み（存在確認済み）があれば、その中から
+   前回画像を除いてランダムに1枚選ぶ。無ければ読み込み中の候補を
+   ランダム順に試し、失敗したら次の候補へ進む。前回画像は、他に
+   表示できる候補が無い場合に限って最後に試す。 */
+function cutInCandidates(sys) {
+  var srcs = cutInSrcs(sys);
+  var last = sys.last;
+  var ok = srcs.filter(function (src) { return cutInImageEntry(sys, src).state === "ok"; });
+  var loading = srcs.filter(function (src) { return cutInImageEntry(sys, src).state === "loading"; });
+  for (var i = loading.length - 1; i > 0; i--) {
+    var k = Math.floor(Math.random() * (i + 1));
+    var tmp = loading[i]; loading[i] = loading[k]; loading[k] = tmp;
+  }
+  var li = last ? loading.indexOf(last) : -1;
+  if (li >= 0) loading.splice(li, 1);
+  var lastFallback = last && ok.indexOf(last) >= 0 ? [last] : [];
+  var pool = ok.filter(function (src) { return src !== last; });
+  if (pool.length > 0) {
+    var picked = pool[Math.floor(Math.random() * pool.length)];
+    return [picked].concat(
+      pool.filter(function (src) { return src !== picked; }),
+      loading,
+      lastFallback);
+  }
+  if (loading.length > 0) return loading.concat(lastFallback);
+  return ok; /* 候補が前回画像1枚だけ、または全部無い場合 */
+}
+function hideCutIn(sys) {
+  sys.token++;
+  clearTimeout(sys.timer);
+  clearTimeout(sys.fadeTimer);
+  clearTimeout(sys.labelTimer);
+  sys.timer = null;
+  sys.fadeTimer = null;
+  sys.labelTimer = null;
+  var img = document.getElementById(sys.imgId);
+  if (img) {
+    img.onload = null;
+    img.onerror = null;
+    img.className = "";
+    img.removeAttribute("src");
+  }
+  if (sys.labelId) {
+    var label = document.getElementById(sys.labelId);
+    if (label) { label.className = ""; label.textContent = ""; }
+  }
+}
+function showCutIn(sys, labelText) {
+  var candidates = cutInCandidates(sys);
+  var token = ++sys.token;
+  var img = document.getElementById(sys.imgId);
+  var label = sys.labelId ? document.getElementById(sys.labelId) : null;
+  var anim = CUTIN_ANIMS[Math.floor(Math.random() * CUTIN_ANIMS.length)];
+  var previousLast = sys.last;
+  var attempt = 0;
+  var shown = false;
+  var exhausted = candidates.length === 0;
+  clearTimeout(sys.timer);
+  clearTimeout(sys.fadeTimer);
+  clearTimeout(sys.labelTimer);
+  sys.timer = null;
+  sys.fadeTimer = null;
+  sys.labelTimer = null;
+  img.onload = null;
+  img.onerror = null;
+  img.className = "";
+  img.removeAttribute("src");
+  /* ラベルは画像の有無にかかわらずすぐ出す。存在する画像が1枚も
+     無ければ、ラベルのみ約1.4秒表示して通常進行する */
+  if (label) {
+    label.textContent = labelText || "";
+    label.className = labelText ? "show" : "";
+    if (labelText) {
+      sys.labelTimer = setTimeout(function () {
+        if (token !== sys.token || shown) return;
+        if (exhausted) hideCutIn(sys);
+        else label.className = ""; /* 画像待ちが長引く間はラベルだけ先に消す */
+      }, CUTIN_DURATION);
+    }
+  }
+  if (candidates.length === 0) return !!(label && labelText);
+
+  function scheduleLoadCap() {
+    clearTimeout(sys.timer);
+    sys.timer = setTimeout(function () {
+      if (token === sys.token && !shown) hideCutIn(sys);
+    }, CUTIN_LOAD_CAP);
+  }
+  function scheduleHide() {
+    clearTimeout(sys.timer);
+    clearTimeout(sys.fadeTimer);
+    clearTimeout(sys.labelTimer); /* ラベルも画像と一緒に消す */
+    sys.labelTimer = null;
+    sys.fadeTimer = setTimeout(function () {
+      if (token === sys.token) img.classList.add("leaving");
+    }, CUTIN_DURATION - 180);
+    sys.timer = setTimeout(function () {
+      if (token === sys.token) hideCutIn(sys);
+    }, CUTIN_DURATION);
+  }
+  function tryCandidate() {
+    if (token !== sys.token) return;
+    if (attempt >= candidates.length) {
+      /* 全部読めなければ画像なし。ラベルが残っていれば
+         その残り時間だけ表示してから消す */
+      exhausted = true;
+      clearTimeout(sys.timer);
+      sys.timer = null;
+      img.onload = null;
+      img.onerror = null;
+      img.className = "";
+      img.removeAttribute("src");
+      if (!labelText || !label || label.className !== "show") hideCutIn(sys);
+      return;
+    }
+    var src = candidates[attempt];
+    img.onload = function () {
+      if (token !== sys.token || candidates[attempt] !== src || shown) return;
+      cutInImageEntry(sys, src).state = "ok";
+      shown = true;
+      sys.last = src; /* 実際に表示できた時点で記録する */
+      img.className = "";
+      void img.offsetWidth; /* 登場アニメーションを最初から再生させる */
+      img.className = "show " + anim;
+      if (label && labelText) label.className = "show";
+      scheduleHide();
+    };
+    img.onerror = function () {
+      if (token !== sys.token || candidates[attempt] !== src) return;
+      cutInImageEntry(sys, src).state = "err";
+      if (shown && sys.last === src) sys.last = previousLast;
+      shown = false;
+      clearTimeout(sys.fadeTimer);
+      sys.fadeTimer = null;
+      attempt++;
+      img.className = "";
+      img.removeAttribute("src"); /* 壊れたアイコンを見せない（ラベルは残す） */
+      scheduleLoadCap();
+      tryCandidate();
+    };
+    img.src = src;
+    /* プリロードで存在確認済みの画像は、読み込み完了を待たずに表示する */
+    if (cutInImageEntry(sys, src).state === "ok") img.onload();
+  }
+
+  /* 読み込み中候補が長引いたら、この登場では表示を諦める。
+     ゲーム自体は止めず、通常進行する。 */
+  scheduleLoadCap();
+  tryCandidate();
+  return true;
+}
+/* ヒーロー登場 */
+function preloadHeroCutIns() { preloadCutIns(heroCutIn); }
+function heroCutInCandidates() { return cutInCandidates(heroCutIn); }
+function showHeroCutIn() { return showCutIn(heroCutIn); }
+function hideHeroCutIn() { hideCutIn(heroCutIn); }
+/* ゾンビ1人目（累計感染1人目）とFIRST BITE（累計感染100人ごと）は
+   同じbite系統。候補・前回画像を共有するので、1人目と100人目で
+   同じ画像が連続することもない */
+function preloadBiteCutIns() { preloadCutIns(biteCutIn); }
+function biteCutInCandidates() { return cutInCandidates(biteCutIn); }
+function showFirstZombieCutIn() { return showCutIn(biteCutIn, "ゾンビ1人目！"); }
+function showBiteCutIn(milestone) {
+  return showCutIn(biteCutIn, "FIRST BITE！ " + milestone + "人感染");
+}
+function hideBiteCutIn() { hideCutIn(biteCutIn); }
+/* スーパードクター登場 */
+function preloadDoctorCutIns() { preloadCutIns(doctorCutIn); }
+function doctorCutInCandidates() { return cutInCandidates(doctorCutIn); }
+function showDoctorCutIn() { return showCutIn(doctorCutIn); }
+function hideDoctorCutIn() { hideCutIn(doctorCutIn); }
+function hideAllCutIns() { hideCutIn(heroCutIn); hideCutIn(biteCutIn); hideCutIn(doctorCutIn); }
+
+/* ---------- ビームの遮蔽（オブジェクト貫通防止） ----------
+   建物が射手と対象の間にあると視線が通らず、その対象は狙えない。
+   発射時点でも再判定し、対象が建物の陰に入っていればビームは
+   建物表面で止まって火花を散らし、命中しない。
+   建物の陰にいる仲間ゾンビと主人公は撃たれない。 */
+function segmentBuildingHitT(x1, y1, x2, y2, b) {
+  /* 角の丸みに合わせて少し内側で判定し、壁際すれすれは通す */
+  var inset = 5;
+  var minX = b.x + inset, maxX = b.x + b.w - inset;
+  var minY = b.y + inset, maxY = b.y + b.h - inset;
+  var dx = x2 - x1, dy = y2 - y1;
+  var tmin = 0, tmax = 1, t1, t2, tmp;
+  if (Math.abs(dx) < 1e-9) {
+    if (x1 < minX || x1 > maxX) return null;
+  } else {
+    t1 = (minX - x1) / dx; t2 = (maxX - x1) / dx;
+    if (t1 > t2) { tmp = t1; t1 = t2; t2 = tmp; }
+    tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return null;
+  }
+  if (Math.abs(dy) < 1e-9) {
+    if (y1 < minY || y1 > maxY) return null;
+  } else {
+    t1 = (minY - y1) / dy; t2 = (maxY - y1) / dy;
+    if (t1 > t2) { tmp = t1; t1 = t2; t2 = tmp; }
+    tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return null;
+  }
+  /* 始点・終点ちょうどでの接触は遮蔽とみなさない（壁際の対象を撃てる） */
+  if (tmax <= 0.001 || tmin >= 0.999) return null;
+  return Math.max(tmin, 0);
+}
+function beamBlockPoint(x1, y1, x2, y2) {
+  var bestT = null;
+  var segMinX = Math.min(x1, x2), segMaxX = Math.max(x1, x2);
+  var segMinY = Math.min(y1, y2), segMaxY = Math.max(y1, y2);
+  for (var i = 0; i < BUILDINGS.length; i++) {
+    var b = BUILDINGS[i];
+    if (segMaxX < b.x || segMinX > b.x + b.w || segMaxY < b.y || segMinY > b.y + b.h) continue;
+    var t = segmentBuildingHitT(x1, y1, x2, y2, b);
+    if (t !== null && (bestT === null || t < bestT)) bestT = t;
+  }
+  if (bestT === null) return null;
+  return { x: x1 + (x2 - x1) * bestT, y: y1 + (y2 - y1) * bestT, t: bestT };
+}
+function hasLineOfSight(x1, y1, x2, y2) {
+  return beamBlockPoint(x1, y1, x2, y2) === null;
+}
+
+/* ---------- 射撃対象の選択と主人公へのダメージ ----------
+   照準は仲間ゾンビだけでなく主人公も対象。射程内で最も近いゾンビ
+   （主人公含む）を狙う。ただし建物に遮られた対象は候補に入らない。
+   主人公が被弾すると1ptダメージ＋0.1秒強制停止し、HP0で
+   ゲームオーバー。停止中と終了後0.3秒の猶予中は主人公を狙わず
+   （ダメージも停止もなし）、可能な限り仲間を狙うので、連射で
+   永久に止め続けることはない。吸収中の仲間は対象外。 */
+var PLAYER_STUN_TIME = 0.1, PLAYER_GRACE_TIME = 0.3;
+/* 初回ダメージ案内：バナーではなく主人公の頭上に追従する大きな赤文字 */
+var FIRST_DAMAGE_TEXT = "1秒停止して回復させろ！";
+var FIRST_DAMAGE_TEXT_TIME = 2.0; /* 約2秒表示。ゲームは止めない */
+function playerDamageable() {
+  return G.player && G.player.hp > 0 && G.player.stun <= 0 && G.player.grace <= 0;
+}
+function pickShootTarget(x, y, range, shooterId) {
+  var ally = null, allyScore = Infinity;
+  queryGrid(zombieGrid, x, y, range, function (z) {
+    if (z.dead) return;
+    /* 仲間はビーム1回で死亡するので、他射手が予約済みの仲間は
+       狙わない（無駄撃ち防止） */
+    if (z.claimedBy && z.claimedBy !== shooterId && z.claimUntil > G.time) return;
+    var d2 = dist2(x, y, z.x, z.y);
+    if (d2 > range * range || d2 >= allyScore) return;
+    if (!hasLineOfSight(x, y, z.x, z.y)) return; /* 建物の陰は狙えない */
+    allyScore = d2; ally = z;
+  });
+  var p = G.player;
+  var pd2 = dist2(x, y, p.x, p.y);
+  var playerOk = playerDamageable() && pd2 <= range * range &&
+    hasLineOfSight(x, y, p.x, p.y); /* 主人公も建物の陰なら安全 */
+  /* 仲間が射程にいれば基本は仲間を狙う（群れが主人公の盾になる）。
+     主人公が至近で、仲間よりずっと近い場合だけ主人公を狙う */
+  if (playerOk && (!ally || (pd2 < 150 * 150 && pd2 < allyScore * 0.3))) {
+    return { isPlayer: true, z: null, x: p.x, y: p.y };
+  }
+  if (ally) return { isPlayer: false, z: ally, x: ally.x, y: ally.y };
+  return null;
+}
+function damagePlayer(amount) {
+  var p = G.player;
+  if (!playerDamageable() || G.state !== "playing") return false;
+  p.hp = Math.max(0, p.hp - (amount || 1));
+  p.regenTimer = 0;
+  p.stun = PLAYER_STUN_TIME;
+  p.vx = 0; p.vy = 0;
+  p.stunFlash = 0.35; /* 停止は0.1秒でも、フラッシュと星は少し長く見せる */
+  burst(p.x, p.y, ["#ffd166", "#fff", "#ff8fb3"], 20, 240, 0.55, 6);
+  floater(p.x, p.y - 52, "HP -" + (amount || 1) + "（残り" + p.hp + "）", "#ff8fb3", 21);
+  G.shake = Math.max(G.shake, 4);
+  Sound.heroHit();
+  if (p.hp <= 0) { endGame(); return true; }
+  if (!G.firstDamageShown) {
+    /* そのプレイで初めてダメージを受けた瞬間だけ、主人公の頭上に
+       赤文字で回復方法を約2秒案内する。ゲームは止めず、2回目以降は
+       再表示しない（再スタートでリセット） */
+    G.firstDamageShown = true;
+    G.firstDamageTextT = FIRST_DAMAGE_TEXT_TIME;
+  }
+  return true;
+}
+/* 射手共通の発射処理：仲間は普通でも強くてもビーム1回で死亡、
+   主人公は1ptダメージ＋0.1秒停止（1撃では死なない）。
+   発射時点で対象が建物の陰に入っていたら命中させず、ビームは
+   建物表面で止まって着弾火花を散らす（貫通しない） */
+function fireBeamAt(sx, sy, target, shooterId, color, width, life) {
+  if (!target.isPlayer && target.z.dead) return false;
+  var tx = target.isPlayer ? G.player.x : target.z.x;
+  var ty = target.isPlayer ? G.player.y : target.z.y;
+  var block = beamBlockPoint(sx, sy, tx, ty);
+  if (block) {
+    G.beams.push({ x1: sx, y1: sy, x2: block.x, y2: block.y, life: life, maxLife: life, color: color, width: width });
+    burst(block.x, block.y, [color, "#fff", "#ffd166"], 14, 240, 0.45, 5);
+    return false;
+  }
+  G.beams.push({ x1: sx, y1: sy, x2: tx, y2: ty, life: life, maxLife: life, color: color, width: width });
+  if (target.isPlayer) {
+    damagePlayer(1);
+  } else {
+    var z = target.z;
+    z.claimedBy = shooterId;
+    z.claimUntil = G.time + 0.3;
+    z.hp = 0; /* 普通の仲間も強い仲間も、ビームが当たれば1回で死亡 */
+    z.flash = 0.28;
+    burst(z.x, z.y, [color, "#fff", "#ffd166"], 18, 280, 0.55, 6);
+    killZombie(z, true);
+  }
+  return true;
+}
+
+/* ---------- ヒーロー／スーパードクター ----------
+   初回は開始30秒後を基本とし、その後はゾンビ割合に応じた間隔で
+   どちらか一方（50%ずつ）出現し、同時に市民10名＋警官2名も
+   出現する。合計上限3名で、上限時はその回の特殊出現も
+   同時出現も行わない。
+   ヒーローは仲間ゾンビにも倒せる（群がれば倒れる）。
+   スーパードクターは仲間を市民に戻し、主人公だけが倒せる。 */
+var HERO_MAX_HP = 7; /* 主人公接触は通常3・ブースト5（3回／2回）、仲間接触は1 */
+var DOCTOR_MAX_HP = 5; /* 主人公接触は通常1・ブースト2 */
+function specialCount() { return G.heroes.length + G.doctors.length; }
+function makeHero(x, y) {
+  return {
+    id: G.nextId++, x: x, y: y, vx: 0, vy: 0, r: 21,
+    angle: rand(0, Math.PI * 2), phase: rand(0, 6.28),
+    hp: HERO_MAX_HP, maxHp: HERO_MAX_HP, hitCd: 0, allyHitCd: 0, flash: 0, spawnT: 0.8,
+    beamCd: rand(0.4, 0.9), dead: false
+  };
+}
+function makeDoctor(x, y) {
+  return {
+    id: G.nextId++, x: x, y: y, vx: 0, vy: 0, r: 20,
+    angle: rand(0, Math.PI * 2), phase: rand(0, 6.28),
+    hp: DOCTOR_MAX_HP, maxHp: DOCTOR_MAX_HP, hitCd: 0, flash: 0, spawnT: 0.8,
+    cureCd: 0.6, cureTarget: null, cureT: 0, dead: false
+  };
+}
+function specialSpawnPos() {
+  var p = G.player, pos = null;
+  for (var t = 0; t < 60 && !pos; t++) {
+    var a = rand(0, Math.PI * 2), d = rand(520, 720);
+    var x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+    if (x < 90 || x > WORLD_W - 90 || y < 90 || y > WORLD_H - 90) continue;
+    if (insideBuilding(x, y, 46)) continue;
+    pos = { x: x, y: y };
+  }
+  if (!pos) pos = randomOpenPos(420, 0);
+  return pos;
+}
+/* 特殊出現と同時の増援：市民10名（町内に分散）＋警官2名（特殊キャラ護衛）。
+   主人公の真上・近距離には出さない。警官は上限 GUARD_CAP まで */
+function spawnReinforcements(anchor) {
+  var p = G.player;
+  var guards = Math.min(REINFORCE_GUARDS, Math.max(0, GUARD_CAP - guardCount()));
+  var citizens = Math.min(REINFORCE_CITIZENS,
+    Math.max(0, HUMAN_CAP - G.humans.length - guards));
+  var spawnedCitizens = spawnCitizensDispersed(citizens, { effects: true, delay: rand(0, 3) });
+  var firstGuard = null;
+  for (var gi = 0; gi < guards; gi++) {
+    var pos = null;
+    for (var t = 0; t < 48 && !pos; t++) {
+      var a = rand(0, Math.PI * 2), d = rand(95, 190);
+      var gx = clamp(anchor.x + Math.cos(a) * d, 60, WORLD_W - 60);
+      var gy = clamp(anchor.y + Math.sin(a) * d, 60, WORLD_H - 60);
+      if (insideBuilding(gx, gy, 34)) continue;
+      if (dist2(gx, gy, p.x, p.y) < 300 * 300) continue;
+      pos = { x: gx, y: gy };
+    }
+    if (!pos) pos = randomOpenPos(340, 0);
+    var g = spawnGuardAt(pos.x, pos.y);
+    g.shootCd = rand(0.5, 1.0); /* 出現直後に即射撃はしない */
+    if (!firstGuard) firstGuard = g;
+    burst(g.x, g.y, ["#6ec6ff", "#d7e3f7", "#fff"], 16, 200, 0.55, 6);
+  }
+  if (spawnedCitizens > 0 || guards > 0) {
+    floater(anchor.x, anchor.y - 88,
+      "市民" + spawnedCitizens + "名＋警官" + guards + "名も到着！", "#ffe3b8", 19);
+  }
+  return { citizens: spawnedCitizens, guards: guards };
+}
+function spawnHero() {
+  var pos = specialSpawnPos();
+  var hero = makeHero(pos.x, pos.y);
+  G.heroes.push(hero);
+  burst(hero.x, hero.y, ["#ffd166", "#6ec6ff", "#ff5d8f", "#fff"], 34, 300, 0.7, 7);
+  floater(hero.x, hero.y - 52, "★ヒーロー参上！", "#ffd166", 24);
+  hero.reinforcements = spawnReinforcements(hero);
+  showBanner(G.heroesDefeated === 0 && G.doctorsDefeated === 0 && specialCount() === 1
+    ? "ヒーロー参上！ 群れで囲んで倒せ！"
+    : "ヒーロー参上！ 現在" + specialCount() + "名");
+  Sound.alarm();
+  showHeroCutIn();
+  return hero;
+}
+function spawnDoctor() {
+  var pos = specialSpawnPos();
+  var doc = makeDoctor(pos.x, pos.y);
+  G.doctors.push(doc);
+  burst(doc.x, doc.y, ["#ffffff", "#e63950", "#7ee081", "#fff"], 34, 300, 0.7, 7);
+  floater(doc.x, doc.y - 52, "✚スーパードクター出現！", "#ffffff", 24);
+  doc.reinforcements = spawnReinforcements(doc);
+  showBanner("スーパードクター出現！ 仲間を治される前に主人公で倒せ！");
+  Sound.alarm();
+  showDoctorCutIn(); /* doctor001〜009の存在する画像だけ。無ければ警告のみ */
+  return doc;
+}
+/* 特殊出現1回分。上限時は出現も同時出現もしない */
+function spawnSpecial() {
+  if (specialCount() >= SPECIAL_CAP) return null;
+  return Math.random() < 0.5 ? spawnHero() : spawnDoctor();
+}
+function damageHero(h, amount, byPlayer) {
+  if (h.dead) return;
+  if (byPlayer) {
+    if (h.hitCd > 0) return;
+    h.hitCd = 0.6;
+  } else {
+    if (h.allyHitCd > 0) return;
+    h.allyHitCd = 0.08; /* 群れに囲まれれば短時間で倒れるが、一瞬では消えない */
+  }
+  h.hp -= amount;
+  h.flash = 0.2;
+  h.beamCd = Math.max(h.beamCd, byPlayer ? 0.45 : 0.3); /* 被弾で連射が一瞬止まる */
+  if (byPlayer) {
+    var dx = h.x - G.player.x, dy = h.y - G.player.y, d = Math.hypot(dx, dy) || 1;
+    var kb = G.boosting ? 400 : 270;
+    h.vx += dx / d * kb; h.vy += dy / d * kb;
+    G.shake = Math.max(G.shake, 4);
+    Sound.heroHit();
+  }
+  burst(h.x, h.y, ["#ffd166", "#fff", "#6ec6ff"], byPlayer ? 18 : 9, 260, 0.5, 6);
+  if (h.hp <= 0) {
+    defeatHero(h);
+  } else if (byPlayer) {
+    floater(h.x, h.y - 48, (G.boosting ? "ブースト直撃！" : "ヒット！") + " HP残り" + h.hp, "#ffd166", 20);
+  }
+}
+function defeatHero(h) {
+  if (h.dead) return;
+  h.dead = true;
+  G.heroesDefeated++;
+  var before = G.zombies.length;
+  addZombie(h.x, h.y, 9);
+  if (G.zombies.length > before) {
+    var z = G.zombies[G.zombies.length - 1];
+    z.r = 23; z.heroBorn = true;
+  }
+  burst(h.x, h.y, ["#ffd166", "#a4f27d", "#ff8fb3", "#6ec6ff", "#fff"], 46, 340, 0.9, 8);
+  floater(h.x, h.y - 56, "ヒーロー撃破！ 強い仲間になった！", "#ffd166", 23);
+  showBanner("ヒーロー撃破！ 強い仲間が増えた！", true);
+  G.shake = Math.max(G.shake, 6);
+  Sound.fanfare();
+}
+function damageDoctor(doc) {
+  /* 倒せるのは主人公だけ。仲間ゾンビの接触では何も起きない */
+  if (doc.dead || doc.hitCd > 0) return;
+  var dmg = G.boosting ? 2 : 1;
+  doc.hp -= dmg;
+  doc.hitCd = 0.6;
+  doc.flash = 0.2;
+  if (doc.cureTarget) floater(doc.x, doc.y - 64, "治療中断！", "#ffd166", 18);
+  doc.cureTarget = null; doc.cureT = 0; /* 治療を中断させる */
+  doc.cureCd = Math.max(doc.cureCd, 0.6); /* すぐ再開できない */
+  var dx = doc.x - G.player.x, dy = doc.y - G.player.y, d = Math.hypot(dx, dy) || 1;
+  var kb = G.boosting ? 380 : 260;
+  doc.vx += dx / d * kb; doc.vy += dy / d * kb;
+  burst(doc.x, doc.y, ["#ffffff", "#e63950", "#ffd166"], 18, 260, 0.5, 6);
+  G.shake = Math.max(G.shake, 4);
+  Sound.heroHit();
+  if (doc.hp <= 0) {
+    defeatDoctor(doc);
+  } else {
+    floater(doc.x, doc.y - 48, (G.boosting ? "ブースト直撃！" : "ヒット！") + " あと" + doc.hp + "回", "#ffffff", 20);
+  }
+}
+function defeatDoctor(doc) {
+  if (doc.dead) return;
+  doc.dead = true;
+  G.doctorsDefeated++;
+  var before = G.zombies.length;
+  addZombie(doc.x, doc.y, 7);
+  if (G.zombies.length > before) {
+    var z = G.zombies[G.zombies.length - 1];
+    z.r = 22; z.doctorBorn = true;
+  }
+  burst(doc.x, doc.y, ["#ffffff", "#a4f27d", "#e63950", "#ffd166", "#fff"], 46, 340, 0.9, 8);
+  floater(doc.x, doc.y - 56, "スーパードクター撃破！ 仲間になった！", "#ffffff", 23);
+  showBanner("スーパードクター撃破！ 治療は止まった！", true);
+  G.shake = Math.max(G.shake, 6);
+  Sound.fanfare();
+}
+/* 建物を避ける簡易ステアリング */
+function steerAroundBuildings(e, fx, fy) {
+  var fm = Math.hypot(fx, fy);
+  if (fm > 0.01 && insideBuilding(e.x + fx / fm * 62, e.y + fy / fm * 62, 14)) {
+    var px = -fy / fm, py = fx / fm;
+    if (insideBuilding(e.x + px * 62, e.y + py * 62, 14)) { px = -px; py = -py; }
+    fx += px * 1.5; fy += py * 1.5;
+  }
+  return { x: fx, y: fy };
+}
+function updateHeroes(dt) {
+  var p = G.player;
+  for (var i = G.heroes.length - 1; i >= 0; i--) {
+    var h = G.heroes[i];
+    if (h.dead) { G.heroes.splice(i, 1); continue; }
+    if (h.hitCd > 0) h.hitCd -= dt;
+    if (h.allyHitCd > 0) h.allyHitCd -= dt;
+    if (h.flash > 0) h.flash -= dt;
+    if (h.spawnT > 0) h.spawnT -= dt;
+    /* 主人公の接触（通常4ダメージ、ブースト6） */
+    var pd = Math.hypot(h.x - p.x, h.y - p.y);
+    var contactR = p.r + h.r + 16 + (G.boosting ? 10 : 0);
+    if (pd < contactR) damageHero(h, G.boosting ? 5 : 3, true);
+    if (h.dead) { G.heroes.splice(i, 1); continue; }
+    /* 狙う仲間ゾンビ（プレイヤー本人と吸収中は対象外） */
+    var target = null, td = Infinity;
+    queryGrid(zombieGrid, h.x, h.y, 560, function (z) {
+      if (z.dead || (z.hp <= 1 && z.claimedBy && z.claimedBy !== h.id && z.claimUntil > G.time)) return;
+      var d = dist2(h.x, h.y, z.x, z.y);
+      if (d < td) { td = d; target = z; }
+    });
+    td = target ? Math.sqrt(td) : Infinity;
+    /* 移動：主人公と群れから逃げながら、射程で撃つ。
+       ヒーローへ向かう仲間（速度215）より遅いので、囲まれれば捕まる */
+    var fx = 0, fy = 0;
+    if (pd > 0.1 && pd < 300) {
+      var fw = (300 - pd) / 300 * 2.2 + 0.4;
+      fx += (h.x - p.x) / pd * fw; fy += (h.y - p.y) / pd * fw;
+    }
+    queryGrid(zombieGrid, h.x, h.y, 250, function (z) {
+      if (z.dead) return;
+      var ox = h.x - z.x, oy = h.y - z.y;
+      var od = Math.hypot(ox, oy);
+      if (od > 0.1 && od < 250) {
+        var w = (250 - od) / 250 * 1.5;
+        fx += ox / od * w; fy += oy / od * w;
+      }
+    });
+    if (target && td > 330 && Math.hypot(fx, fy) < 0.6) {
+      fx += (target.x - h.x) / td * 0.9; fy += (target.y - h.y) / td * 0.9;
+    } else if (!target && pd > 380) {
+      fx += (p.x - h.x) / pd * 0.8; fy += (p.y - h.y) / pd * 0.8;
+    }
+    var steer = steerAroundBuildings(h, fx, fy);
+    fx = steer.x; fy = steer.y;
+    var fm = Math.hypot(fx, fy);
+    var speed = 130;
+    var dvx = 0, dvy = 0;
+    if (fm > 0.01) { dvx = fx / fm * speed * Math.min(1, fm); dvy = fy / fm * speed * Math.min(1, fm); }
+    var blend = Math.min(1, dt * 5);
+    h.vx += (dvx - h.vx) * blend;
+    h.vy += (dvy - h.vy) * blend;
+    h.x += h.vx * dt; h.y += h.vy * dt;
+    pushOutOfBuildings(h);
+    if (target) h.angle = angleLerp(h.angle, Math.atan2(target.y - h.y, target.x - h.x), Math.min(1, dt * 10));
+    else if (Math.hypot(h.vx, h.vy) > 24) h.angle = angleLerp(h.angle, Math.atan2(h.vy, h.vx), Math.min(1, dt * 8));
+    /* 連射ビーム：約0.3秒に1回。仲間は普通でも強くても1回で死亡、
+       主人公が最も近ければ主人公に1ptダメージ＋0.1秒停止
+       （吸収中は対象外）。建物に遮られた対象は狙えない */
+    h.beamCd -= dt;
+    if (h.beamCd <= 0 && h.spawnT <= 0) {
+      var shot = pickShootTarget(h.x, h.y, HERO_RANGE, h.id);
+      if (shot) {
+        h.beamCd += HERO_INTERVAL;
+        if (h.beamCd <= 0) h.beamCd = HERO_INTERVAL;
+        G.shake = Math.max(G.shake, 2.5);
+        Sound.beam();
+        fireBeamAt(h.x, h.y, shot, h.id, "#6ec6ff", 17, 0.2);
+        if (G.state !== "playing") return;
+      }
+    }
+  }
+}
+/* 治療はチャネル式：近づいたら開始し、ドクターはその場で0.1秒停止。
+   0.1秒経過した時点で市民に戻す（開始直後には治らない）。対象が死亡・
+   吸収・維持範囲外へ離れた場合や、主人公に攻撃されたら中断する。
+   主人公と吸収中の仲間は治療できない。攻撃は一切しない */
+var DOCTOR_CURE_RANGE = 84, DOCTOR_CURE_KEEP_RANGE = 200, DOCTOR_CURE_TIME = 0.1, DOCTOR_CURE_CD = 0.8;
+function cureZombie(doc, z) {
+  var idx = G.zombies.indexOf(z);
+  if (idx < 0) return false;
+  z.dead = true;
+  G.zombies.splice(idx, 1);
+  if (z.target) z.target.chasers = Math.max(0, z.target.chasers - 1);
+  G.curedCount++;
+  /* 市民に戻って逃げ出す（群れ総数-1） */
+  var h = makeHuman(z.x, z.y, false);
+  h.delay = 0; h.panic = 1.2; h.speedMul = 1.15;
+  var dx = h.x - doc.x, dy = h.y - doc.y, d = Math.hypot(dx, dy) || 1;
+  h.vx = dx / d * 160; h.vy = dy / d * 160;
+  pushOutOfBuildings(h);
+  G.humans.push(h);
+  burst(z.x, z.y, ["#ffffff", "#e63950", "#7ee081", "#ffe3b8"], 26, 240, 0.65, 6);
+  floater(z.x, z.y - 40, "✚治療！市民に戻った", "#ffffff", 19);
+  Sound.cure();
+  return true;
+}
+function updateDoctors(dt) {
+  var p = G.player;
+  for (var i = G.doctors.length - 1; i >= 0; i--) {
+    var doc = G.doctors[i];
+    if (doc.dead) { G.doctors.splice(i, 1); continue; }
+    if (doc.hitCd > 0) doc.hitCd -= dt;
+    if (doc.flash > 0) doc.flash -= dt;
+    if (doc.spawnT > 0) doc.spawnT -= dt;
+    if (doc.cureCd > 0) doc.cureCd -= dt;
+    /* 主人公の接触だけが効く（仲間ゾンビでは倒せない・無視される） */
+    var pd = Math.hypot(doc.x - p.x, doc.y - p.y);
+    var contactR = p.r + doc.r + 14 + (G.boosting ? 10 : 0);
+    if (pd < contactR) damageDoctor(doc);
+    if (doc.dead) { G.doctors.splice(i, 1); continue; }
+    /* 治療対象：最も近い仲間ゾンビ（主人公と吸収中は治療できない） */
+    var target = null, td = Infinity;
+    for (var zi = 0; zi < G.zombies.length; zi++) {
+      var z = G.zombies[zi];
+      if (z.dead) continue;
+      var zd = dist2(doc.x, doc.y, z.x, z.y);
+      if (zd < td) { td = zd; target = z; }
+    }
+    td = target ? Math.sqrt(td) : Infinity;
+    /* 治療チャネル：対象に近づいたら開始し、ドクターはその場で0.1秒停止。
+       0.1秒経過した時点で市民に戻す。対象が死亡・吸収（群れから消えた）・
+       維持範囲外へ離れたら中断する。主人公の攻撃でも中断する
+       （damageDoctor側）。主人公と吸収中の仲間は治療できない。
+       チャネル中は対象を固定し、別の仲間が近づいても乗り換えない */
+    var curing = false;
+    if (doc.cureTarget) {
+      var ct0 = doc.cureTarget;
+      var ctDist = Math.hypot(ct0.x - doc.x, ct0.y - doc.y);
+      if (ct0.dead || G.zombies.indexOf(ct0) < 0 || ctDist > DOCTOR_CURE_KEEP_RANGE) {
+        if (doc.cureT > 0.02) floater(doc.x, doc.y - 64, "治療中断！", "#ffd166", 18);
+        doc.cureTarget = null; doc.cureT = 0;
+        doc.cureCd = Math.max(doc.cureCd, 0.35);
+      }
+    }
+    if (!doc.cureTarget && target && td <= DOCTOR_CURE_RANGE && doc.cureCd <= 0 && doc.spawnT <= 0) {
+      doc.cureTarget = target; doc.cureT = 0; /* 治療開始。まだ治らない */
+    }
+    if (doc.cureTarget) {
+      curing = true;
+      target = doc.cureTarget;
+      td = Math.hypot(target.x - doc.x, target.y - doc.y);
+      doc.cureT += dt;
+      if (Math.random() < 0.85) {
+        G.particles.push({
+          x: target.x + rand(-18, 18), y: target.y + rand(-18, 18),
+          vx: rand(-25, 25), vy: rand(-70, -30),
+          life: 0.5, maxLife: 0.5, size: rand(3.5, 6.5),
+          color: pick(["#ffffff", "#e63950", "#7ee081"])
+        });
+      }
+      if (doc.cureT >= DOCTOR_CURE_TIME) {
+        cureZombie(doc, target);
+        doc.cureTarget = null; doc.cureT = 0;
+        doc.cureCd = DOCTOR_CURE_CD;
+        target = null;
+      }
+    }
+    /* 移動：治療中は完全に停止する。それ以外は仲間ゾンビへ向かい、
+       主人公が至近なら少しだけ距離を取る。仲間がいなければ主人公の
+       周囲（治療対象が出る距離）をうろつく */
+    var fx = 0, fy = 0;
+    if (curing) {
+      doc.vx = 0; doc.vy = 0; /* 治療中0.1秒はその場で停止 */
+    } else if (target) {
+      fx += (target.x - doc.x) / Math.max(1, td);
+      fy += (target.y - doc.y) / Math.max(1, td);
+    } else if (pd > 340) {
+      fx += (p.x - doc.x) / Math.max(1, pd) * 0.85;
+      fy += (p.y - doc.y) / Math.max(1, pd) * 0.85;
+    } else if (pd > 0.1 && pd < 220) {
+      fx += (doc.x - p.x) / pd * 0.7;
+      fy += (doc.y - p.y) / pd * 0.7;
+    }
+    if (!curing && pd > 0.1 && pd < 130) {
+      fx += (doc.x - p.x) / pd * 1.1;
+      fy += (doc.y - p.y) / pd * 1.1;
+    }
+    if (!curing) {
+      var steer = steerAroundBuildings(doc, fx, fy);
+      fx = steer.x; fy = steer.y;
+      var fm = Math.hypot(fx, fy);
+      var speed = 188; /* 仲間ゾンビ（170）より少し速く追いつく */
+      var dvx = 0, dvy = 0;
+      if (fm > 0.01) { dvx = fx / fm * speed * Math.min(1, fm); dvy = fy / fm * speed * Math.min(1, fm); }
+      var blend = Math.min(1, dt * 5);
+      doc.vx += (dvx - doc.vx) * blend;
+      doc.vy += (dvy - doc.vy) * blend;
+      doc.x += doc.vx * dt; doc.y += doc.vy * dt;
+      pushOutOfBuildings(doc);
+    }
+    if (target) doc.angle = angleLerp(doc.angle, Math.atan2(target.y - doc.y, target.x - doc.x), Math.min(1, dt * 10));
+    else if (Math.hypot(doc.vx, doc.vy) > 24) doc.angle = angleLerp(doc.angle, Math.atan2(doc.vy, doc.vx), Math.min(1, dt * 8));
+  }
+}
+
+function initGame() {
+  G.player = makePlayer();
+  G.zombies = []; G.humans = []; G.heroes = []; G.doctors = []; G.beams = []; G.particles = []; G.floaters = []; G.tracers = [];
+  G.absorbed = []; G.reserve = 0; G.reserveQueue = 0;
+  G.totalInfected = 0; G.guardsInfected = 0; G.maxTotal = 0;
+  G.elapsed = 0; G.boost = 100; G.boosting = false; G.boostHeld = false; G.boostCooldown = 0;
+  G.spawnTimer = 0; G.shake = 0; G.nextSpecialAt = SPECIAL_SPAWN_FIRST;
+  G.specialInterval = SPECIAL_SPAWN_INTERVAL; G.maxRatio = 0; G.resultWin = false;
+  G.heroesDefeated = 0; G.doctorsDefeated = 0; G.firstBites = 0; G.curedCount = 0;
+  G.firstDamageShown = false; G.firstDamageTextT = 0; /* 初回ダメージ案内はプレイごとに1回 */
+  G.up = defaultStats();
+  /* 市民36人：うち8人はプレイヤー近くで即アクション、残りは町内に分散 */
+  for (var i = 0; i < 8; i++) {
+    var a = (i / 8) * Math.PI * 2 + rand(-0.3, 0.3), d = rand(270, 430);
+    var hx = clamp(G.player.x + Math.cos(a) * d, 80, WORLD_W - 80);
+    var hy = clamp(G.player.y + Math.sin(a) * d, 80, WORLD_H - 80);
+    var h1 = makeHuman(hx, hy, false);
+    h1.delay = rand(0, 3);
+    pushOutOfBuildings(h1); G.humans.push(h1);
+  }
+  spawnCitizensDispersed(28, { minPlayerDist: 340, minZombieDist: 0 });
+  for (var k = 0; k < 2; k++) spawnGuard();
+}
+
+/* ---------- 空間グリッド ---------- */
+var CELL = 110;
+var humanGrid = new Map(), zombieGrid = new Map();
+function gridKey(x, y) { return Math.floor(x / CELL) * 1000 + Math.floor(y / CELL); }
+function buildGrid(grid, list) {
+  grid.clear();
+  for (var i = 0; i < list.length; i++) {
+    var e = list[i], k = gridKey(e.x, e.y);
+    var cell = grid.get(k);
+    if (!cell) { cell = []; grid.set(k, cell); }
+    cell.push(e);
+  }
+}
+function queryGrid(grid, x, y, radius, cb) {
+  var x0 = Math.floor((x - radius) / CELL), x1 = Math.floor((x + radius) / CELL);
+  var y0 = Math.floor((y - radius) / CELL), y1 = Math.floor((y + radius) / CELL);
+  for (var gx = x0; gx <= x1; gx++) for (var gy = y0; gy <= y1; gy++) {
+    var cell = grid.get(gx * 1000 + gy);
+    if (!cell) continue;
+    for (var i = 0; i < cell.length; i++) cb(cell[i]);
+  }
+}
+
+/* ---------- エフェクト ---------- */
+function burst(x, y, colors, n, speed, life, size) {
+  for (var i = 0; i < n; i++) {
+    if (G.particles.length > 420) return;
+    var a = rand(0, Math.PI * 2), s = rand(speed * 0.3, speed);
+    G.particles.push({
+      x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30,
+      life: rand(life * 0.5, life), maxLife: life,
+      size: rand(size * 0.5, size), color: pick(colors)
+    });
+  }
+}
+function floater(x, y, text, color, size) {
+  G.floaters.push({ x: x, y: y, text: text, color: color || "#fff", size: size || 19, life: 1.1 });
+  if (G.floaters.length > 40) G.floaters.shift();
+}
+var bannerTimer = null;
+function showBanner(text, green, duration) {
+  var b = document.getElementById("banner");
+  b.textContent = text;
+  b.className = "show" + (green ? " green" : "");
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(function () { b.className = ""; }, duration || 1900);
+}
+
+/* ---------- 感染 ---------- */
+function addZombie(x, y, hp) {
+  if (G.zombies.length + G.absorbed.length < ACTIVE_CAP) {
+    G.zombies.push(makeZombie(x, y, hp));
+  } else {
+    G.reserve++; /* 描画上限超過は予備カウント（群れは100体を超えて増える） */
+  }
+  G.totalInfected++;
+  var total = totalSwarm();
+  if (total > G.maxTotal) G.maxTotal = total;
+  /* ゾンビ1人目：累計感染1人目で bite001〜009 のカットイン
+     （100人ごとと同じbite系統。画像が無ければラベルのみで通常進行） */
+  if (G.state === "playing" && G.totalInfected === 1) {
+    showBanner("ゾンビ1人目！", true);
+    Sound.bite();
+    showFirstZombieCutIn();
+  }
+  /* FIRST BITE：累計感染100人ごとにカットイン（画像が無ければラベルのみ） */
+  else if (G.state === "playing" && G.totalInfected % BITE_INTERVAL === 0) {
+    G.firstBites++;
+    showBanner("FIRST BITE！ " + G.totalInfected + "人感染！", true);
+    Sound.bite();
+    showBiteCutIn(G.totalInfected);
+  }
+}
+function infectHuman(h, byPlayer) {
+  h.dead = true;
+  var hp = (h.guard ? 4 : 2) + G.up.zombieHp;
+  addZombie(h.x, h.y, hp);
+  burst(h.x, h.y, ["#7ee081", "#c9f7b8", "#4cc95e"], h.guard ? 26 : 14, 190, 0.55, 6);
+  floater(h.x, h.y - 30, h.guard ? "警官を感染！" : "+1", h.guard ? "#ffd166" : "#a4f27d", h.guard ? 22 : 18);
+  if (h.guard) { G.guardsInfected++; G.shake = Math.max(G.shake, 5); }
+  Sound.pop();
+}
+function hitGuardArmor(h, byPlayerBoost, byPlayer) {
+  if (h.hitCd > 0 || h.dead) return;
+  if (byPlayerBoost) {
+    burst(h.x, h.y, ["#ffd166", "#d7e3f7", "#fff"], 30, 260, 0.6, 7);
+    floater(h.x, h.y - 36, "アーマー粉砕！", "#ffd166", 22);
+    infectHuman(h, true);
+    return;
+  }
+  h.armor -= byPlayer ? G.up.armorBreak : 1;
+  h.hitCd = byPlayer ? 0.55 : G.up.allyHitCd;
+  Sound.clank();
+  burst(h.x, h.y, ["#d7e3f7", "#ffd166"], 12, 200, 0.4, 5);
+  /* ノックバック */
+  var dx = h.x - G.player.x, dy = h.y - G.player.y, d = Math.hypot(dx, dy) || 1;
+  h.vx += dx / d * 190; h.vy += dy / d * 190;
+  if (h.armor < 0) {
+    infectHuman(h, byPlayer);
+  } else {
+    floater(h.x, h.y - 34, "アーマー残り" + (h.armor + 1), "#d7e3f7", 16);
+  }
+}
+
+/* ---------- 入力 ---------- */
+var keys = {};
+var stickVec = { x: 0, y: 0, active: false };
+window.addEventListener("keydown", function (e) {
+  var k = e.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].indexOf(k) >= 0) e.preventDefault();
+  keys[k] = true;
+  if (k === "p" || k === "escape") {
+    if (G.state === "playing") pauseGame();
+    else if (G.state === "paused") resumeGame();
+  }
+});
+window.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
+function inputVector() {
+  var x = 0, y = 0;
+  if (keys["a"] || keys["arrowleft"]) x -= 1;
+  if (keys["d"] || keys["arrowright"]) x += 1;
+  if (keys["w"] || keys["arrowup"]) y -= 1;
+  if (keys["s"] || keys["arrowdown"]) y += 1;
+  if (x === 0 && y === 0 && stickVec.active) { x = stickVec.x; y = stickVec.y; }
+  var m = Math.hypot(x, y);
+  if (m > 1) { x /= m; y /= m; }
+  return { x: x, y: y, mag: Math.min(1, m) };
+}
+function boostInput() {
+  return !!(keys["shift"] || keys[" "] || G.boostHeld);
+}
+
+/* 仮想スティック */
+(function () {
+  var base = document.getElementById("stickBase");
+  var knob = document.getElementById("stickKnob");
+  var pid = null;
+  function setKnob(dx, dy) {
+    knob.style.transform = "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px))";
+  }
+  function handle(e) {
+    var rect = base.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    var dx = e.clientX - cx, dy = e.clientY - cy;
+    var d = Math.hypot(dx, dy), max = rect.width / 2 - 8;
+    if (d > max) { dx = dx / d * max; dy = dy / d * max; d = max; }
+    setKnob(dx, dy);
+    var dead = 8;
+    if (d < dead) { stickVec.x = 0; stickVec.y = 0; }
+    else { stickVec.x = dx / max; stickVec.y = dy / max; }
+    stickVec.active = true;
+  }
+  base.addEventListener("pointerdown", function (e) {
+    pid = e.pointerId; base.setPointerCapture(pid); handle(e); e.preventDefault();
+  });
+  base.addEventListener("pointermove", function (e) { if (e.pointerId === pid) handle(e); });
+  function end(e) {
+    if (e.pointerId !== pid) return;
+    pid = null; stickVec.active = false; stickVec.x = 0; stickVec.y = 0; setKnob(0, 0);
+  }
+  base.addEventListener("pointerup", end);
+  base.addEventListener("pointercancel", end);
+
+  var btn = document.getElementById("boostBtn");
+  btn.addEventListener("pointerdown", function (e) {
+    G.boostHeld = true; btn.classList.add("held"); btn.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  function bend() { G.boostHeld = false; btn.classList.remove("held"); }
+  btn.addEventListener("pointerup", bend);
+  btn.addEventListener("pointercancel", bend);
+  btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+})();
+
+/* ---------- 更新：プレイヤー ---------- */
+function releaseAbsorbed() {
+  if (!G.absorbed.length) return;
+  var p = G.player, n = G.absorbed.length;
+  for (var i = 0; i < n; i++) {
+    var z = G.absorbed[i];
+    var a = (i / n) * Math.PI * 2 + rand(-0.2, 0.2);
+    var d = 52 + (i % 3) * 30;
+    z.x = clamp(p.x + Math.cos(a) * d, 30, WORLD_W - 30);
+    z.y = clamp(p.y + Math.sin(a) * d, 30, WORLD_H - 30);
+    z.ix = Math.cos(a) * 300; z.iy = Math.sin(a) * 300;
+    z.target = null; z.retarget = rand(0, 0.2);
+    pushOutOfBuildings(z);
+    G.zombies.push(z);
+  }
+  G.absorbed = [];
+  burst(p.x, p.y, ["#7ee081", "#ffd166"], 22, 240, 0.5, 6);
+  floater(p.x, p.y - 46, "解放！", "#ffd166", 20);
+}
+function updatePlayer(dt) {
+  var p = G.player;
+  if (p.stunFlash > 0) p.stunFlash -= dt;
+  if (G.firstDamageTextT > 0) G.firstDamageTextT = Math.max(0, G.firstDamageTextT - dt);
+  var iv = inputVector();
+  /* HP回復：移動入力がなく実際に止まっている間、1秒ごとに1pt回復。
+     動くと回復タイマーはリセットされる */
+  var actuallyStopped = iv.mag <= 0.05 && Math.hypot(p.vx, p.vy) < 34 && !G.boosting;
+  if (actuallyStopped && p.hp > 0 && p.hp < p.maxHp) {
+    p.regenTimer += dt;
+    while (p.regenTimer >= 1 && p.hp < p.maxHp) {
+      p.regenTimer -= 1;
+      p.hp++;
+      floater(p.x, p.y - 52, "HP +1（" + p.hp + "/" + p.maxHp + "）", "#a4f27d", 20);
+      burst(p.x, p.y, ["#a4f27d", "#fff"], 12, 150, 0.5, 5);
+      Sound.heal();
+    }
+    if (p.hp >= p.maxHp) p.regenTimer = 0;
+  } else {
+    p.regenTimer = 0;
+  }
+  if (p.stun > 0) {
+    /* 強制停止中：移動入力を受け付けず速度0。吸収中の仲間は保持し、
+       ブースト消費も止める（安全に一時停止） */
+    p.stun -= dt;
+    p.vx = 0; p.vy = 0; p.moving = false;
+    if (p.stun <= 0) { p.stun = 0; p.grace = PLAYER_GRACE_TIME; }
+    return;
+  }
+  if (p.grace > 0) p.grace -= dt;
+  var wantBoost = boostInput() && iv.mag > 0.05;
+  if (wantBoost && G.boost > 0) {
+    if (!G.boosting) G.boosting = true;
+    G.boost -= G.up.boostDrain * dt;
+    G.boostCooldown = 0.55;
+    if (G.boost <= 0) { G.boost = 0; G.boosting = false; releaseAbsorbed(); }
+  } else {
+    if (G.boosting) { G.boosting = false; releaseAbsorbed(); }
+    if (G.boostCooldown > 0) G.boostCooldown -= dt;
+    else G.boost = Math.min(100, G.boost + 24 * dt);
+  }
+  var speed = 266;
+  if (G.boosting) speed *= 1.46 + Math.min(0.35, G.absorbed.length * 0.016);
+  p.moving = iv.mag > 0.05;
+  var tx = iv.x * speed, ty = iv.y * speed;
+  var blend = 1 - Math.pow(0.0001, dt); /* きびきび追従 */
+  p.vx += (tx - p.vx) * blend;
+  p.vy += (ty - p.vy) * blend;
+  p.x += p.vx * dt; p.y += p.vy * dt;
+  pushOutOfBuildings(p);
+  if (p.moving) p.angle = angleLerp(p.angle, Math.atan2(iv.y, iv.x), Math.min(1, dt * 14));
+  if (G.boosting && Math.random() < 0.65) {
+    G.particles.push({
+      x: p.x - Math.cos(p.angle) * 26 + rand(-12, 12),
+      y: p.y - Math.sin(p.angle) * 26 + rand(-12, 12),
+      vx: -p.vx * 0.25, vy: -p.vy * 0.25,
+      life: 0.4, maxLife: 0.4, size: rand(4, 9), color: pick(["#ffd166", "#7ee081", "#fff3b0"])
+    });
+  }
+  /* 吸収（ブースト中のみ） */
+  if (G.boosting && G.absorbed.length < G.up.absorbCap) {
+    for (var i = G.zombies.length - 1; i >= 0; i--) {
+      if (G.absorbed.length >= G.up.absorbCap) break;
+      var z = G.zombies[i];
+      var rr = p.r + z.r + 16;
+      if (dist2(p.x, p.y, z.x, z.y) < rr * rr) {
+        G.zombies.splice(i, 1);
+        G.absorbed.push(z);
+        burst(z.x, z.y, ["#c9f7b8", "#ffd166"], 6, 130, 0.35, 5);
+      }
+    }
+  }
+  /* 感染判定（スーパードクターはここでは倒せない。接触ダメージはドクター側） */
+  var infectR = G.up.infectRadius + G.absorbed.length * 0.8 + (G.boosting ? 8 : 0);
+  queryGrid(humanGrid, p.x, p.y, infectR + 30, function (h) {
+    if (h.dead || h.infected > 0) return;
+    var rr = infectR + h.r * 0.35;
+    if (dist2(p.x, p.y, h.x, h.y) > rr * rr) return;
+    if (h.guard) hitGuardArmor(h, G.boosting, true);
+    else infectHuman(h, true);
+  });
+}
+
+/* ---------- 更新：仲間ゾンビ ---------- */
+function zombieRetarget(z) {
+  if (z.target && (z.target.dead || z.target.infected > 0)) z.target = null;
+  if (z.heroTarget && z.heroTarget.dead) z.heroTarget = null;
+  /* ヒーローを市民より優先して向かう。スーパードクターは無視する
+     （追跡・感染・攻撃をしない） */
+  var bestHero = null, bestHeroD = Infinity;
+  for (var i = 0; i < G.heroes.length; i++) {
+    var hero = G.heroes[i];
+    if (hero.dead) continue;
+    var hd = Math.sqrt(dist2(z.x, z.y, hero.x, hero.y));
+    if (hd < bestHeroD) { bestHeroD = hd; bestHero = hero; }
+  }
+  z.heroTarget = (bestHero && bestHeroD <= 680) ? bestHero : null; /* 近くの仲間が群がる。遠くの仲間は感染を続ける */
+  if (z.heroTarget) {
+    if (z.target) { z.target.chasers = Math.max(0, z.target.chasers - 1); z.target = null; }
+    return;
+  }
+  var best = null, bestScore = Infinity;
+  queryGrid(humanGrid, z.x, z.y, 640, function (h) {
+    if (h.dead || h.infected > 0) return;
+    var d = Math.sqrt(dist2(z.x, z.y, h.x, h.y));
+    var score = d + h.chasers * 55 + (h.guard ? 60 : 0);
+    if (score < bestScore) { bestScore = score; best = h; }
+  });
+  if (best !== z.target) {
+    if (z.target) z.target.chasers = Math.max(0, z.target.chasers - 1);
+    z.target = best;
+    if (best) best.chasers++;
+  }
+}
+function updateZombies(dt) {
+  var p = G.player;
+  for (var i = G.zombies.length - 1; i >= 0; i--) {
+    var z = G.zombies[i];
+    if (z.flash > 0) z.flash -= dt;
+    if (z.heroHitCd > 0) z.heroHitCd -= dt;
+    z.retarget -= dt;
+    if (z.retarget <= 0) { z.retarget = rand(0.18, 0.34); zombieRetarget(z); }
+    if (z.heroTarget && z.heroTarget.dead) z.heroTarget = null;
+    var tx, ty, speed = 170 * G.up.zombieSpeed;
+    if (z.heroTarget) {
+      /* ヒーローへ群がる（少し先回り） */
+      tx = z.heroTarget.x + z.heroTarget.vx * 0.22;
+      ty = z.heroTarget.y + z.heroTarget.vy * 0.22;
+      speed = 215 * G.up.zombieSpeed;
+    } else if (z.target && !z.target.dead) {
+      tx = z.target.x + z.target.vx * 0.25;
+      ty = z.target.y + z.target.vy * 0.25;
+    } else {
+      /* プレイヤーの周囲に群れる（先導される） */
+      var a = z.id * 2.39996;
+      var ring = 74 + (z.id % 6) * 34;
+      tx = p.x + Math.cos(a) * ring;
+      ty = p.y + Math.sin(a) * ring;
+      if (dist2(z.x, z.y, tx, ty) < 42 * 42) speed *= 0.35;
+    }
+    var dx = tx - z.x, dy = ty - z.y, d = Math.hypot(dx, dy) || 1;
+    var wob = Math.sin(G.time * 3.1 + z.phase) * 0.16;
+    var ca = Math.cos(wob), sa = Math.sin(wob);
+    var dirx = (dx / d) * ca - (dy / d) * sa;
+    var diry = (dx / d) * sa + (dy / d) * ca;
+    /* 仲間同士の分離（グリッド） */
+    var sepX = 0, sepY = 0;
+    queryGrid(zombieGrid, z.x, z.y, 44, function (o) {
+      if (o === z) return;
+      var ox = z.x - o.x, oy = z.y - o.y;
+      var od2 = ox * ox + oy * oy;
+      if (od2 > 0.01 && od2 < 44 * 44) {
+        var od = Math.sqrt(od2);
+        sepX += ox / od * (44 - od) / 44;
+        sepY += oy / od * (44 - od) / 44;
+      }
+    });
+    var dvx = dirx * speed + sepX * 130 + z.ix;
+    var dvy = diry * speed + sepY * 130 + z.iy;
+    var blend = Math.min(1, dt * 6);
+    z.vx += (dvx - z.vx) * blend;
+    z.vy += (dvy - z.vy) * blend;
+    z.ix *= Math.pow(0.02, dt); z.iy *= Math.pow(0.02, dt);
+    z.x += z.vx * dt; z.y += z.vy * dt;
+    pushOutOfBuildings(z);
+    var spd = Math.hypot(z.vx, z.vy);
+    if (spd > 24) z.angle = angleLerp(z.angle, Math.atan2(z.vy, z.vx), Math.min(1, dt * 9));
+    /* ヒーローへの接触ダメージ（普通の仲間でも倒せる） */
+    if (z.heroTarget && !z.heroTarget.dead) {
+      var hero = z.heroTarget, hrr = z.r + hero.r + 24;
+      if (dist2(z.x, z.y, hero.x, hero.y) < hrr * hrr && z.heroHitCd <= 0) {
+        z.heroHitCd = 0.8;
+        damageHero(hero, 1, false);
+        /* ぶつかった反動で少し下がる */
+        var hx = z.x - hero.x, hy = z.y - hero.y, hd2 = Math.hypot(hx, hy) || 1;
+        z.ix += hx / hd2 * 150; z.iy += hy / hd2 * 150;
+        if (hero.dead) z.heroTarget = null;
+      }
+    }
+    /* 接触感染（スーパードクターは対象外＝無視する） */
+    if (!z.heroTarget && z.target && !z.target.dead && z.target.infected <= 0) {
+      var h = z.target, rr = z.r + h.r + 12;
+      if (dist2(z.x, z.y, h.x, h.y) < rr * rr) {
+        if (h.guard) hitGuardArmor(h, false, false);
+        else {
+          h.infected = 0.6;
+          burst(h.x, h.y, ["#7ee081", "#c9f7b8"], 8, 130, 0.4, 5);
+        }
+        z.target = null; h.chasers = Math.max(0, h.chasers - 1);
+        z.retarget = Math.min(z.retarget, 0.12);
+      }
+    }
+  }
+}
+
+/* ---------- 更新：市民・警備隊 ---------- */
+function updateHumans(dt) {
+  for (var i = G.humans.length - 1; i >= 0; i--) {
+    var h = G.humans[i];
+    if (h.dead) { G.humans.splice(i, 1); continue; }
+    if (h.hitCd > 0) h.hitCd -= dt;
+    /* 感染中：0.3秒でゾンビ化 */
+    if (h.infected > 0) {
+      h.infected -= dt;
+      h.vx *= Math.pow(0.001, dt); h.vy *= Math.pow(0.001, dt);
+      h.x += h.vx * dt; h.y += h.vy * dt;
+      pushOutOfBuildings(h);
+      if (h.infected <= 0 && !h.dead) infectHuman(h, false);
+      continue;
+    }
+    var fx = 0, fy = 0;
+    if (h.guard) {
+      /* 警官：近くの仲間を撃ちながら距離を取り、主人公からは逃げる */
+      var nearestZ = null, nzD = Infinity;
+      queryGrid(zombieGrid, h.x, h.y, 300, function (z) {
+        if (z.dead) return;
+        var d = dist2(h.x, h.y, z.x, z.y);
+        if (d < nzD) { nzD = d; nearestZ = z; }
+      });
+      h.shootCd -= dt;
+      if (h.shootCd <= 0) {
+        /* 0.5秒に1回ビーム。射程内で最も近いゾンビ（主人公含む）を狙い、
+           仲間は普通でも強くても1回で死亡、主人公は1ptダメージ
+           ＋0.1秒停止。予約済みの仲間と建物の陰は狙わない */
+        var shot = pickShootTarget(h.x, h.y, GUARD_RANGE, h.id);
+        if (shot) {
+          h.shootCd += GUARD_INTERVAL;
+          if (h.shootCd <= 0) h.shootCd = GUARD_INTERVAL;
+          Sound.shot();
+          fireBeamAt(h.x, h.y, shot, h.id, "#ffd166", 11, 0.16);
+          if (G.state !== "playing") return;
+        }
+      }
+      if (nearestZ && !nearestZ.dead) {
+        var zd = Math.sqrt(nzD);
+        if (zd > 210) { fx += (nearestZ.x - h.x) / zd * 0.85; fy += (nearestZ.y - h.y) / zd * 0.85; }
+        else if (zd < 125) { fx -= (nearestZ.x - h.x) / zd * 0.95; fy -= (nearestZ.y - h.y) / zd * 0.95; }
+        else {
+          var side = (h.id % 2 === 0) ? 1 : -1;
+          fx += -(nearestZ.y - h.y) / zd * 0.4 * side;
+          fy += (nearestZ.x - h.x) / zd * 0.4 * side;
+        }
+      } else {
+        /* 群れが遠ければ町を巡回する */
+        h.wanderT -= dt;
+        if (h.wanderT <= 0 || dist2(h.x, h.y, h.wx, h.wy) < 70 * 70) {
+          h.wanderT = rand(3, 6);
+          var wp = randomOpenPos(0, 0);
+          h.wx = wp.x; h.wy = wp.y;
+        }
+        var wd = Math.hypot(h.wx - h.x, h.wy - h.y) || 1;
+        fx += (h.wx - h.x) / wd * 0.7; fy += (h.wy - h.y) / wd * 0.7;
+      }
+      var pd = Math.hypot(h.x - G.player.x, h.y - G.player.y);
+      if (pd < 175 && pd > 0.1) { fx += (h.x - G.player.x) / pd * 1.35; fy += (h.y - G.player.y) / pd * 1.35; }
+    } else {
+      /* 市民：普段は町を歩き回り、ゾンビと主人公から逃げる */
+      h.panic = Math.max(0, h.panic - dt);
+      var repX = 0, repY = 0, threat = 0;
+      queryGrid(zombieGrid, h.x, h.y, 172, function (z) {
+        var ox = h.x - z.x, oy = h.y - z.y;
+        var od = Math.hypot(ox, oy);
+        if (od > 0.1 && od < 172) {
+          var w = (172 - od) / 172;
+          repX += ox / od * w; repY += oy / od * w;
+          threat = Math.max(threat, w);
+        }
+      });
+      var pdx = h.x - G.player.x, pdy = h.y - G.player.y;
+      var pd2 = Math.hypot(pdx, pdy);
+      if (pd2 > 0.1 && pd2 < 208) {
+        var pw = (208 - pd2) / 208 * 1.7;
+        repX += pdx / pd2 * pw; repY += pdy / pd2 * pw;
+        threat = Math.max(threat, Math.min(1, pw));
+      }
+      if (threat > 0.35) h.panic = 0.7;
+      fx += repX * 1.9; fy += repY * 1.9;
+      /* 徘徊目標（脅威があれば逃走を優先） */
+      h.wanderT -= dt;
+      if (h.wanderT <= 0 || dist2(h.x, h.y, h.wx, h.wy) < 60 * 60) {
+        h.wanderT = rand(2.5, 6);
+        var a = rand(0, Math.PI * 2), d = rand(180, 520);
+        h.wx = clamp(h.x + Math.cos(a) * d, 80, WORLD_W - 80);
+        h.wy = clamp(h.y + Math.sin(a) * d, 80, WORLD_H - 80);
+        if (insideBuilding(h.wx, h.wy, 30)) { h.wx = h.x; h.wy = h.y; }
+      }
+      var wdx = h.wx - h.x, wdy = h.wy - h.y, wd2 = Math.hypot(wdx, wdy) || 1;
+      var wanderW = threat > 0.12 ? 0.25 : 0.85;
+      fx += wdx / wd2 * wanderW; fy += wdy / wd2 * wanderW;
+      h.speedMul = threat > 0.12 ? 1 : 0.62;
+      if (h.delay > 0) {
+        if (threat > 0.28) h.delay = 0;
+        else { h.delay -= dt; h.speedMul = Math.min(h.speedMul, 0.45); }
+      }
+      /* 市民同士の分離 */
+      queryGrid(humanGrid, h.x, h.y, 40, function (o) {
+        if (o === h || o.dead) return;
+        var ox = h.x - o.x, oy = h.y - o.y;
+        var od = Math.hypot(ox, oy);
+        if (od > 0.1 && od < 40) { fx += ox / od * 0.45; fy += oy / od * 0.45; }
+      });
+      h.wobble += dt * 2.2;
+      fx += Math.sin(h.wobble) * 0.12;
+      fy += Math.cos(h.wobble * 0.9) * 0.12;
+    }
+    /* 建物の回避（前方探査） */
+    var fm0 = Math.hypot(fx, fy) || 1;
+    if (insideBuilding(h.x + fx / fm0 * 58, h.y + fy / fm0 * 58, 14)) {
+      var px = -fy / fm0, py = fx / fm0;
+      if (insideBuilding(h.x + px * 58, h.y + py * 58, 14)) { px = -px; py = -py; }
+      fx += px * 1.6; fy += py * 1.6;
+    }
+    var mag = Math.hypot(fx, fy);
+    var speed = h.speed * (h.panic > 0 ? 1.12 : 1) * (h.speedMul || 1);
+    var dvx = 0, dvy = 0;
+    if (mag > 0.01) { dvx = fx / mag * speed * Math.min(1, mag); dvy = fy / mag * speed * Math.min(1, mag); }
+    var blend = Math.min(1, dt * 5);
+    h.vx += (dvx - h.vx) * blend;
+    h.vy += (dvy - h.vy) * blend;
+    h.x += h.vx * dt; h.y += h.vy * dt;
+    pushOutOfBuildings(h);
+    var spd = Math.hypot(h.vx, h.vy);
+    if (spd > 20) h.angle = angleLerp(h.angle, Math.atan2(h.vy, h.vx), Math.min(1, dt * 8));
+  }
+}
+function killZombie(z, byBeam) {
+  var idx = G.zombies.indexOf(z);
+  if (idx < 0) return;
+  z.dead = true; /* 同フレームの他射手が同じ対象を撃たないよう予約済み扱い */
+  G.zombies.splice(idx, 1);
+  if (z.target) z.target.chasers = Math.max(0, z.target.chasers - 1);
+  burst(z.x, z.y, ["#7ee081", "#3fb96b", "#d9ffd0"], 18, 200, 0.6, 6);
+  if (!byBeam) floater(z.x, z.y - 28, "仲間が倒れた", "#ffb3c8", 15);
+  /* 予備がいれば補充（吸収中の枠には補充しない） */
+  if (G.reserve > 0 && G.zombies.length + G.absorbed.length < ACTIVE_CAP) {
+    G.reserve--; G.reserveQueue++;
+  }
+}
+
+/* ---------- メイン更新 ---------- */
+function update(dt) {
+  G.time += dt;
+  if (G.state !== "playing") {
+    updateEffects(dt);
+    return;
+  }
+  G.elapsed += dt;
+  /* 人間0人（割合100%）なら、特殊出現の増援が来る前に即勝利 */
+  if (checkZombieVictory()) return;
+  /* 特殊出現：初回は開始30秒後を基本とし、その後は現在のゾンビ
+     割合に応じた間隔。割合上昇で間隔が短くなれば残り時間を
+     切り詰める。合計上限3名の回は同時出現も行わない */
+  refreshSpecialSchedule();
+  while (G.elapsed >= G.nextSpecialAt) {
+    var scheduledAt = G.nextSpecialAt;
+    spawnSpecial();
+    if (G.state !== "playing") return;
+    /* 次回間隔は出現後（増援込み）の現在の割合で決める */
+    G.specialInterval = currentSpecialInterval();
+    G.nextSpecialAt = scheduledAt + G.specialInterval;
+  }
+  refreshSpecialSchedule();
+  buildGrid(humanGrid, G.humans);
+  buildGrid(zombieGrid, G.zombies);
+  updatePlayer(dt);
+  if (G.state !== "playing" || checkZombieVictory()) return;
+  buildGrid(zombieGrid, G.zombies);
+  updateZombies(dt);
+  if (G.state !== "playing" || checkZombieVictory()) return;
+  updateHumans(dt);
+  if (G.state !== "playing" || checkZombieVictory()) return;
+  buildGrid(zombieGrid, G.zombies);
+  updateHeroes(dt);
+  if (G.state !== "playing" || checkZombieVictory()) return;
+  updateDoctors(dt);
+  if (G.state !== "playing" || checkZombieVictory()) return;
+  /* 予備ゾンビの補充（プレイヤー近くに出現） */
+  if (G.reserveQueue > 0) {
+    G.reserveQueue--;
+    var a = rand(0, Math.PI * 2);
+    var z = makeZombie(
+      clamp(G.player.x + Math.cos(a) * 90, 40, WORLD_W - 40),
+      clamp(G.player.y + Math.sin(a) * 90, 40, WORLD_H - 40),
+      2 + G.up.zombieHp);
+    pushOutOfBuildings(z);
+    G.zombies.push(z);
+    burst(z.x, z.y, ["#7ee081"], 8, 120, 0.4, 5);
+  }
+  /* 市民の補充：町内に分散出現し、終盤はわらわら出る。ただし
+     ゾンビ割合90%以上では通常の自動補充を止める（特殊出現時の
+     市民10名＋警官2名は従来どおり）。割合が下がれば再開する */
+  G.spawnTimer -= dt;
+  var citizens = 0;
+  for (var i = 0; i < G.humans.length; i++) if (!G.humans[i].guard && !G.humans[i].dead) citizens++;
+  if (G.spawnTimer <= 0 && zombieRatio() < CITIZEN_SUPPLY_STOP_RATIO) {
+    var deficit = citizenTargetCount() - citizens;
+    var batch = deficit > 30 ? 4 : (deficit > 16 ? 3 : (deficit > 6 ? 2 : 1));
+    var supplyRate = Math.min(3.4, 0.72 + G.elapsed * 0.016 + totalSwarm() * 0.006);
+    G.spawnTimer = batch / supplyRate;
+    if (deficit > 0 && G.humans.length < HUMAN_CAP) {
+      spawnCitizensDispersed(Math.min(batch, deficit, HUMAN_CAP - G.humans.length));
+    }
+  }
+  updateEffects(dt);
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 22);
+}
+function updateEffects(dt) {
+  for (var i = G.particles.length - 1; i >= 0; i--) {
+    var p = G.particles[i];
+    p.life -= dt;
+    if (p.life <= 0) { G.particles.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vx *= Math.pow(0.05, dt); p.vy = p.vy * Math.pow(0.05, dt) + 60 * dt;
+  }
+  for (var j = G.floaters.length - 1; j >= 0; j--) {
+    var f = G.floaters[j];
+    f.life -= dt; f.y -= 42 * dt;
+    if (f.life <= 0) G.floaters.splice(j, 1);
+  }
+  for (var k = G.tracers.length - 1; k >= 0; k--) {
+    G.tracers[k].life -= dt;
+    if (G.tracers[k].life <= 0) G.tracers.splice(k, 1);
+  }
+  for (var m = G.beams.length - 1; m >= 0; m--) {
+    G.beams[m].life -= dt;
+    if (G.beams[m].life <= 0) G.beams.splice(m, 1);
+  }
+}
+
+/* ---------- 描画 ---------- */
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+var viewW = 0, viewH = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, IS_TOUCH ? 1.75 : 2);
+  viewW = window.innerWidth; viewH = window.innerHeight;
+  canvas.width = Math.round(viewW * DPR);
+  canvas.height = Math.round(viewH * DPR);
+}
+window.addEventListener("resize", resize);
+resize();
+
+function camera() {
+  var aspect = viewW / Math.max(1, viewH);
+  var worldViewW = aspect > 1.5 ? 1120 : (aspect > 1.05 ? 920 : (aspect > 0.75 ? 700 : 580));
+  var zoom = viewW / worldViewW;
+  var vw = viewW / zoom, vh = viewH / zoom;
+  var cx, cy;
+  if (G.state === "title") {
+    cx = WORLD_W / 2 + Math.sin(G.time * 0.07) * 260;
+    cy = WORLD_H / 2 + Math.cos(G.time * 0.05) * 150;
+  } else {
+    cx = G.player.x; cy = G.player.y;
+  }
+  cx = vw >= WORLD_W ? WORLD_W / 2 : clamp(cx, vw / 2, WORLD_W - vw / 2);
+  cy = vh >= WORLD_H ? WORLD_H / 2 : clamp(cy, vh / 2, WORLD_H - vh / 2);
+  return { x: cx - vw / 2, y: cy - vh / 2, w: vw, h: vh, zoom: zoom, cx: cx, cy: cy };
+}
+
+function drawWorld(cam) {
+  /* 地面：夜の街 */
+  ctx.fillStyle = "#1a2040";
+  ctx.fillRect(cam.x - 40, cam.y - 40, cam.w + 80, cam.h + 80);
+  /* 街区ブロック */
+  ctx.fillStyle = "#20264a";
+  var bx, by;
+  for (bx = 0; bx < WORLD_W; bx += 420) for (by = 0; by < WORLD_H; by += 410) {
+    if (bx + 380 < cam.x || by + 370 < cam.y || bx > cam.x + cam.w || by > cam.y + cam.h) continue;
+    ctx.fillRect(bx + 18, by + 18, 384, 374);
+  }
+  /* 道路のセンターライン */
+  ctx.strokeStyle = "rgba(255,209,102,.28)";
+  ctx.lineWidth = 3; ctx.setLineDash([26, 22]);
+  ctx.beginPath();
+  var x, y;
+  for (x = 0; x <= WORLD_W; x += 420) { ctx.moveTo(x, Math.max(0, cam.y - 20)); ctx.lineTo(x, Math.min(WORLD_H, cam.y + cam.h + 20)); }
+  for (y = 0; y <= WORLD_H; y += 410) { ctx.moveTo(Math.max(0, cam.x - 20), y); ctx.lineTo(Math.min(WORLD_W, cam.x + cam.w + 20), y); }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  /* 横断歩道風の装飾 */
+  ctx.fillStyle = "rgba(255,255,255,.10)";
+  for (x = 0; x <= WORLD_W; x += 420) for (y = 0; y <= WORLD_H; y += 410) {
+    if (x < cam.x - 60 || y < cam.y - 60 || x > cam.x + cam.w + 60 || y > cam.y + cam.h + 60) continue;
+    for (var s = -2; s <= 2; s++) ctx.fillRect(x - 34, y + s * 16 - 5, 68, 9);
+  }
+  /* 公園（建物のない区画） */
+  drawPark(355, 1415); drawPark(2045, 235); drawPark(1195, 800);
+  /* 建物 */
+  for (var j = 0; j < BUILDINGS.length; j++) {
+    var b = BUILDINGS[j];
+    if (b.x + b.w < cam.x - 30 || b.y + b.h < cam.y - 30 || b.x > cam.x + cam.w + 30 || b.y > cam.y + cam.h + 30) continue;
+    ctx.fillStyle = "rgba(0,0,0,.4)";
+    roundRect(b.x + 8, b.y + 12, b.w, b.h, 14); ctx.fill();
+    ctx.fillStyle = b.roof;
+    roundRect(b.x, b.y, b.w, b.h, 14); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.13)"; ctx.lineWidth = 2;
+    roundRect(b.x + 7, b.y + 7, b.w - 14, b.h - 14, 10); ctx.stroke();
+    /* 窓明かり（seedで決定的に） */
+    for (var wy = 0; wy < 4; wy++) for (var wx = 0; wx < 6; wx++) {
+      var hsh = Math.sin(b.seed * 12.9898 + wx * 78.233 + wy * 37.719) * 43758.5453;
+      var frac = hsh - Math.floor(hsh);
+      if (frac < 0.42) continue;
+      ctx.fillStyle = frac > 0.82 ? "rgba(160,225,255,.9)" : "rgba(255,214,140,.85)";
+      ctx.fillRect(b.x + 22 + wx * 34, b.y + 22 + wy * 36, 16, 12);
+    }
+    /* ネオン看板 */
+    ctx.fillStyle = b.sign;
+    ctx.globalAlpha = 0.75 + Math.sin(G.time * 2.4 + b.seed) * 0.25;
+    roundRect(b.x + b.w - 52, b.y + 14, 38, 12, 6); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  /* 世界の境界 */
+  ctx.strokeStyle = "rgba(255,93,143,.5)"; ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, WORLD_W - 6, WORLD_H - 6);
+}
+function drawPark(x, y) {
+  ctx.fillStyle = "#23463d";
+  ctx.beginPath(); ctx.arc(x, y, 105, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "rgba(126,224,129,.35)"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, 105, 0, Math.PI * 2); ctx.stroke();
+  for (var i = 0; i < 7; i++) {
+    var a = i * 2.4 + x * 0.01, d = 34 + (i % 3) * 26;
+    var tx = x + Math.cos(a) * d, ty = y + Math.sin(a) * d;
+    ctx.fillStyle = "#26584a";
+    ctx.beginPath(); ctx.arc(tx, ty, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2f7059";
+    ctx.beginPath(); ctx.arc(tx - 5, ty - 6, 11, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function drawEntity(e, sprite, scaleMul) {
+  var bob = Math.sin(G.time * 11 + e.phase) * 0.045;
+  var size = e.r * 2.9 * (scaleMul || 1) * (1 + bob);
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  ctx.rotate(e.angle);
+  ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
+  ctx.restore();
+}
+function render() {
+  var cam = camera();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = "#10142a";
+  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.save();
+  ctx.scale(cam.zoom, cam.zoom);
+  var shX = G.shake ? rand(-G.shake, G.shake) : 0;
+  var shY = G.shake ? rand(-G.shake, G.shake) : 0;
+  ctx.translate(-cam.x + shX, -cam.y + shY);
+  drawWorld(cam);
+  /* 市民・警備隊 */
+  var i, h, z;
+  for (i = 0; i < G.humans.length; i++) {
+    h = G.humans[i];
+    if (h.x < cam.x - 70 || h.y < cam.y - 70 || h.x > cam.x + cam.w + 70 || h.y > cam.y + cam.h + 70) continue;
+    drawEntity(h, h.sprite, 1);
+    if (h.infected > 0) {
+      var pr = 1 - h.infected / 0.6;
+      ctx.fillStyle = "rgba(94,212,106,.45)";
+      ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#a4f27d"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(h.x, h.y, h.r + 9, -Math.PI / 2, -Math.PI / 2 + pr * Math.PI * 2); ctx.stroke();
+    }
+    if (h.guard && h.armor >= 0) {
+      /* アーマー表示（盾アイコン×残り） */
+      for (var a = 0; a <= h.armor; a++) {
+        var ax = h.x - h.armor * 11 + a * 22, ay = h.y - h.r - 17;
+        ctx.fillStyle = "#d7e3f7"; ctx.strokeStyle = "#22355e"; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay - 8); ctx.lineTo(ax + 8, ay - 5); ctx.lineTo(ax + 8, ay + 3);
+        ctx.quadraticCurveTo(ax + 8, ay + 9, ax, ay + 11);
+        ctx.quadraticCurveTo(ax - 8, ay + 9, ax - 8, ay + 3);
+        ctx.lineTo(ax - 8, ay - 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+    if (h.panic > 0 && !h.guard) {
+      ctx.font = "800 19px 'M PLUS Rounded 1c', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffd166";
+      ctx.fillText("!", h.x, h.y - h.r - 16 + Math.sin(G.time * 14 + h.phase) * 2.5);
+    }
+  }
+  /* 仲間ゾンビ */
+  for (i = 0; i < G.zombies.length; i++) {
+    z = G.zombies[i];
+    if (z.x < cam.x - 70 || z.y < cam.y - 70 || z.x > cam.x + cam.w + 70 || z.y > cam.y + cam.h + 70) continue;
+    if (z.heroBorn) {
+      ctx.save();
+      ctx.translate(z.x, z.y); ctx.rotate(z.angle);
+      ctx.fillStyle = "#d7263d";
+      ctx.beginPath(); ctx.moveTo(-8, -20); ctx.quadraticCurveTo(-52, 0, -8, 20);
+      ctx.quadraticCurveTo(-24, 0, -8, -20); ctx.fill();
+      ctx.restore();
+    }
+    drawEntity(z, z.sprite, z.heroBorn ? 1.15 : 1);
+    if (z.heroBorn || z.doctorBorn) {
+      ctx.fillStyle = z.heroBorn ? "#ffd166" : "#ffffff";
+      ctx.font = "800 17px 'M PLUS Rounded 1c', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,14,32,.85)";
+      var mark = z.heroBorn ? "★" : "✚";
+      ctx.strokeText(mark, z.x, z.y - z.r - 14);
+      ctx.fillText(mark, z.x, z.y - z.r - 14);
+    }
+    if (z.flash > 0) {
+      ctx.fillStyle = "rgba(255,80,80,.5)";
+      ctx.beginPath(); ctx.arc(z.x, z.y, z.r + 3, 0, Math.PI * 2); ctx.fill();
+    }
+    if (z.hp < z.maxHp) {
+      ctx.fillStyle = "rgba(0,0,0,.5)";
+      ctx.fillRect(z.x - 16, z.y - z.r - 13, 32, 6);
+      ctx.fillStyle = z.hp <= 1 ? "#ff5d8f" : "#7ee081";
+      ctx.fillRect(z.x - 15, z.y - z.r - 12, 30 * clamp(z.hp / z.maxHp, 0, 1), 4);
+    }
+  }
+  for (i = 0; i < G.heroes.length; i++) {
+    var hh = G.heroes[i];
+    if (hh.x < cam.x - 90 || hh.y < cam.y - 90 || hh.x > cam.x + cam.w + 90 || hh.y > cam.y + cam.h + 90) continue;
+    if (hh.spawnT > 0) {
+      ctx.strokeStyle = "rgba(255,209,102,.8)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(hh.x, hh.y, hh.r + 16 + Math.sin(G.time * 12) * 4, 0, Math.PI * 2); ctx.stroke();
+    }
+    drawEntity(hh, heroSprite, 1.18);
+    if (hh.flash > 0) {
+      ctx.fillStyle = "rgba(255,255,255,.55)";
+      ctx.beginPath(); ctx.arc(hh.x, hh.y, hh.r + 4, 0, Math.PI * 2); ctx.fill();
+    }
+    /* 名札と体力 */
+    ctx.font = "800 16px 'M PLUS Rounded 1c', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,14,32,.85)";
+    ctx.strokeText("★ヒーロー", hh.x, hh.y - hh.r - 30);
+    ctx.fillStyle = "#ffd166";
+    ctx.fillText("★ヒーロー", hh.x, hh.y - hh.r - 30);
+    ctx.fillStyle = "rgba(0,0,0,.55)";
+    ctx.fillRect(hh.x - 27, hh.y - hh.r - 18, 54, 9);
+    ctx.fillStyle = "#ff5d8f";
+    ctx.fillRect(hh.x - 26, hh.y - hh.r - 17, 52 * clamp(hh.hp / hh.maxHp, 0, 1), 7);
+    ctx.font = "800 12px 'M PLUS Rounded 1c', sans-serif";
+    ctx.strokeText("HP " + Math.max(0, hh.hp), hh.x, hh.y - hh.r - 13);
+    ctx.fillStyle = "#fff";
+    ctx.fillText("HP " + Math.max(0, hh.hp), hh.x, hh.y - hh.r - 13);
+  }
+  /* スーパードクター */
+  for (i = 0; i < G.doctors.length; i++) {
+    var doc = G.doctors[i];
+    if (doc.x < cam.x - 90 || doc.y < cam.y - 90 || doc.x > cam.x + cam.w + 90 || doc.y > cam.y + cam.h + 90) continue;
+    if (doc.spawnT > 0) {
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(doc.x, doc.y, doc.r + 16 + Math.sin(G.time * 12) * 4, 0, Math.PI * 2); ctx.stroke();
+    }
+    /* 治療ビーム／リング */
+    if (doc.cureTarget && !doc.cureTarget.dead) {
+      var ct = doc.cureTarget;
+      ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(doc.x, doc.y); ctx.lineTo(ct.x, ct.y); ctx.stroke();
+      ctx.strokeStyle = "rgba(230,57,80,.85)"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(doc.x, doc.y); ctx.lineTo(ct.x, ct.y); ctx.stroke();
+      var cpr = clamp(doc.cureT / DOCTOR_CURE_TIME, 0, 1);
+      ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(ct.x, ct.y, ct.r + 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(ct.x, ct.y, ct.r + 12, -Math.PI / 2, -Math.PI / 2 + cpr * Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(230,57,80,.9)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(doc.x, doc.y, doc.r + 13, -Math.PI / 2, -Math.PI / 2 + cpr * Math.PI * 2); ctx.stroke();
+      ctx.font = "800 20px 'M PLUS Rounded 1c', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,14,32,.85)";
+      ctx.strokeText("✚", ct.x, ct.y - ct.r - 24);
+      ctx.fillStyle = "#e63950";
+      ctx.fillText("✚", ct.x, ct.y - ct.r - 24);
+      ctx.font = "800 14px 'M PLUS Rounded 1c', sans-serif";
+      var cureLabel = "治療中 " + Math.max(0, DOCTOR_CURE_TIME - doc.cureT).toFixed(1);
+      ctx.strokeText(cureLabel, doc.x, doc.y - doc.r - 48);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(cureLabel, doc.x, doc.y - doc.r - 48);
+    }
+    drawEntity(doc, doctorSprite, 1.14);
+    if (doc.flash > 0) {
+      ctx.fillStyle = "rgba(255,255,255,.55)";
+      ctx.beginPath(); ctx.arc(doc.x, doc.y, doc.r + 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.font = "800 16px 'M PLUS Rounded 1c', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,14,32,.85)";
+    ctx.strokeText("✚スーパードクター", doc.x, doc.y - doc.r - 30);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText("✚スーパードクター", doc.x, doc.y - doc.r - 30);
+    var dhearts = "";
+    for (var dhI = 0; dhI < doc.maxHp; dhI++) dhearts += dhI < doc.hp ? "♥" : "♡";
+    ctx.font = "800 17px 'M PLUS Rounded 1c', sans-serif";
+    ctx.strokeText(dhearts, doc.x, doc.y - doc.r - 12);
+    ctx.fillStyle = "#e63950";
+    ctx.fillText(dhearts, doc.x, doc.y - doc.r - 12);
+  }
+  /* ビーム本体 */
+  ctx.lineCap = "round";
+  for (i = 0; i < G.beams.length; i++) {
+    var beam = G.beams[i];
+    var ba = clamp(beam.life / beam.maxLife, 0, 1);
+    ctx.globalAlpha = ba * 0.45;
+    ctx.strokeStyle = beam.color || "#6ec6ff"; ctx.lineWidth = beam.width || 17;
+    ctx.beginPath(); ctx.moveTo(beam.x1, beam.y1); ctx.lineTo(beam.x2, beam.y2); ctx.stroke();
+    ctx.globalAlpha = ba;
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = Math.max(4, (beam.width || 17) * 0.42);
+    ctx.beginPath(); ctx.moveTo(beam.x1, beam.y1); ctx.lineTo(beam.x2, beam.y2); ctx.stroke();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(beam.x1, beam.y1); ctx.lineTo(beam.x2, beam.y2); ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(beam.x2, beam.y2, 13 * ba + 4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  /* トレーサー */
+  ctx.strokeStyle = "rgba(255,220,120,.9)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  for (i = 0; i < G.tracers.length; i++) {
+    var t = G.tracers[i];
+    ctx.globalAlpha = clamp(t.life / 0.11, 0, 1);
+    ctx.beginPath(); ctx.moveTo(t.x1, t.y1); ctx.lineTo(t.x2, t.y2); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  /* プレイヤー */
+  if (G.player) {
+    var p = G.player;
+    var infectR = G.up.infectRadius + G.absorbed.length * 0.8 + (G.boosting ? 8 : 0);
+    if (G.state === "playing" || G.state === "paused") {
+      ctx.strokeStyle = G.boosting ? "rgba(255,209,102,.75)" : "rgba(164,242,125,.4)";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, infectR, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (G.absorbed.length > 0) {
+      /* 吸収中の仲間が周囲を回る */
+      for (i = 0; i < G.absorbed.length; i++) {
+        var aa = G.time * 5.2 + (i / G.absorbed.length) * Math.PI * 2;
+        var rr = p.r + 24 + Math.sin(G.time * 7 + i) * 5;
+        var axx = p.x + Math.cos(aa) * rr, ayy = p.y + Math.sin(aa) * rr;
+        ctx.fillStyle = "#7ee081";
+        ctx.beginPath(); ctx.arc(axx, ayy, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#173d1e";
+        ctx.beginPath(); ctx.arc(axx + 3, ayy - 3, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(axx + 3, ayy + 3, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    drawEntity(p, playerSprite, 1.12 + Math.min(0.3, G.absorbed.length * 0.014));
+    if (G.state === "playing" || G.state === "paused") {
+      /* 主人公HP（頭上） */
+      ctx.fillStyle = "rgba(0,0,0,.55)";
+      ctx.fillRect(p.x - 32, p.y - p.r - 30, 64, 10);
+      ctx.fillStyle = p.hp <= 3 ? "#ff4646" : "#ff5d8f";
+      ctx.fillRect(p.x - 31, p.y - p.r - 29, 62 * clamp(p.hp / p.maxHp, 0, 1), 8);
+      ctx.font = "800 13px 'M PLUS Rounded 1c', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,14,32,.85)";
+      ctx.strokeText("HP " + p.hp + "/" + p.maxHp, p.x, p.y - p.r - 25);
+      ctx.fillStyle = "#fff";
+      ctx.fillText("HP " + p.hp + "/" + p.maxHp, p.x, p.y - p.r - 25);
+      if (p.regenTimer > 0 && p.hp < p.maxHp) {
+        ctx.strokeStyle = "rgba(164,242,125,.9)"; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r + 14, -Math.PI / 2, -Math.PI / 2 + clamp(p.regenTimer, 0, 1) * Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    if (p.stun > 0 || p.stunFlash > 0) {
+      /* 強制停止の表示：フラッシュ＋残り時間リング＋回る星。
+         停止0.1秒が終わってもフラッシュと星は少し残る */
+      if (p.stunFlash > 0) {
+        ctx.fillStyle = "rgba(255,240,170,.55)";
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 10, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(255,209,102,.35)"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#ffd166";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r + 16, -Math.PI / 2, -Math.PI / 2 + clamp(p.stun / PLAYER_STUN_TIME, 0, 1) * Math.PI * 2);
+      ctx.stroke();
+      ctx.font = "800 21px 'M PLUS Rounded 1c', sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (var si = 0; si < 3; si++) {
+        var sa = G.time * 7 + si * (Math.PI * 2 / 3);
+        var sx2 = p.x + Math.cos(sa) * 34, sy2 = p.y - p.r - 18 + Math.sin(sa) * 9;
+        ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,14,32,.85)";
+        ctx.strokeText("★", sx2, sy2);
+        ctx.fillStyle = "#ffd166";
+        ctx.fillText("★", sx2, sy2);
+      }
+    }
+    if (p.stun <= 0 && p.grace > 0 && G.state === "playing") {
+      /* 猶予中は薄いリングで分かるように */
+      ctx.strokeStyle = "rgba(164,242,125,.45)"; ctx.lineWidth = 3;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  /* パーティクル */
+  for (i = 0; i < G.particles.length; i++) {
+    var pt = G.particles[i];
+    ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  /* フローター */
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (i = 0; i < G.floaters.length; i++) {
+    var f = G.floaters[i];
+    ctx.globalAlpha = clamp(f.life / 0.7, 0, 1);
+    ctx.font = "800 " + f.size + "px 'M PLUS Rounded 1c', sans-serif";
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,14,32,.85)";
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+  /* 初回ダメージ案内：主人公の頭上に追従する大きな赤文字。
+     白と黒の太い縁取り＋少し跳ねる／脈打つ演出で目立たせる */
+  if (G.player && G.firstDamageTextT > 0 && (G.state === "playing" || G.state === "paused")) {
+    var fp = G.player;
+    var fdAge = FIRST_DAMAGE_TEXT_TIME - G.firstDamageTextT;
+    var fdScreenSize = clamp(viewW * 0.075, 26, 42);
+    var fdSize = fdScreenSize / Math.max(0.1, cam.zoom);
+    var fdPop = REDUCED_MOTION ? 1
+      : (fdAge < 0.22 ? 0.55 + (fdAge / 0.22) * 0.5 : 1.03 + Math.sin(fdAge * 13) * 0.045);
+    var fdBounce = REDUCED_MOTION ? 0 : -Math.abs(Math.sin(fdAge * 7.5)) * fdSize * 0.22;
+    ctx.save();
+    ctx.globalAlpha = clamp(G.firstDamageTextT / 0.35, 0, 1);
+    ctx.font = "800 " + fdSize + "px 'M PLUS Rounded 1c', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineJoin = "round"; ctx.miterLimit = 2;
+    var fdTextW = ctx.measureText(FIRST_DAMAGE_TEXT).width * fdPop;
+    var fdX = fp.x;
+    if (fdTextW + 16 < cam.w) {
+      fdX = clamp(fdX, cam.x + fdTextW / 2 + 8, cam.x + cam.w - fdTextW / 2 - 8);
+    } else {
+      fdX = cam.x + cam.w / 2;
+    }
+    var fdY = Math.max(fp.y - fp.r - fdSize * 1.45 + fdBounce, cam.y + fdSize * 0.75);
+    ctx.translate(fdX, fdY);
+    ctx.scale(fdPop, fdPop);
+    ctx.lineWidth = fdSize * 0.30; ctx.strokeStyle = "#160a12";
+    ctx.strokeText(FIRST_DAMAGE_TEXT, 0, 0);
+    ctx.lineWidth = fdSize * 0.19; ctx.strokeStyle = "#ffffff";
+    ctx.strokeText(FIRST_DAMAGE_TEXT, 0, 0);
+    ctx.fillStyle = "#ff2020";
+    ctx.fillText(FIRST_DAMAGE_TEXT, 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* ---------- HUD・ミニマップ ---------- */
+var el = {};
+["hud", "ratioNum", "ratioBar", "swarmNum", "hpNum", "hpBar", "hpHearts", "hpRow", "biteNum", "biteBar",
+ "absorbRow", "absorbNum", "specialTimer", "specialState", "specialPill",
+ "elapsed", "boostBar", "boostBox", "specialRow"].forEach(function (id) {
+  el[id] = document.getElementById(id);
+});
+var minimap = document.getElementById("minimap");
+var mmCtx = minimap.getContext("2d");
+function drawMinimap() {
+  var w = minimap.width, h = minimap.height;
+  var sx = w / WORLD_W, sy = h / WORLD_H;
+  mmCtx.clearRect(0, 0, w, h);
+  mmCtx.fillStyle = "rgba(24,30,62,.9)";
+  mmCtx.fillRect(0, 0, w, h);
+  mmCtx.fillStyle = "rgba(154,166,216,.35)";
+  for (var i = 0; i < BUILDINGS.length; i++) {
+    var b = BUILDINGS[i];
+    mmCtx.fillRect(b.x * sx, b.y * sy, b.w * sx, b.h * sy);
+  }
+  /* 市民 */
+  mmCtx.fillStyle = "rgba(255,227,184,.85)";
+  for (i = 0; i < G.humans.length; i++) {
+    var hu = G.humans[i];
+    mmCtx.fillStyle = hu.guard ? "#6ec6ff" : "rgba(255,227,184,.8)";
+    mmCtx.fillRect(hu.x * sx - 1.5, hu.y * sy - 1.5, 3, 3);
+  }
+  /* 仲間 */
+  mmCtx.fillStyle = "#7ee081";
+  for (i = 0; i < G.zombies.length; i++) {
+    mmCtx.fillRect(G.zombies[i].x * sx - 1.5, G.zombies[i].y * sy - 1.5, 3, 3);
+  }
+  /* スーパードクター（白丸＋赤十字） */
+  for (i = 0; i < G.doctors.length; i++) {
+    var doc = G.doctors[i];
+    mmCtx.fillStyle = "#ffffff";
+    mmCtx.beginPath(); mmCtx.arc(doc.x * sx, doc.y * sy, 5.2, 0, Math.PI * 2); mmCtx.fill();
+    mmCtx.strokeStyle = "#e63950"; mmCtx.lineWidth = 2.2;
+    mmCtx.beginPath(); mmCtx.arc(doc.x * sx, doc.y * sy, 5.2, 0, Math.PI * 2); mmCtx.stroke();
+    mmCtx.fillStyle = "#e63950";
+    mmCtx.fillRect(doc.x * sx - 1.2, doc.y * sy - 3.6, 2.4, 7.2);
+    mmCtx.fillRect(doc.x * sx - 3.6, doc.y * sy - 1.2, 7.2, 2.4);
+  }
+  /* ヒーロー */
+  for (i = 0; i < G.heroes.length; i++) {
+    var hero = G.heroes[i];
+    mmCtx.fillStyle = "#ffd166";
+    mmCtx.beginPath(); mmCtx.arc(hero.x * sx, hero.y * sy, 4.6, 0, Math.PI * 2); mmCtx.fill();
+    mmCtx.strokeStyle = "#d7263d"; mmCtx.lineWidth = 2.2;
+    mmCtx.beginPath(); mmCtx.arc(hero.x * sx, hero.y * sy, 4.6, 0, Math.PI * 2); mmCtx.stroke();
+  }
+  /* プレイヤー */
+  if (G.player) {
+    mmCtx.fillStyle = "#fff";
+    mmCtx.beginPath(); mmCtx.arc(G.player.x * sx, G.player.y * sy, 4.2, 0, Math.PI * 2); mmCtx.fill();
+    mmCtx.strokeStyle = "#4cc95e"; mmCtx.lineWidth = 2.4;
+    mmCtx.beginPath(); mmCtx.arc(G.player.x * sx, G.player.y * sy, 6.4, 0, Math.PI * 2); mmCtx.stroke();
+  }
+}
+function updateHUD() {
+  var total = totalSwarm();
+  var counts = zombieCounts();
+  var ratioPct = counts.ratio * 100;
+  /* ゾンビ割合を大きく表示（主人公＋活動仲間＋吸収中＋予備 ÷ 全体） */
+  el.ratioNum.textContent = ratioPct.toFixed(1) + "%";
+  el.ratioNum.className = counts.ratio >= CITIZEN_SUPPLY_STOP_RATIO ? "final"
+    : (counts.ratio > 0.70 ? "high" : (counts.ratio > 0.30 ? "mid" : ""));
+  el.ratioBar.style.width = clamp(ratioPct, 0, 100) + "%";
+  el.swarmNum.textContent = total;
+  var hp = G.player ? G.player.hp : PLAYER_MAX_HP;
+  el.hpNum.textContent = hp;
+  el.hpBar.style.width = clamp(hp / PLAYER_MAX_HP * 100, 0, 100) + "%";
+  el.hpRow.className = "stat-row hp" + (hp <= 3 ? " low" : "");
+  var hearts = "";
+  for (var hi = 0; hi < PLAYER_MAX_HP; hi++) {
+    hearts += hi < hp ? "♥" : '<span class="off">♥</span>';
+  }
+  if (el.hpHearts.innerHTML !== hearts) el.hpHearts.innerHTML = hearts;
+  var toBite = BITE_INTERVAL - (G.totalInfected % BITE_INTERVAL);
+  el.biteNum.textContent = toBite;
+  el.biteBar.style.width = clamp((BITE_INTERVAL - toBite) / BITE_INTERVAL * 100, 0, 100) + "%";
+  el.absorbRow.className = G.absorbed.length > 0 ? "on" : "";
+  el.absorbNum.textContent = G.absorbed.length + " / " + G.up.absorbCap;
+  /* 適用間隔は現在の割合で決まる。残り時間の切り詰め自体は
+     update側の refreshSpecialSchedule が行う */
+  var interval = specialIntervalForRatio(counts.ratio);
+  var secs = Math.max(0, Math.ceil(G.nextSpecialAt - G.elapsed));
+  el.specialRow.textContent = window.innerWidth < 640
+    ? "★" + G.heroes.length + "名／✚" + G.doctors.length + "名" +
+      (specialCount() < SPECIAL_CAP ? "" : "（上限）")
+    : "★ヒーロー " + G.heroes.length + "名／✚ドクター " + G.doctors.length + "名" +
+      (specialCount() < SPECIAL_CAP ? "" : "（上限・倒せ）");
+  el.specialTimer.textContent = secs;
+  el.specialPill.className = "panel" + (secs <= 5 && specialCount() < SPECIAL_CAP && G.state === "playing" ? " warn" : "");
+  el.specialState.textContent = "間隔" + interval + "秒" +
+    (specialCount() >= SPECIAL_CAP ? "（上限・出現なし）" : "");
+  el.elapsed.textContent = fmtTime(G.elapsed);
+  el.boostBar.style.width = G.boost + "%";
+  el.boostBox.className = G.boosting ? "boosting" : "";
+  drawMinimap();
+}
+
+/* ---------- ゲーム進行 ---------- */
+function showOverlay(id) {
+  ["titleOverlay", "pauseOverlay", "resultOverlay"].forEach(function (o) {
+    document.getElementById(o).classList.toggle("show", o === id);
+  });
+}
+function startGame() {
+  userInteracted = true;
+  Sound.ensure();
+  updateBgm(); /* 選択した音楽があればゲーム開始で演奏 */
+  hideAllCutIns();
+  initGame();
+  G.state = "playing";
+  showOverlay(null);
+  el.hud.classList.add("on");
+  showBanner("人間0人のゾンビ割合100%を目指せ！ HPに注意！", true);
+  updateHUD();
+}
+function pauseGame() {
+  if (G.state !== "playing") return;
+  hideAllCutIns();
+  G.state = "paused";
+  showOverlay("pauseOverlay");
+}
+function resumeGame() {
+  if (G.state !== "paused") return;
+  G.state = "playing";
+  showOverlay(null);
+}
+function toTitle() {
+  hideAllCutIns();
+  initGame();
+  G.state = "title";
+  el.hud.classList.remove("on");
+  showOverlay("titleOverlay");
+}
+/* ゾンビ割合100%（人間が0人）で即勝利。市民・警官・ヒーロー・
+   スーパードクターの全てがいなくなった時点で判定する */
+function checkZombieVictory() {
+  if (G.state !== "playing") return false;
+  var counts = zombieCounts();
+  if (counts.ratio > G.maxRatio) G.maxRatio = counts.ratio;
+  if (counts.humans > 0 || counts.zombies <= 0) return false;
+  endGame(true);
+  return true;
+}
+function endGame(win) {
+  if (G.state === "result") return;
+  hideAllCutIns();
+  G.state = "result";
+  G.resultWin = !!win;
+  if (G.boosting) { G.boosting = false; releaseAbsorbed(); }
+  if (totalSwarm() > G.maxTotal) G.maxTotal = totalSwarm();
+  var title = document.getElementById("resultTitle");
+  title.textContent = win ? "ゾンビ勝利！" : "主人公ゾンビ、力尽きた…";
+  title.className = win ? "win" : "lose";
+  document.getElementById("resultLead").textContent = win
+    ? "人間が0人になった！ ゾンビ割合100%、街はゾンビのものだ！"
+    : "HPが0になってゲームオーバー。止まって回復するタイミングがカギだよ。";
+  var rows = [
+    ["生存時間", fmtTime(G.elapsed)],
+    ["ゾンビ割合", (zombieRatio() * 100).toFixed(1) + "%"],
+    ["累計感染数", G.totalInfected + " 人"],
+    ["最大の群れ", G.maxTotal + " 体"],
+    ["倒したヒーロー", G.heroesDefeated + " 名"],
+    ["倒したスーパードクター", G.doctorsDefeated + " 名"],
+    ["倒した警官（感染）", G.guardsInfected + " 人"],
+    ["ファーストバイト", G.firstBites + " 回"],
+    ["治療されて戻った仲間", G.curedCount + " 体"]
+  ];
+  document.getElementById("resultStats").innerHTML = rows.map(function (r) {
+    return '<div class="row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + "</span></div>";
+  }).join("");
+  showOverlay("resultOverlay");
+  if (win) {
+    Sound.win();
+    burst(G.player.x, G.player.y, ["#7ee081", "#a4f27d", "#ffd166", "#ff8fb3", "#fff"], 80, 380, 1.2, 8);
+  } else {
+    Sound.lose();
+    burst(G.player.x, G.player.y, ["#7ee081", "#ff8fb3", "#ffd166"], 60, 340, 1.1, 8);
+  }
+}
+
+/* ---------- UI配線 ---------- */
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("replayBtn").addEventListener("click", startGame);
+document.getElementById("resumeBtn").addEventListener("click", resumeGame);
+document.getElementById("restartBtn").addEventListener("click", startGame);
+document.getElementById("quitBtn").addEventListener("click", toTitle);
+document.getElementById("resultTitleBtn").addEventListener("click", toTitle);
+document.getElementById("pauseBtn").addEventListener("click", function () {
+  if (G.state === "playing") pauseGame();
+});
+document.getElementById("soundBtn").addEventListener("click", toggleSound);
+document.getElementById("startSoundBtn").addEventListener("click", toggleSound);
+document.getElementById("musicSelectBtn").addEventListener("click", function () {
+  document.getElementById("musicFileInput").click();
+});
+document.getElementById("musicFileInput").addEventListener("change", function () {
+  var file = this.files && this.files[0];
+  this.value = ""; /* 同じファイルを選び直せるように */
+  onMusicFileSelected(file);
+});
+document.getElementById("musicDeleteBtn").addEventListener("click", deleteMusic);
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden && G.state === "playing") pauseGame();
+});
+
+/* ---------- メインループ ---------- */
+preloadHeroCutIns(); /* タイトル表示中に hero001.png〜hero009.png の存在確認 */
+preloadBiteCutIns(); /* 同じく bite001.png〜bite009.png の存在確認（ゾンビ1人目・100人ごと共通） */
+preloadDoctorCutIns(); /* 同じく doctor001.png〜doctor009.png の存在確認 */
+syncSoundButtons();
+syncMusicUi();
+restoreMusic(); /* 保存済みBGMがあれば復元（再生は最初の操作以降） */
+initGame();
+G.state = "title";
+var lastTs = performance.now();
+function loop(ts) {
+  requestAnimationFrame(loop);
+  var dt = Math.min(0.033, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (dt > 0) update(dt);
+  render();
+  if (G.state !== "title") updateHUD();
+}
+requestAnimationFrame(loop);
+
+/* 検証用ハンドル */
+window.__fz = { G: G, startGame: startGame, totalSwarm: totalSwarm, update: update, keys: keys,
+  zombieCounts: zombieCounts, zombieRatio: zombieRatio, humanCount: humanCount,
+  specialIntervalForRatio: specialIntervalForRatio, currentSpecialInterval: currentSpecialInterval,
+  refreshSpecialSchedule: refreshSpecialSchedule, checkZombieVictory: checkZombieVictory, endGame: endGame,
+  CITIZEN_SUPPLY_STOP_RATIO: CITIZEN_SUPPLY_STOP_RATIO, updateHUD: updateHUD,
+  spawnHero: spawnHero, spawnDoctor: spawnDoctor, spawnSpecial: spawnSpecial, specialCount: specialCount,
+  citizenTargetCount: citizenTargetCount, spawnCitizensDispersed: spawnCitizensDispersed,
+  makeZombie: makeZombie, makeHuman: makeHuman, makeHero: makeHero, makeDoctor: makeDoctor,
+  addZombie: addZombie, infectHuman: infectHuman, cureZombie: cureZombie,
+  damagePlayer: damagePlayer, damageHero: damageHero, damageDoctor: damageDoctor,
+  GUARD_RANGE: GUARD_RANGE, GUARD_INTERVAL: GUARD_INTERVAL, HERO_RANGE: HERO_RANGE, HERO_INTERVAL: HERO_INTERVAL,
+  PLAYER_MAX_HP: PLAYER_MAX_HP, BITE_INTERVAL: BITE_INTERVAL,
+  PLAYER_STUN_TIME: PLAYER_STUN_TIME, PLAYER_GRACE_TIME: PLAYER_GRACE_TIME,
+  FIRST_DAMAGE_TEXT: FIRST_DAMAGE_TEXT, FIRST_DAMAGE_TEXT_TIME: FIRST_DAMAGE_TEXT_TIME,
+  playerDamageable: playerDamageable,
+  BUILDINGS: BUILDINGS, hasLineOfSight: hasLineOfSight, beamBlockPoint: beamBlockPoint,
+  pickShootTarget: pickShootTarget, fireBeamAt: fireBeamAt, guardCount: guardCount,
+  buildGrid: buildGrid, zombieGrid: zombieGrid, humanGrid: humanGrid,
+  SPECIAL_CAP: SPECIAL_CAP, SPECIAL_SPAWN_FIRST: SPECIAL_SPAWN_FIRST, SPECIAL_SPAWN_INTERVAL: SPECIAL_SPAWN_INTERVAL,
+  REINFORCE_CITIZENS: REINFORCE_CITIZENS, REINFORCE_GUARDS: REINFORCE_GUARDS,
+  GUARD_CAP: GUARD_CAP, spawnReinforcements: spawnReinforcements,
+  DOCTOR_CURE_RANGE: DOCTOR_CURE_RANGE, DOCTOR_CURE_KEEP_RANGE: DOCTOR_CURE_KEEP_RANGE,
+  DOCTOR_CURE_TIME: DOCTOR_CURE_TIME, DOCTOR_CURE_CD: DOCTOR_CURE_CD,
+  updateDoctors: updateDoctors, updateHeroes: updateHeroes, killZombie: killZombie,
+  heroCutInCandidates: heroCutInCandidates, heroCutInCache: heroCutIn.cache, preloadHeroCutIns: preloadHeroCutIns,
+  showHeroCutIn: showHeroCutIn, hideHeroCutIn: hideHeroCutIn,
+  getLastHeroCutInSrc: function () { return heroCutIn.last; },
+  biteCutInCandidates: biteCutInCandidates, biteCutInCache: biteCutIn.cache, preloadBiteCutIns: preloadBiteCutIns,
+  showBiteCutIn: showBiteCutIn, hideBiteCutIn: hideBiteCutIn,
+  getLastBiteCutInSrc: function () { return biteCutIn.last; },
+  doctorCutInCandidates: doctorCutInCandidates, doctorCutInCache: doctorCutIn.cache, preloadDoctorCutIns: preloadDoctorCutIns,
+  showDoctorCutIn: showDoctorCutIn, hideDoctorCutIn: hideDoctorCutIn,
+  getLastDoctorCutInSrc: function () { return doctorCutIn.last; },
+  showFirstZombieCutIn: showFirstZombieCutIn,
+  Sound: Sound, toggleSound: toggleSound, updateBgm: updateBgm,
+  onMusicFileSelected: onMusicFileSelected, deleteMusic: deleteMusic, restoreMusic: restoreMusic,
+  getBgmState: function () { return { fileName: bgmFileName, hasAudio: !!bgmAudio, playFailed: bgmPlayFailed, userInteracted: userInteracted }; } };
+</script>
+</body>
+</html>
