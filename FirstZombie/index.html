@@ -404,7 +404,7 @@ moon.shadow.camera.left=-42;moon.shadow.camera.right=42;
 moon.shadow.camera.top=42;moon.shadow.camera.bottom=-42;
 moon.shadow.camera.far=220;moon.shadow.bias=-0.0004;moon.shadow.normalBias=0.03;
 scene.add(moon);scene.add(moon.target);
-var playerLight=new THREE.PointLight(0xa4f27d,14,17,1.8);scene.add(playerLight);
+var playerLight=new THREE.PointLight(0x8dff3d,14,17,1.8);scene.add(playerLight);
 var boomLight={intensity:0,visible:false};
 
 /* ---------------- canvas textures ---------------- */
@@ -512,6 +512,11 @@ function cyl(rt,rb,h,mat,x,y,z,parent,seg){
 }
 function sph(r,mat,x,y,z,parent){
   var m=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),mat);
+  m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;
+  if(parent)parent.add(m);return m;
+}
+function cone(r,h,mat,x,y,z,parent,seg){
+  var m=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg||10),mat);
   m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;
   if(parent)parent.add(m);return m;
 }
@@ -1012,16 +1017,19 @@ function limbMesh(r1,r2,len,mat){
   return g;
 }
 function buildDetailed(kind){
-  /* kind: player（緑＋王冠＋ピンクマント）/ hero（青＋赤マント＋星）/ doctor（白衣＋赤十字） */
+  /* kind: player（案Bミュータント: 巨大な右腕＋背中の棘＋発光血管）/ hero（青＋赤マント＋星）/ doctor（白衣＋赤十字） */
   var g=new THREE.Group();
   var skin,shirt,pants,hairC,capeC;
-  if(kind==="player"){skin=std(0x69e06e,.65);shirt=std(0x4cc95e,.8);pants=std(0x2e4a34,.9);hairC=std(0x2e6b3a,.95);capeC=std(0xb81d55,.85);}
+  var bulk=kind==="player"?1.22:1; /* ミュータントは一回り太い */
+  var skinDark=std(0x5d8a4e,.8),bone=std(0xd8d2c0,.55);
+  var veinMat=std(0x111111,.3,0,{emissive:0x8dff3d,emissiveIntensity:2.0});
+  if(kind==="player"){skin=std(0x7fae6a,.75);shirt=std(0x3a3f35,.95);pants=std(0x2c2c34,.95);hairC=std(0x22271e,.95);capeC=null;}
   else if(kind==="hero"){skin=std(0xe8b48c,.6);shirt=std(0x2f6df6,.7);pants=std(0x24408a,.85);hairC=std(0x20263f,.9);capeC=std(0xd7263d,.85);}
   else{skin=std(0xf2c49c,.6);shirt=std(0xf4f7ff,.75);pants=std(0x3a6ea8,.85);hairC=std(0x3a2c22,.9);capeC=null;}
   var hips=new THREE.Group();hips.position.y=0.98;g.add(hips);
-  box(0.44,0.3,0.3,pants,0,0,0,hips);
+  box(0.44*bulk,0.3,0.3,pants,0,0,0,hips);
   var torso=new THREE.Group();torso.position.y=0.12;hips.add(torso);
-  var chest=cyl(0.27,0.35,kind==="doctor"?0.92:0.74,shirt,0,kind==="doctor"?0.28:0.37,0,torso,16);
+  var chest=cyl(0.27*bulk,0.35*bulk,kind==="doctor"?0.92:0.74,shirt,0,kind==="doctor"?0.28:0.37,0,torso,16);
   chest.scale.z=0.78;
   if(capeC){
     var cape=box(0.72,1.25,0.06,capeC,0,0.12,-0.34,torso);
@@ -1041,12 +1049,31 @@ function buildDetailed(kind){
     scope.position.set(0,0.62,0.22);scope.rotation.x=0.5;torso.add(scope);
   }
   if(kind==="player"){
-    var wound=sph(0.13,std(0x5e1410,.5),0.1,0.42,0.23,torso);wound.scale.set(1,1.25,0.45);
+    /* 右肩の瘤 */
+    var lump=sph(0.24,skinDark,0.42,0.72,-0.05,torso);lump.scale.set(1.1,0.9,1.1);
+    /* 胸を走る発光血管とコア */
+    [[-0.14,0.48,0.6],[0.05,0.34,-0.7],[0.18,0.55,0.3]].forEach(function(v){
+      var vein=box(0.03,0.34,0.02,veinMat,v[0],v[1],0.27,torso);
+      vein.rotation.z=v[2];vein.castShadow=false;
+    });
+    var core=sph(0.09,std(0x111111,.3,0,{emissive:0x8dff3d,emissiveIntensity:2.6}),0.02,0.44,0.26,torso);
+    core.scale.set(1.2,1,0.45);core.castShadow=false;
+    /* 背中の棘（後ろ姿でも主人公と分かる） */
+    for(var si=0;si<5;si++){
+      var spikeH=0.34-Math.abs(si-1.5)*0.05;
+      var spike=cone(0.06,spikeH,bone,(si%2?0.05:-0.05),0.78-si*0.19,-0.3,torso,8);
+      spike.rotation.x=-0.75;
+    }
   }
   var headG=new THREE.Group();headG.position.y=0.88;torso.add(headG);
   cyl(0.09,0.1,0.16,skin,0,-0.04,0,headG,12);
   var head=sph(0.215,skin,0,0.16,0,headG);head.scale.set(0.92,1.06,0.98);
-  var hair=sph(0.23,hairC,0,0.25,-0.03,headG);hair.scale.set(0.98,0.88,1.0);
+  if(kind==="player"){
+    /* まばらな髪の塊 */
+    var patch=sph(0.2,hairC,-0.07,0.3,-0.06,headG);patch.scale.set(0.9,0.62,0.95);
+  }else{
+    var hair=sph(0.23,hairC,0,0.25,-0.03,headG);hair.scale.set(0.98,0.88,1.0);
+  }
   if(kind==="doctor"){var bob=sph(0.24,hairC,0,0.1,-0.06,headG);bob.scale.set(1,1.05,1);
     [-0.078,0.078].forEach(function(ex){
       var ring=new THREE.Mesh(new THREE.TorusGeometry(0.055,0.012,6,16),std(0x232936,.42,.85));
@@ -1056,29 +1083,56 @@ function buildDetailed(kind){
     var mask=box(0.34,0.13,0.06,std(0xd7263d,.7),0,0.19,0.18,headG);mask.castShadow=false;
   }
   var eyeMat=kind==="player"
-    ? std(0x1a0505,.3,0,{emissive:0xffd23d,emissiveIntensity:2.6})
+    ? std(0x111111,.3,0,{emissive:0xc6ff4d,emissiveIntensity:2.8})
     : std(0x14100c,.4);
-  [-0.078,0.078].forEach(function(ex){
-    var eye=sph(0.03,eyeMat,ex,0.17,0.19,headG);eye.castShadow=false;});
   if(kind==="player"){
-    var jaw=box(0.2,0.09,0.16,skin,0,-0.02,0.1,headG);jaw.rotation.x=0.35;
-    box(0.17,0.05,0.03,std(0x3d0d0d,.5),0,0.05,0.2,headG);
-    var crownMat=std(0xffd166,.35,.7,{envMapIntensity:1.4});
-    cyl(0.2,0.23,0.14,crownMat,0,0.44,0,headG,12);
-    for(var ci=0;ci<5;ci++){var ca=ci/5*Math.PI*2;
-      cyl(0.005,0.045,0.2,crownMat,Math.sin(ca)*0.18,0.58,Math.cos(ca)*0.18,headG,6);}
-    var gem=sph(0.055,std(0xff5d8f,.3,0,{emissive:0xff5d8f,emissiveIntensity:1.6}),0,0.44,0.22,headG);
-    gem.castShadow=false;
+    /* 左右で大きさの違う目 */
+    var eyeL=sph(0.026,eyeMat,-0.078,0.17,0.19,headG);eyeL.castShadow=false;
+    var eyeR=sph(0.052,eyeMat,0.078,0.17,0.19,headG);eyeR.castShadow=false;
+  }else{
+    [-0.078,0.078].forEach(function(ex){
+      var eye=sph(0.03,eyeMat,ex,0.17,0.19,headG);eye.castShadow=false;});
+  }
+  if(kind==="player"){
+    /* 牙の生えた顎 */
+    var jaw=box(0.22,0.1,0.18,skinDark,0,-0.04,0.1,headG);jaw.rotation.x=0.3;
+    box(0.19,0.06,0.03,std(0x2e0d0d,.6),0,0.05,0.2,headG);
+    for(var ti=-2;ti<=2;ti++){
+      var tooth=cone(0.016,0.07,bone,ti*0.04,0.0,0.21,headG,6);
+      tooth.rotation.x=Math.PI;
+      cone(0.014,0.055,bone,ti*0.04+0.02,0.085,0.21,headG,6);
+    }
   }
   function arm(side){
-    var sh=new THREE.Group();sh.position.set(0.35*side,0.65,0);torso.add(sh);
-    sh.add(limbMesh(0.105,0.088,0.36,shirt));
+    var sh=new THREE.Group();sh.position.set(0.35*bulk*side,0.65,0);torso.add(sh);
+    /* ミュータントの右腕は服を突き破ってむき出し、左腕は前腕だけむき出し */
+    var upperMat=(kind==="player"&&side>0)?skinDark:shirt;
+    var foreMat=kind==="doctor"?shirt:((kind==="player"&&side>0)?skinDark:skin);
+    sh.add(limbMesh(0.105,0.088,0.36,upperMat));
     var el=new THREE.Group();el.position.y=-0.36;sh.add(el);
-    el.add(limbMesh(0.08,0.068,0.34,kind==="doctor"?shirt:skin));
-    var hand=sph(0.085,skin,0,-0.37,0.01,el);hand.scale.set(0.9,1.2,0.9);
+    el.add(limbMesh(0.08,0.068,0.34,foreMat));
+    var hand=sph(0.085,(kind==="player"&&side>0)?skinDark:skin,0,-0.37,0.01,el);hand.scale.set(0.9,1.2,0.9);
     return{sh:sh,el:el};
   }
   var armL=arm(-1),armR=arm(1);
+  if(kind==="player"){
+    function claws(parent,x,y,z,len,spread){
+      for(var ci2=-1;ci2<=1;ci2++){
+        var claw=cone(len*0.16,len,bone,x+ci2*spread,y,z,parent,8);
+        claw.rotation.x=Math.PI/2+0.45;claw.rotation.z=-ci2*0.22;
+      }
+    }
+    /* 巨大な右腕（地面を引きずる）＋拳と大きな爪 */
+    armR.sh.scale.set(1.6,1.38,1.6);
+    var fist=sph(0.11,skinDark,0,-0.42,0.03,armR.el);fist.scale.set(1.1,1.25,1.1);
+    claws(armR.el,0,-0.5,0.1,0.34,0.09);
+    claws(armL.el,0,-0.44,0.06,0.2,0.055);
+    /* 右腕を走る発光血管 */
+    [[0.1,-0.14,0.09,0.5],[-0.06,-0.26,0.1,-0.4]].forEach(function(v){
+      var armVein=box(0.03,0.3,0.02,veinMat,v[0],v[1],v[2],armR.sh);
+      armVein.rotation.z=v[3];armVein.castShadow=false;
+    });
+  }
   var muzzle=null;
   if(kind==="hero"){
     var gun=new THREE.Group();gun.position.set(0,-0.4,0.06);armR.el.add(gun);
@@ -1108,18 +1162,22 @@ function buildDetailed(kind){
 function animateDetailed(p,phase,moving,kind,flash){
   var amp=moving?1:0.22,ph=phase;
   p.hips.position.y=0.98+Math.abs(Math.sin(ph))*0.06*amp;
-  p.hips.rotation.z=Math.sin(ph)*0.08*amp;
+  /* ミュータントは巨大な右腕の重みで体を大きく左右に振る */
+  p.hips.rotation.z=Math.sin(ph)*0.08*amp*(kind==="player"?1.7:1);
   p.hips.rotation.y=Math.sin(ph)*0.13*amp;
-  p.torso.rotation.x=(kind==="player"?0.26:0.1)+Math.sin(ph*2)*0.04*amp;
+  p.torso.rotation.x=(kind==="player"?0.4:0.1)+Math.sin(ph*2)*0.04*amp;
   p.legL.hip.rotation.x=Math.sin(ph)*0.85*amp;
   p.legR.hip.rotation.x=Math.sin(ph+Math.PI)*0.85*amp;
   p.legL.knee.rotation.x=Math.max(0,-Math.sin(ph))*1.0*amp+0.06;
   p.legR.knee.rotation.x=Math.max(0,Math.sin(ph))*1.0*amp+0.06;
   if(kind==="player"){
-    p.armL.sh.rotation.x=-1.42+Math.sin(ph*1.7)*0.16*amp;
-    p.armR.sh.rotation.x=-1.42+Math.cos(ph*1.5)*0.16*amp;
-    p.armL.el.rotation.x=-0.14;p.armR.el.rotation.x=-0.14;
-    p.headG.rotation.z=Math.sin(ph*0.6)*0.2;
+    /* 左腕は前方へ、巨大な右腕は地面を引きずるように低く */
+    p.armL.sh.rotation.x=-1.3+Math.sin(ph*1.7)*0.14*amp;
+    p.armR.sh.rotation.x=-0.5+Math.cos(ph*1.5)*0.14*amp;
+    p.armL.sh.rotation.z=0.18;p.armR.sh.rotation.z=-0.18;
+    p.armL.el.rotation.x=-0.14+Math.sin(ph*1.3)*0.08*amp;
+    p.armR.el.rotation.x=-0.14+Math.cos(ph*1.2)*0.08*amp;
+    p.headG.rotation.z=Math.sin(ph*0.6)*0.28;
   }else if(kind==="hero"){
     p.armR.sh.rotation.x=-1.34;p.armR.el.rotation.x=-0.16;
     p.armL.sh.rotation.x=-1.1;p.armL.sh.rotation.z=-0.4;p.armL.el.rotation.x=-0.55;
@@ -1400,6 +1458,20 @@ var CUTIN_FILES={
 var CUTIN_ANIMS=["slide-from-left","slide-from-right","slide-from-top","slide-from-bottom",
   "zoom-in","zoom-out","rotate-in","flip-in"];
 var cutinState={hero:{last:null,timer:null},bite:{last:null,timer:null},doctor:{last:null,timer:null}};
+/* 画像の置き場所は問わない: assets/cutin/ でも、index.html と同じフォルダでも、
+   cutin/ でも assets/ でも、見つかった場所を覚えて使う（ダウンロード版対策） */
+var CUTIN_BASES=["assets/cutin/","./","cutin/","assets/",""];
+var cutinBase=null;
+function loadCutInImg(img,file,done){
+  var bases=cutinBase!==null?[cutinBase]:CUTIN_BASES.slice();
+  (function attempt(){
+    if(!bases.length){if(done)done(false);return;}
+    var base=bases.shift();
+    img.onload=function(){cutinBase=base;img.onload=img.onerror=null;if(done)done(true);};
+    img.onerror=function(){img.onload=img.onerror=null;attempt();};
+    img.src=base+file;
+  })();
+}
 setTimeout(function(){
   var queue=[];
   Object.keys(CUTIN_FILES).forEach(function(k){
@@ -1407,9 +1479,7 @@ setTimeout(function(){
   });
   (function next(){
     if(!queue.length)return;
-    var im=new Image();
-    im.onload=im.onerror=function(){setTimeout(next,60);};
-    im.src="assets/cutin/"+queue.shift();
+    loadCutInImg(new Image(),queue.shift(),function(){setTimeout(next,60);});
   })();
 },900);
 function showCutIn(kind,label){
@@ -1418,7 +1488,7 @@ function showCutIn(kind,label){
   var file=pick(pool.length?pool:files);
   st.last=file;
   var img=$(kind+"CutInImg");
-  img.src="assets/cutin/"+file;
+  loadCutInImg(img,file);
   img.className="show ci-"+pick(CUTIN_ANIMS);
   if(kind==="bite"){
     var lab=$("biteCutInLabel");
@@ -1535,10 +1605,10 @@ var playerParts=buildDetailed("player");
 playerParts.group.scale.setScalar(1.14);
 scene.add(playerParts.group);
 var playerRing=new THREE.Mesh(new THREE.TorusGeometry(1.9,0.045,10,48),
-  new THREE.MeshBasicMaterial({color:0x7ee081,transparent:true,opacity:.5,
+  new THREE.MeshBasicMaterial({color:0x8dff3d,transparent:true,opacity:.5,
     blending:THREE.AdditiveBlending,depthWrite:false}));
 playerRing.rotation.x=Math.PI/2;playerRing.position.y=0.06;scene.add(playerRing);
-var playerArrow=glowSprite(0xa4f27d,0.9,.85);scene.add(playerArrow);
+var playerArrow=glowSprite(0x8dff3d,0.9,.85);scene.add(playerArrow);
 
 function totalSwarm(){return G.zombies.length+G.reserve+G.absorbed.length;}
 function zombieCounts(){
@@ -2329,7 +2399,7 @@ function updatePlayer(dt){
   /* 接触感染（ゆるめ: だいたい当たればゾンビ化） */
   var infectR=1.95+G.absorbed.length*0.027+(G.boosting?0.27:0);
   playerRing.scale.setScalar(infectR/1.9);
-  playerRing.material.color.setHex(G.boosting?0xffd166:(G.invincible>0?0xff5d8f:0x7ee081));
+  playerRing.material.color.setHex(G.boosting?0xffd166:(G.invincible>0?0xff5d8f:0x8dff3d));
   queryGrid(humanGrid,G.px,G.pz,infectR+1,function(h){
     if(h.dead||h.infectedT>0)return;
     if(Math.hypot(h.x-G.px,h.z-G.pz)>infectR+0.25)return;
@@ -3164,7 +3234,7 @@ function syncSpecialVisuals(dt){
   playerArrow.position.set(G.px,3.05+Math.sin(G.time*4)*0.14,G.pz);
   playerArrow.visible=G.state==="playing";
   playerLight.position.set(G.px,3.8,G.pz);
-  playerLight.color.setHex(G.boosting?0xffd166:0xa4f27d);
+  playerLight.color.setHex(G.boosting?0xffd166:0x8dff3d);
   playerLight.intensity=G.boosting?24:14;
 }
 
