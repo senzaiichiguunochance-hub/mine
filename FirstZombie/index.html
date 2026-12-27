@@ -165,7 +165,7 @@
     position: absolute; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
     padding: 16px 16px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     background: radial-gradient(ellipse at 50% 38%, rgba(24,32,68,.55), rgba(8,10,24,.86) 78%);
-    overflow-y: auto;
+    overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
   }
   .overlay.show { display: flex; }
   .card {
@@ -207,6 +207,45 @@
   }
   .music-btn:active { transform: scale(.96); }
   #musicName { margin-top: 9px; font-size: 13px; font-weight: 700; color: #a9f0ab; word-break: break-all; }
+  .rules.brief { text-align: center; margin-top: 12px; line-height: 1.65; }
+  .title-actions { display: flex; flex-direction: column; align-items: center; }
+  #detailBtn { margin-top: 12px; min-width: 150px; }
+  button:focus-visible { outline: 3px solid #ffd166; outline-offset: 3px; }
+
+  /* ---------- 詳細モーダル ---------- */
+  #detailOverlay { z-index: 20; touch-action: pan-y; }
+  .detail-card {
+    width: min(620px, 100%); max-height: calc(100dvh - 32px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: left;
+    background: rgba(18,23,48,.98);
+  }
+  .detail-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 18px 20px 12px; border-bottom: 1px dashed rgba(154,166,216,.35);
+  }
+  .detail-head h2 { margin: 0; font-size: clamp(22px, 5vw, 30px); }
+  .detail-close-x {
+    flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+    font-family: inherit; font-size: 24px; font-weight: 800; line-height: 1; color: #dbe4ff;
+    background: rgba(255,255,255,.08); border: 2px solid rgba(154,166,216,.5);
+  }
+  .detail-close-x:active { transform: scale(.94); }
+  .detail-body {
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    touch-action: pan-y; padding: 4px 22px 10px; font-size: 14.5px; line-height: 1.75; color: #c4cff5;
+  }
+  .detail-body h3 { margin: 18px 0 4px; font-size: 16px; color: #a4f27d; }
+  .detail-body h3:first-child { margin-top: 10px; }
+  .detail-body p { margin: 0; }
+  .detail-body b { color: #fff; }
+  .detail-body .g { color: #a4f27d; font-weight: 800; }
+  .detail-body .p { color: #ff8fb3; font-weight: 800; }
+  .detail-body .y { color: #ffd166; font-weight: 800; }
+  .detail-foot {
+    padding: 10px 20px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    border-top: 1px dashed rgba(154,166,216,.35); text-align: center;
+  }
+  .detail-foot .sub-btn { margin: 0; min-width: 170px; }
   .overlay h2 { margin: 0 0 6px; font-size: clamp(26px,6vw,36px); font-weight: 800; }
   .overlay .lead { margin: 0; color: #c4cff5; font-weight: 700; font-size: 15px; }
 
@@ -246,6 +285,13 @@
     .music-btn { padding: 7px 14px; min-height: 38px; font-size: 13px; }
     #musicName { margin-top: 6px; font-size: 12px; }
     .controls-note { margin-top: 7px; font-size: 11.5px; line-height: 1.5; }
+    .rules.brief { font-size: 12.5px; line-height: 1.55; }
+    #detailBtn { margin-top: 9px; min-height: 44px; }
+    .detail-card { max-height: calc(100dvh - 20px - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    .detail-head { padding: 12px 14px 8px; }
+    .detail-body { padding: 2px 16px 8px; font-size: 13.5px; line-height: 1.68; }
+    .detail-body h3 { margin-top: 14px; font-size: 15px; }
+    .detail-foot { padding: 8px 14px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
   }
 </style>
 </head>
@@ -303,18 +349,18 @@
   <div class="overlay show" id="titleOverlay">
     <div class="card">
       <h1 class="game-title">ファースト<span class="pink">ゾンビ</span></h1>
-      <p class="tagline">きみは1番目のゾンビ。人間を0人にして、ゾンビ割合100%を目指せ！</p>
-      <div class="rules">
-        ・市民に触れると<span class="g">即ゾンビ化</span>。仲間も自動で追いかけて増やしてくれる。群れは<span class="g">100体を超えて</span>増やせて、人間0人の<span class="y">ゾンビ割合100%で勝利</span>！90%以上は市民の自動補充が止まる<br>
-        ・<span class="g">仲間ゾンビ1人目</span>の誕生時と、累計感染<span class="y">100人ごと</span>の<span class="y">FIRST BITE！</span>でカットインが入る<br>
-        ・主人公はビーム<span class="p">1撃で死亡</span>し、回復もない。ただし仲間がいれば<span class="y">最も近い仲間が新しい主人公に交代</span>する（交代直後1秒は無敵）。仲間が0体だとゲームオーバー<br>
-        ・<span class="y">ヒーローかスーパードクター</span>は初回30秒後、その後はゾンビ割合で間隔が変わる（30%以下30秒／50%以下20秒／70%以下15秒／70%超10秒）。同時に<span class="y">市民10名＋警官1名</span>が増援に来る（警官は上限まで）<br>
-        ・ヒーローは連射ビームで仲間を倒す（仲間も主人公も<span class="y">1回当たると死亡</span>）が、<span class="g">仲間ゾンビが群がって倒せる</span>。主人公の接触も有効で、倒すと強い仲間になる<br>
-        ・<span class="p">スーパードクター</span>は攻撃せず、<span class="y">半径約130px内の仲間を近い順に最大5名</span>、0.1秒止まって同時に治療し市民に戻す（治療後は約0.8秒休止）。主人公と吸収中の仲間は治療されない。<span class="g">普通の仲間ゾンビも群がって倒せる</span>し、主人公の接触も有効（ブーストは2倍）で、主人公の攻撃では治療を中断できる<br>
-        ・警官は0.5秒ごとにビーム（仲間も主人公も1回で死亡、吸収中の仲間は無事）。ビームは<span class="y">建物を貫通しない</span>ので、建物の陰は安全！町は<span class="g">縦横2倍（面積4倍）</span>に広がった<br>
-        ・ブースト中は仲間を<span class="y">吸収して加速</span>（吸収中の仲間はビームも治療も受けない）
+      <p class="tagline">きみは1番目のゾンビ。</p>
+      <div class="rules brief">
+        人間に触れて感染させ、仲間を増やそう。<br>
+        人間0人の<span class="y">ゾンビ割合100%で勝利</span>！<br>
+        主人公が倒れたら仲間が交代し、<br>
+        仲間が尽きたらゲームオーバー。
       </div>
-      <button class="big-btn" id="startBtn">スタート</button>
+      <div class="controls-note">PC：WASD／矢印キーで移動、Shift／Spaceでブースト<br>スマホ：仮想スティックで移動、ボタンでブースト</div>
+      <div class="title-actions">
+        <button class="big-btn" id="startBtn">スタート</button>
+        <button class="sub-btn" id="detailBtn" aria-haspopup="dialog" aria-controls="detailOverlay" aria-expanded="false">詳細</button>
+      </div>
       <div class="music-box">
         <div class="music-btns">
           <button class="music-btn" id="startSoundBtn" aria-pressed="true">音 ON</button>
@@ -324,7 +370,50 @@
         <input type="file" id="musicFileInput" accept="audio/*" style="display:none">
         <div id="musicName">BGM：未選択</div>
       </div>
-      <div class="controls-note">PC：WASD／矢印キーで移動、Shift／Spaceでブースト<br>スマホ：左スティックで移動、右ボタンでブースト</div>
+    </div>
+  </div>
+
+  <!-- 詳細説明 -->
+  <div class="overlay" id="detailOverlay" role="dialog" aria-modal="true" aria-labelledby="detailTitle" aria-hidden="true">
+    <div class="card detail-card">
+      <div class="detail-head">
+        <h2 id="detailTitle">遊び方・詳細</h2>
+        <button class="detail-close-x" id="detailCloseXBtn" aria-label="詳細を閉じる">×</button>
+      </div>
+      <div class="detail-body" id="detailBody" tabindex="0">
+        <h3>操作</h3>
+        <p>PCは<b>WASD／矢印キー</b>で移動し、<b>Shift／Space</b>でブースト。スマホは<b>仮想スティック</b>で移動し、<b>ブーストボタン</b>でブーストします。</p>
+
+        <h3>目的と感染</h3>
+        <p>市民に触れると<span class="g">即ゾンビ化</span>し、仲間も自動で人間を追いかけて増やしてくれます。群れは<span class="g">100体を超えて</span>増やせます。市民・警官・ヒーロー・スーパードクターをすべてなくし、人間0人の<span class="y">ゾンビ割合100%で勝利</span>です。ゾンビ割合が90%以上になると、市民の自動補充は止まります。</p>
+        <p><span class="g">仲間ゾンビ1人目</span>の誕生時と、累計感染<span class="y">100人ごと</span>の<span class="y">FIRST BITE！</span>でカットインが入ります。</p>
+
+        <h3>主人公交代</h3>
+        <p>主人公はビーム<span class="p">1撃で死亡</span>し、回復もありません。ただし仲間がいれば、<span class="y">最も近い仲間が新しい主人公に交代</span>します。交代直後は<span class="y">1秒間無敵</span>です。交代できる仲間が0体だとゲームオーバーになります。</p>
+
+        <h3>ヒーロー／スーパードクターの出現</h3>
+        <p><span class="y">ヒーローかスーパードクター</span>のどちらかが、初回は開始30秒後に登場します。その後の出現間隔は現在のゾンビ割合で変わります。</p>
+        <p>・30%以下：30秒ごと<br>・30%超〜50%：20秒ごと<br>・50%超〜70%：15秒ごと<br>・70%超：10秒ごと</p>
+        <p>登場時には同時に<span class="y">市民10名＋警官1名</span>が増援に来ます（警官は上限まで）。ヒーローとスーパードクターの合計が上限に達している間は、その回の登場と増援はありません。</p>
+
+        <h3>警官とヒーローのビーム</h3>
+        <p>警官は0.5秒ごと、ヒーローは約0.3秒ごとにビームを撃ちます。主人公も仲間ゾンビも、ビームが<span class="p">1回当たると死亡</span>します。ビームは<span class="y">建物を貫通しない</span>ので、建物の陰に隠れると安全です。</p>
+        <p>ヒーローは、<span class="g">仲間ゾンビが群がって倒す</span>ことができます。主人公の接触も有効で、倒すと強い仲間になります。</p>
+        <p>警官はアーマーを着けているため、主人公や仲間が接触を繰り返してアーマーを壊すと感染させられます。ブースト中の主人公が接触すると、アーマーを一気に粉砕して感染させられます。</p>
+
+        <h3>スーパードクター</h3>
+        <p><span class="p">スーパードクター</span>は攻撃しません。代わりに0.1秒止まって、<span class="y">半径約130px内の仲間を近い順に最大5名まで同時に治療</span>し、市民に戻します。治療後は約0.8秒のクールダウンがあります。主人公と、ブーストで吸収中の仲間は治療されません。</p>
+        <p><span class="g">普通の仲間ゾンビも群がって倒せます</span>。主人公の接触も有効で、ブースト中は攻撃が2倍になり、主人公の攻撃で治療を中断できます。倒すと仲間ゾンビになります。</p>
+
+        <h3>ブーストと吸収</h3>
+        <p>ブースト中は近くの仲間を<span class="y">吸収して加速</span>します。吸収中の仲間は、ビームで倒されることも、スーパードクターに治療されることもありません。ブーストをやめるかゲージがなくなると、吸収した仲間は解放されます。</p>
+
+        <h3>音楽と音</h3>
+        <p>タイトル画面で<b>音楽ファイルを選択</b>してBGMにできます。選択した音楽は削除もできます。<b>音ON／OFF</b>はタイトル画面とゲーム中の両方で切り替えられます。</p>
+      </div>
+      <div class="detail-foot">
+        <button class="sub-btn" id="detailCloseBtn">閉じる</button>
+      </div>
     </div>
   </div>
 
@@ -3104,6 +3193,7 @@ function showOverlay(id) {
   });
 }
 function startGame() {
+  closeDetail(false);
   userInteracted = true;
   Sound.ensure();
   updateBgm(); /* 選択した音楽があればゲーム開始で演奏 */
@@ -3182,6 +3272,51 @@ function endGame(win) {
 }
 
 /* ---------- UI配線 ---------- */
+/* 詳細モーダル：閉じるボタン／×／背景クリック／Escで閉じる */
+var detailOverlay = document.getElementById("detailOverlay");
+var detailBtn = document.getElementById("detailBtn");
+var detailBody = document.getElementById("detailBody");
+function isDetailOpen() { return detailOverlay.classList.contains("show"); }
+function openDetail() {
+  detailBody.scrollTop = 0;
+  detailOverlay.classList.add("show");
+  detailOverlay.setAttribute("aria-hidden", "false");
+  detailBtn.setAttribute("aria-expanded", "true");
+  document.getElementById("detailCloseBtn").focus();
+}
+function closeDetail(restoreFocus) {
+  if (!isDetailOpen()) return;
+  detailOverlay.classList.remove("show");
+  detailOverlay.setAttribute("aria-hidden", "true");
+  detailBtn.setAttribute("aria-expanded", "false");
+  if (restoreFocus !== false) detailBtn.focus();
+}
+detailBtn.addEventListener("click", openDetail);
+document.getElementById("detailCloseBtn").addEventListener("click", function () { closeDetail(); });
+document.getElementById("detailCloseXBtn").addEventListener("click", function () { closeDetail(); });
+detailOverlay.addEventListener("click", function (e) {
+  if (e.target === detailOverlay) closeDetail();
+});
+document.addEventListener("keydown", function (e) {
+  if (!isDetailOpen()) return;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closeDetail();
+  } else if (e.key === "Tab") {
+    var focusables = [
+      document.getElementById("detailCloseXBtn"),
+      detailBody,
+      document.getElementById("detailCloseBtn")
+    ];
+    var idx = focusables.indexOf(document.activeElement);
+    e.preventDefault();
+    if (e.shiftKey) {
+      focusables[idx <= 0 ? focusables.length - 1 : idx - 1].focus();
+    } else {
+      focusables[idx < 0 || idx === focusables.length - 1 ? 0 : idx + 1].focus();
+    }
+  }
+});
 document.getElementById("startBtn").addEventListener("click", startGame);
 document.getElementById("replayBtn").addEventListener("click", startGame);
 document.getElementById("resumeBtn").addEventListener("click", resumeGame);
