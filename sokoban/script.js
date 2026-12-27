@@ -1,260 +1,316 @@
 document.addEventListener('DOMContentLoaded', () => {
     const gameBoard = document.getElementById('game-board');
     const resetButton = document.getElementById('reset-button');
+    const undoButton = document.getElementById('undo-button');
+    const retryButton = document.getElementById('retry-button');
+    const moveCountEl = document.getElementById('move-count');
+    const goalCountEl = document.getElementById('goal-count');
+    const toastEl = document.getElementById('toast');
+    const winOverlay = document.getElementById('win-overlay');
+    const winSub = document.getElementById('win-sub');
 
     const TILE = { FLOOR: 0, WALL: 1, PLAYER: 2, BOX: 3, GOAL: 4, BOX_ON_GOAL: 5, PLAYER_ON_GOAL: 6 };
-    const TILE_CLASS = { [TILE.FLOOR]: 'floor', [TILE.WALL]: 'wall', [TILE.PLAYER]: 'player', [TILE.BOX]: 'box', [TILE.GOAL]: 'goal', [TILE.BOX_ON_GOAL]: 'box-on-goal', [TILE.PLAYER_ON_GOAL]: 'player' };
+    const WIDTH = 10, HEIGHT = 8, NUM_BOXES = 3;
 
-    let level, originalLevel, playerPos;
+    let level, originalLevel, initialLevel, playerPos, initialPlayerPos;
+    let history = [];
+    let moveCount = 0;
+    let cleared = false;
+    let toastTimer = null;
 
-    // --- ステージ生成 --- //
-    function generateRandomLevel(width, height, numBoxes) {
-        let newLevel;
-        let attempts = 0;
-        while (attempts < 1000) { // 無限ループ防止
-            newLevel = Array.from({ length: height }, () => Array(width).fill(TILE.WALL));
-            let emptyCells = [];
+    // --- ステージ生成 ---
+    // ゴールに箱を置いた状態から「引く」操作をランダムに繰り返す逆再生方式。
+    // 逆向きにたどれば必ず解けるので、全探索で解けるか調べる必要がなく一瞬で生成できる。
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
 
-            // 床を生成
-            for (let y = 1; y < height - 1; y++) {
-                for (let x = 1; x < width - 1; x++) {
-                    if (Math.random() > 0.3) {
-                        newLevel[y][x] = TILE.FLOOR;
-                        emptyCells.push({ x, y });
+    function generateLevel() {
+        for (let attempt = 0; attempt < 800; attempt++) {
+            const minDist = attempt < 300 ? 7 : 4; // 見つからなければ条件を緩める
+            const walls = new Set();
+            const floors = [];
+            for (let y = 0; y < HEIGHT; y++) {
+                for (let x = 0; x < WIDTH; x++) {
+                    if (x === 0 || y === 0 || x === WIDTH - 1 || y === HEIGHT - 1 || Math.random() < 0.28) {
+                        walls.add(y * WIDTH + x);
+                    } else {
+                        floors.push(y * WIDTH + x);
                     }
                 }
             }
+            if (floors.length < 22) continue;
 
-            if (emptyCells.length < numBoxes * 2 + 1) continue; // 十分なスペースがない場合は再試行
-
-            // ゴール、箱、プレイヤーを配置
-            const placements = sample(emptyCells, numBoxes * 2 + 1);
-            for (let i = 0; i < numBoxes; i++) newLevel[placements[i].y][placements[i].x] = TILE.GOAL;
-            for (let i = 0; i < numBoxes; i++) newLevel[placements[numBoxes + i].y][placements[numBoxes + i].x] = TILE.BOX;
-            const playerStart = placements[numBoxes * 2];
-            newLevel[playerStart.y][playerStart.x] = TILE.PLAYER;
-
-            // クリア可能か検証
-            if (isSolvable(newLevel)) {
-                return newLevel;
-            }
-            attempts++;
-        }
-        console.error("クリア可能なステージを生成できませんでした。設定を調整してください。");
-        return null; // 生成失敗
-    }
-
-    function sample(arr, size) {
-        const shuffled = arr.slice(0); let i = arr.length; let temp; let index;
-        while (i--) {
-            index = Math.floor((i + 1) * Math.random());
-            temp = shuffled[index];
-            shuffled[index] = shuffled[i];
-            shuffled[i] = temp;
-        }
-        return shuffled.slice(0, size);
-    }
-
-    // --- クリア可能性の検証 (ソルバー) --- //
-    function isSolvable(testLevel) {
-        const height = testLevel.length;
-        const width = testLevel[0].length;
-        let startState = { board: testLevel.map(row => row.slice()), player: null, boxes: [] };
-        let goals = [];
-
-        for (let y = 0; y < height; y++) {
-            for (let x = 0; x < width; x++) {
-                const tile = testLevel[y][x];
-                if (tile === TILE.PLAYER) startState.player = { x, y };
-                if (tile === TILE.BOX) startState.boxes.push({ x, y });
-                if (tile === TILE.GOAL || tile === TILE.BOX_ON_GOAL) goals.push({ x, y });
-            }
-        }
-
-        // 盤面の状態をユニークなキーに変換
-        const getStateKey = (state) => {
-            let key = `${state.player.x},${state.player.y}`;
-            state.boxes.sort((a, b) => a.x - b.x || a.y - b.y).forEach(b => key += `|${b.x},${b.y}`);
-            return key;
-        };
-
-        const queue = [startState];
-        const visited = new Set([getStateKey(startState)]);
-
-        while (queue.length > 0) {
-            const currentState = queue.shift();
-
-            // クリア判定
-            if (currentState.boxes.every(box => goals.some(g => g.x === box.x && g.y === box.y))) {
-                return true;
-            }
-
-            // プレイヤーの移動
-            const moves = [[0, 1], [0, -1], [1, 0], [-1, 0]];
-            for (const [dx, dy] of moves) {
-                const newPlayerPos = { x: currentState.player.x + dx, y: currentState.player.y + dy };
-                const nextTile = currentState.board[newPlayerPos.y][newPlayerPos.x];
-
-                if (nextTile === TILE.WALL) continue;
-
-                const boxIndex = currentState.boxes.findIndex(b => b.x === newPlayerPos.x && b.y === newPlayerPos.y);
-                // 箱を押す場合
-                if (boxIndex > -1) {
-                    const newBoxPos = { x: newPlayerPos.x + dx, y: newPlayerPos.y + dy };
-                    const afterBoxTile = currentState.board[newBoxPos.y][newBoxPos.x];
-
-                    if (afterBoxTile === TILE.WALL || currentState.boxes.some(b => b.x === newBoxPos.x && b.y === newBoxPos.y)) continue;
-                    
-                    const newBoxes = currentState.boxes.map((b, i) => i === boxIndex ? newBoxPos : b);
-                    const newState = { board: currentState.board, player: newPlayerPos, boxes: newBoxes };
-                    const key = getStateKey(newState);
-                    if (!visited.has(key)) {
-                        visited.add(key);
-                        queue.push(newState);
-                    }
-                } else { // ただ移動するだけ
-                    const newState = { board: currentState.board, player: newPlayerPos, boxes: currentState.boxes };
-                    const key = getStateKey(newState);
-                    if (!visited.has(key)) {
-                        visited.add(key);
-                        queue.push(newState);
-                    }
+            // 床がすべてつながっているか確認（孤立した部屋を作らない）
+            const floorSet = new Set(floors);
+            const seen = new Set([floors[0]]);
+            const queue = [floors[0]];
+            while (queue.length) {
+                const c = queue.pop(), cx = c % WIDTH, cy = (c / WIDTH) | 0;
+                for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                    const n = (cy + dy) * WIDTH + cx + dx;
+                    if (floorSet.has(n) && !seen.has(n)) { seen.add(n); queue.push(n); }
                 }
             }
-        }
-        return false; // クリア不可
-    }
+            if (seen.size !== floors.length) continue;
 
-    // --- ゲームロジック --- //
-    function drawBoard() {
-        gameBoard.innerHTML = '';
-        gameBoard.style.gridTemplateColumns = `repeat(${level[0].length}, 40px)`;
-        level.forEach((row, y) => {
-            row.forEach((tile, x) => {
-                const cell = document.createElement('div');
-                let currentTile = tile;
-                // ゴール地点のタイルを描画
-                if (originalLevel[y][x] === TILE.GOAL) {
-                    if (tile === TILE.FLOOR) currentTile = TILE.GOAL;
-                    if (tile === TILE.BOX) currentTile = TILE.BOX_ON_GOAL;
-                    if (tile === TILE.PLAYER) currentTile = TILE.PLAYER_ON_GOAL;
+            const spots = shuffle(floors.slice());
+            const goals = spots.slice(0, NUM_BOXES);
+            const boxes = goals.slice();
+            let player = spots[NUM_BOXES];
+            let pulls = 0;
+
+            const metrics = () => {
+                const offGoal = boxes.filter(b => !goals.includes(b)).length;
+                const dist = boxes.reduce((sum, b) => sum + Math.min(...goals.map(g =>
+                    Math.abs(b % WIDTH - g % WIDTH) + Math.abs(((b / WIDTH) | 0) - ((g / WIDTH) | 0)))), 0);
+                return { offGoal, dist };
+            };
+
+            for (let step = 0; step < 600; step++) {
+                const m = metrics();
+                if (pulls >= 16 && m.offGoal >= NUM_BOXES && m.dist >= minDist) break;
+                const px = player % WIDTH, py = (player / WIDTH) | 0;
+                const dirs = shuffle([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+                let acted = false;
+                if (Math.random() < 0.75) {
+                    // 箱を引く（押す操作の逆）
+                    for (const [dx, dy] of dirs) {
+                        const bi = boxes.indexOf((py + dy) * WIDTH + px + dx);
+                        const tx = px - dx, ty = py - dy;
+                        if (bi >= 0 && tx >= 0 && ty >= 0 && tx < WIDTH && ty < HEIGHT &&
+                            !walls.has(ty * WIDTH + tx) && !boxes.includes(ty * WIDTH + tx)) {
+                            boxes[bi] = player;
+                            player = ty * WIDTH + tx;
+                            pulls++;
+                            acted = true;
+                            break;
+                        }
+                    }
                 }
-                cell.className = `cell ${TILE_CLASS[currentTile] || 'floor'}`;
-                gameBoard.appendChild(cell);
-            });
-        });
-    }
-
-    function movePlayer(dx, dy) {
-        const newPos = { x: playerPos.x + dx, y: playerPos.y + dy };
-        const nextTile = level[newPos.y][newPos.x];
-
-        if (nextTile === TILE.WALL) return;
-
-        if (nextTile === TILE.BOX) {
-            const afterBoxPos = { x: newPos.x + dx, y: newPos.y + dy };
-            const afterBoxTile = level[afterBoxPos.y][afterBoxPos.x];
-            if (afterBoxTile === TILE.WALL || afterBoxTile === TILE.BOX) return;
-            level[afterBoxPos.y][afterBoxPos.x] = TILE.BOX;
-        }
-
-        level[playerPos.y][playerPos.x] = TILE.FLOOR;
-        level[newPos.y][newPos.x] = TILE.PLAYER;
-        playerPos = newPos;
-
-        drawBoard();
-        checkWin();
-    }
-
-    function checkWin() {
-        const boxes = [];
-        const goals = [];
-        originalLevel.forEach((row, y) => {
-            row.forEach((tile, x) => {
-                if (tile === TILE.GOAL) goals.push({x, y});
-            });
-        });
-        level.forEach((row, y) => {
-            row.forEach((tile, x) => {
-                if (tile === TILE.BOX) boxes.push({x, y});
-            });
-        });
-
-        if (boxes.every(box => goals.some(goal => goal.x === box.x && goal.y === box.y))) {
-            setTimeout(() => {
-                const messages = ["完璧です！", "素晴らしい頭脳！", "見事なクリア！", "あなたは倉庫番マスターだ！"];
-                alert(messages[Math.floor(Math.random() * messages.length)]);
-                if (confirm("新しいステージに挑戦しますか？")) {
-                    startNewGame();
-                } 
-            }, 100);
-        }
-    }
-
-    function findInitialPlayerPos(board) {
-        for (let y = 0; y < board.length; y++) {
-            for (let x = 0; x < board[y].length; x++) {
-                if (board[y][x] === TILE.PLAYER) return { x, y };
+                if (!acted) {
+                    for (const [dx, dy] of dirs) {
+                        const nx = px + dx, ny = py + dy, n = ny * WIDTH + nx;
+                        if (nx >= 0 && ny >= 0 && nx < WIDTH && ny < HEIGHT && !walls.has(n) && !boxes.includes(n)) {
+                            player = n;
+                            acted = true;
+                            break;
+                        }
+                    }
+                }
+                if (!acted) break;
             }
+
+            const m = metrics();
+            if (pulls < 16 || m.offGoal < NUM_BOXES || m.dist < minDist) continue;
+
+            const newLevel = [];
+            const newOriginal = [];
+            for (let y = 0; y < HEIGHT; y++) {
+                const row = [], orow = [];
+                for (let x = 0; x < WIDTH; x++) {
+                    const t = walls.has(y * WIDTH + x) ? TILE.WALL : TILE.FLOOR;
+                    row.push(t);
+                    orow.push(t);
+                }
+                newLevel.push(row);
+                newOriginal.push(orow);
+            }
+            for (const g of goals) {
+                newOriginal[(g / WIDTH) | 0][g % WIDTH] = TILE.GOAL;
+                newLevel[(g / WIDTH) | 0][g % WIDTH] = TILE.GOAL;
+            }
+            for (const b of boxes) newLevel[(b / WIDTH) | 0][b % WIDTH] = TILE.BOX;
+            newLevel[(player / WIDTH) | 0][player % WIDTH] = TILE.PLAYER;
+            return {
+                level: newLevel,
+                originalLevel: newOriginal,
+                playerPos: { x: player % WIDTH, y: (player / WIDTH) | 0 }
+            };
         }
         return null;
     }
 
-    function startNewGame() {
-        gameBoard.innerHTML = '<p>クリア可能なステージを生成中...</p>';
-        setTimeout(() => {
-            const newLevel = generateRandomLevel(10, 8, 3);
-            if (newLevel) {
-                originalLevel = newLevel.map(row => row.slice()); // 元の配置（特にゴール）を記憶
-                level = newLevel.map(row => row.slice());
-                playerPos = findInitialPlayerPos(level);
-                drawBoard();
-            } else {
-                gameBoard.innerHTML = '<p>ステージ生成に失敗しました。リセットしてください。</p>';
-            }
-        }, 50); // 描画更新のためのタイムアウト
+    // --- 描画 ---
+    function drawBoard() {
+        gameBoard.innerHTML = '';
+        gameBoard.style.gridTemplateColumns = `repeat(${WIDTH}, var(--cell))`;
+        let onGoal = 0;
+        level.forEach((row, y) => {
+            row.forEach((tile, x) => {
+                const cell = document.createElement('div');
+                const alt = (x + y) % 2 === 1 ? ' alt' : '';
+                const isGoal = originalLevel[y][x] === TILE.GOAL;
+                if (tile === TILE.WALL) cell.className = 'cell wall';
+                else if (tile === TILE.BOX && isGoal) { cell.className = 'cell box-on-goal'; onGoal++; }
+                else if (tile === TILE.BOX) cell.className = 'cell box';
+                else if (tile === TILE.PLAYER) cell.className = 'cell player' + (isGoal ? ' on-goal' : '');
+                else if (isGoal) cell.className = 'cell goal' + alt;
+                else cell.className = 'cell floor' + alt;
+                gameBoard.appendChild(cell);
+            });
+        });
+        moveCountEl.textContent = moveCount;
+        goalCountEl.textContent = `${onGoal} / ${NUM_BOXES}`;
+        undoButton.disabled = history.length === 0 || cleared;
     }
 
-    // --- イベントリスナー --- //
+    function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    // 箱がゴールでない角にはまったら知らせる（その箱はもう動かせない）
+    function checkDeadlock() {
+        for (let y = 0; y < HEIGHT; y++) {
+            for (let x = 0; x < WIDTH; x++) {
+                if (level[y][x] !== TILE.BOX || originalLevel[y][x] === TILE.GOAL) continue;
+                const vertical = level[y - 1][x] === TILE.WALL || level[y + 1][x] === TILE.WALL;
+                const horizontal = level[y][x - 1] === TILE.WALL || level[y][x + 1] === TILE.WALL;
+                if (vertical && horizontal) {
+                    showToast('箱が角にはまっちゃった…「元に戻す」か「やり直す」を使ってね');
+                    return;
+                }
+            }
+        }
+    }
+
+    function checkWin() {
+        for (let y = 0; y < HEIGHT; y++) {
+            for (let x = 0; x < WIDTH; x++) {
+                if (originalLevel[y][x] === TILE.GOAL && level[y][x] !== TILE.BOX) return;
+            }
+        }
+        cleared = true;
+        drawBoard();
+        const messages = ['ぜんぶ運べたよ。お見事！', 'ぴったり収まったね！', '荷押し名人だ！'];
+        winSub.textContent = `${moveCount}歩でクリア。${messages[Math.floor(Math.random() * messages.length)]}`;
+        setTimeout(() => { winOverlay.hidden = false; }, 350);
+    }
+
+    // --- 操作 ---
+    function movePlayer(dx, dy) {
+        if (cleared || !level) return;
+        const nx = playerPos.x + dx, ny = playerPos.y + dy;
+        const nextTile = level[ny][nx];
+        if (nextTile === TILE.WALL) return;
+
+        let boxRecord = null;
+        if (nextTile === TILE.BOX) {
+            const ax = nx + dx, ay = ny + dy;
+            if (level[ay][ax] === TILE.WALL || level[ay][ax] === TILE.BOX) return;
+            level[ay][ax] = TILE.BOX;
+            boxRecord = { from: { x: nx, y: ny }, to: { x: ax, y: ay } };
+        }
+
+        history.push({ player: { ...playerPos }, box: boxRecord });
+        level[playerPos.y][playerPos.x] = TILE.FLOOR;
+        level[ny][nx] = TILE.PLAYER;
+        playerPos = { x: nx, y: ny };
+        moveCount++;
+        drawBoard();
+        checkWin();
+        if (!cleared && boxRecord) checkDeadlock();
+    }
+
+    function undo() {
+        if (cleared || history.length === 0) return;
+        const rec = history.pop();
+        level[playerPos.y][playerPos.x] = TILE.FLOOR;
+        if (rec.box) {
+            level[rec.box.to.y][rec.box.to.x] = TILE.FLOOR;
+            level[rec.box.from.y][rec.box.from.x] = TILE.BOX;
+        }
+        playerPos = rec.player;
+        level[playerPos.y][playerPos.x] = TILE.PLAYER;
+        moveCount = Math.max(0, moveCount - 1);
+        drawBoard();
+    }
+
+    function startNewGame() {
+        const generated = generateLevel();
+        if (!generated) {
+            showToast('盤面を作れませんでした。もう一度押してね');
+            return;
+        }
+        level = generated.level;
+        originalLevel = generated.originalLevel;
+        initialLevel = level.map(row => row.slice());
+        playerPos = { ...generated.playerPos };
+        initialPlayerPos = { ...generated.playerPos };
+        history = [];
+        moveCount = 0;
+        cleared = false;
+        winOverlay.hidden = true;
+        drawBoard();
+    }
+
+    function retry() {
+        level = initialLevel.map(row => row.slice());
+        playerPos = { ...initialPlayerPos };
+        history = [];
+        moveCount = 0;
+        cleared = false;
+        winOverlay.hidden = true;
+        drawBoard();
+    }
+
     resetButton.addEventListener('click', startNewGame);
+    retryButton.addEventListener('click', retry);
+    undoButton.addEventListener('click', undo);
+    document.getElementById('next-button').addEventListener('click', startNewGame);
+    document.getElementById('again-button').addEventListener('click', retry);
+
     document.addEventListener('keydown', (e) => {
-        if (!level) return;
-        // To prevent default browser action (like scrolling) for arrow keys
-        e.preventDefault();
-        switch (e.key) {
-            case 'ArrowUp': movePlayer(0, -1); break;
-            case 'ArrowDown': movePlayer(0, 1); break;
-            case 'ArrowLeft': movePlayer(-1, 0); break;
-            case 'ArrowRight': movePlayer(1, 0); break;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const key = e.key.toLowerCase();
+        const moves = {
+            arrowup: [0, -1], w: [0, -1],
+            arrowdown: [0, 1], s: [0, 1],
+            arrowleft: [-1, 0], a: [-1, 0],
+            arrowright: [1, 0], d: [1, 0]
+        };
+        if (moves[key]) {
+            e.preventDefault();
+            movePlayer(moves[key][0], moves[key][1]);
+        } else if (key === 'z' || key === 'u') {
+            undo();
+        } else if (key === 'r') {
+            retry();
         }
     });
 
-    // --- Touch Controls --- //
-    const upButton = document.getElementById('up-button');
-    const downButton = document.getElementById('down-button');
-    const leftButton = document.getElementById('left-button');
-    const rightButton = document.getElementById('right-button');
-
-    // Use 'touchstart' for faster response on mobile, with a fallback to 'click'
-    const handleTouchEvent = (handler) => (e) => {
-        e.preventDefault(); // Prevent zoom or other unwanted browser actions
-        handler();
+    const touchMap = {
+        'up-button': [0, -1],
+        'down-button': [0, 1],
+        'left-button': [-1, 0],
+        'right-button': [1, 0]
     };
-
-    if (upButton) {
-        upButton.addEventListener('touchstart', handleTouchEvent(() => movePlayer(0, -1)), { passive: false });
-        upButton.addEventListener('click', () => movePlayer(0, -1));
-
-        downButton.addEventListener('touchstart', handleTouchEvent(() => movePlayer(0, 1)), { passive: false });
-        downButton.addEventListener('click', () => movePlayer(0, 1));
-
-        leftButton.addEventListener('touchstart', handleTouchEvent(() => movePlayer(-1, 0)), { passive: false });
-        leftButton.addEventListener('click', () => movePlayer(-1, 0));
-
-        rightButton.addEventListener('touchstart', handleTouchEvent(() => movePlayer(1, 0)), { passive: false });
-        rightButton.addEventListener('click', () => movePlayer(1, 0));
+    for (const [id, [dx, dy]] of Object.entries(touchMap)) {
+        document.getElementById(id).addEventListener('click', () => movePlayer(dx, dy));
     }
 
-    // --- 初期化 --- //
+    // 盤面スワイプでも移動できる
+    let swipeStart = null;
+    gameBoard.addEventListener('touchstart', (e) => {
+        const t = e.changedTouches[0];
+        swipeStart = { x: t.clientX, y: t.clientY };
+    }, { passive: true });
+    gameBoard.addEventListener('touchend', (e) => {
+        if (!swipeStart) return;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - swipeStart.x, dy = t.clientY - swipeStart.y;
+        swipeStart = null;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+        if (Math.abs(dx) > Math.abs(dy)) movePlayer(dx > 0 ? 1 : -1, 0);
+        else movePlayer(0, dy > 0 ? 1 : -1);
+    }, { passive: true });
+
     startNewGame();
 });

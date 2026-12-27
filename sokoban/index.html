@@ -2,47 +2,67 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>荷押しパズル</title>
     <link rel="stylesheet" href="style.css">
 <script data-goatcounter="https://senzaiichiguunochance.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-    <a href="..\menu.html" style="position: absolute; top: 20px; right: 20px; font-size: 16px; color: white; text-decoration: none;">メニューに戻る</a>
+    <a href="../menu.html" class="menu-link">メニューに戻る</a>
 
     <h1>荷押しパズル</h1>
+    <p class="subtitle">箱をぜんぶ、星のゴールへ運ぼう！</p>
+
+    <div id="hud">
+        <span class="hud-pill">歩数 <b id="move-count">0</b></span>
+        <span class="hud-pill">ゴール <b id="goal-count">0 / 3</b></span>
+    </div>
+
     <div id="main-container">
         <div id="game-container">
             <div id="game-board"></div>
         </div>
         <div id="info-panel">
             <div id="controls" class="panel">
-                <h2>操作方法</h2>
-                <p>矢印キー (↑ ↓ ← →) でプレイヤーを動かします。</p>
-                <button id="reset-button">新しいステージでリスタート</button>
+                <h2>あそびかた</h2>
+                <p>矢印キー／WASDキー、またはスワイプで移動します。</p>
+                <p>箱は押せますが、引っ張れません。すべての箱を星のマスにのせたらクリアです。</p>
+                <div class="button-row">
+                    <button type="button" id="undo-button" class="sub-button">↩ 元に戻す</button>
+                    <button type="button" id="retry-button" class="sub-button">やり直す</button>
+                </div>
+                <button type="button" id="reset-button">新しい盤面にする</button>
             </div>
             <div id="legend" class="panel">
                 <h2>凡例</h2>
-                <div class="legend-item"><div class="cell player"></div><span>プレイヤー</span></div>
+                <div class="legend-item"><div class="cell player"></div><span>あなた</span></div>
                 <div class="legend-item"><div class="cell box"></div><span>箱</span></div>
-                <div class="legend-item"><div class="cell goal"></div><span>ゴール</span></div>
-                <div class="legend-item"><div class="cell wall"></div><span>壁</span></div>
-            </div>
-            <div id="rules" class="panel">
-                <h2>ルール</h2>
-                <p>全ての箱をゴールの場所に移動させるとクリアです。</p>
+                <div class="legend-item"><div class="cell goal"></div><span>星のゴール</span></div>
+                <div class="legend-item"><div class="cell box-on-goal"></div><span>ゴールにのった箱</span></div>
+                <div class="legend-item"><div class="cell wall"></div><span>かべ</span></div>
             </div>
         </div>
     </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <div id="win-overlay" hidden>
+        <div id="win-card">
+            <div class="win-stars" aria-hidden="true">★ ★ ★</div>
+            <h2>クリア！</h2>
+            <p id="win-sub">ぜんぶ運べたよ。</p>
+            <button type="button" id="next-button">次の盤面へ</button>
+            <button type="button" id="again-button" class="sub-button">同じ盤面をもう一度</button>
+        </div>
+    </div>
+
     <div id="touch-controls">
-        <div class="control-row-touch">
-            <button id="up-button" class="touch-button">▲</button>
-        </div>
-        <div class="control-row-touch">
-            <button id="left-button" class="touch-button">◀</button>
-            <button id="down-button" class="touch-button">▼</button>
-            <button id="right-button" class="touch-button">▶</button>
-        </div>
+        <span></span>
+        <button type="button" id="up-button" class="touch-button" aria-label="上へ移動">▲</button>
+        <span></span>
+        <button type="button" id="left-button" class="touch-button" aria-label="左へ移動">◀</button>
+        <button type="button" id="down-button" class="touch-button" aria-label="下へ移動">▼</button>
+        <button type="button" id="right-button" class="touch-button" aria-label="右へ移動">▶</button>
     </div>
     <script src="script.js"></script>
 </body>
